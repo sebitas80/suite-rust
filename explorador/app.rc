@@ -12,6 +12,7 @@ BEGIN
         BLOCK "0c0a04b0"
         BEGIN
             VALUE "FileDescription", "Explorador de archivos"
+            VALUE "CompanyName", "Suite Rust"
             VALUE "ProductName", "Suite Rust"
             VALUE "FileVersion", "0.1.0"
         END

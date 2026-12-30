@@ -26,9 +26,13 @@ fn de_windows(valor: &str) -> Option<u32> {
     r.is_ok().then_some(dato)
 }
 
-/// Las carpetas de Acceso rápido; sin ellas, las del usuario.
+/// Las carpetas de Acceso rápido; sin ellas, las del usuario. Un `rapidos.txt` en la carpeta de datos
+/// las reemplaza, para que las pruebas y las capturas no muestren las carpetas de este PC.
 fn rapidos() -> Vec<(PathBuf, bool)> {
-    let v = crate::lugar::acceso_rapido();
+    let v = match std::fs::read_to_string(carpeta().join("rapidos.txt")) {
+        Ok(t) => t.lines().filter(|l| !l.is_empty()).map(|l| (PathBuf::from(l), true)).collect(),
+        Err(_) => crate::lugar::acceso_rapido(),
+    };
     if v.is_empty() { conocidas().into_iter().map(|c| (c, true)).collect() } else { v }
 }
 

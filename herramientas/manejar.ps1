@@ -5,6 +5,7 @@
 #        'rueda x y n' | 'espera s' | 'foto nombre' | 'medir' | 'arrastrar x y x2 y2'
 #        'menu' (textos del menú clásico abierto) | 'dialogo nombre' (foto del cuadro de diálogo abierto) | 'boton id' (lo pulsa; 2 = Cancelar, 1 = Aceptar)
 #        'minimizar' | 'bandeja' (clic en el icono junto al reloj) | 'estado' (visible, minimizada, en primer plano)
+#        'tamano ancho alto' (restaura la ventana y la deja de ese tamaño, sin traerla al frente)
 #        'cpu s' (procesador usado durante s segundos) | 'preguntar id' (botón de un cuadro de confirmación) | 'casilla n' (marca o desmarca la casilla n de la lista del cuadro)
 # Las coordenadas son del área cliente (las de la captura menos 8 con la ventana maximizada).
 # Las fotos quedan en fase0\capturas\pruebas (no se suben a git).
@@ -14,6 +15,8 @@ using System;
 using System.Runtime.InteropServices;
 public static class U {
     [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int como);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr despues, int x, int y, int ancho, int alto, uint como);
     delegate bool Ver(IntPtr h, IntPtr l);
     [DllImport("user32.dll")] static extern bool EnumWindows(Ver v, IntPtr l);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
@@ -104,6 +107,7 @@ try {
             'mayus'   { [U]::Atajo($h, 16, [int]$a[1]) }
             'rueda'   { Enviar 0x20A ([int]$a[3] * 120 * 65536) (Punto $a[1] $a[2]) }
             'espera'  { Start-Sleep -Seconds ([double]$a[1]) }
+            'tamano'  { [U]::ShowWindow($h, 4) | Out-Null; [U]::SetWindowPos($h, [IntPtr]::Zero, 60, 40, [int]$a[1], [int]$a[2], 0x14) | Out-Null; Start-Sleep -Milliseconds 500 }
             'minimizar' { Enviar 0x112 0xF020 0; Start-Sleep -Milliseconds 400 }
             'bandeja' { Enviar 0x8001 0 0x202; Start-Sleep -Milliseconds 400 }
             'estado'  { [U]::Estado($h) }
