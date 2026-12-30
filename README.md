@@ -32,3 +32,7 @@ powershell -ExecutionPolicy Bypass -File instalador\construir.ps1   # deja insta
 
 Proyecto propio, sin relación con Microsoft. No incluye iconos ni fuentes de Microsoft: usa los que ya
 están en tu PC.
+
+## Licencia
+
+[MIT](LICENSE).
