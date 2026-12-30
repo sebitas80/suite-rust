@@ -1,5 +1,5 @@
 //! Junta las lecturas del sistema y arma la lista agrupada de la pestaña "Procesos".
-use crate::sistema::{info, nt, recursos, servicios, ventanas};
+use crate::sistema::{info, nt, recursos, servicios, trafico, ventanas};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Instant;
@@ -20,6 +20,8 @@ pub struct Valores {
     pub memoria: u64,
     /// MB por segundo.
     pub disco: f32,
+    /// Mbit por segundo.
+    pub red: f32,
 }
 
 impl Valores {
@@ -27,6 +29,7 @@ impl Valores {
         self.cpu += o.cpu;
         self.memoria += o.memoria;
         self.disco += o.disco;
+        self.red += o.red;
     }
 }
 
@@ -88,6 +91,8 @@ pub struct Modelo {
     pub iconos: HashMap<Rc<str>, Option<info::Pixeles>>,
     infos: HashMap<Rc<str>, (Option<String>, String)>,
     recursos: recursos::Recursos,
+    /// Solo con permisos de administrador.
+    trafico: Option<trafico::Trafico>,
     buffer: Vec<u64>,
     anterior: HashMap<u32, (i64, u64, u64)>,
     fijos: HashMap<(u32, i64), Fijo>,
@@ -161,6 +166,7 @@ impl Modelo {
             iconos,
             infos: HashMap::new(),
             recursos: recursos::Recursos::nuevo(),
+            trafico: trafico::Trafico::abrir(),
             buffer: Vec::new(),
             anterior: HashMap::new(),
             fijos: HashMap::new(),
@@ -172,6 +178,10 @@ impl Modelo {
             vuelta: 0,
             windows: std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into()).to_lowercase(),
         }
+    }
+
+    pub fn hay_red(&self) -> bool {
+        self.trafico.is_some()
     }
 
     fn identificar(&mut self, m: &nt::Muestra) -> Fijo {
@@ -228,6 +238,7 @@ impl Modelo {
         let segundos = self.instante.map(|i| ahora.duration_since(i).as_secs_f64()).filter(|s| *s > 0.0);
         self.instante = Some(ahora);
         self.totales = self.recursos.leer();
+        let trafico = self.trafico.as_ref().map(|t| t.leer()).unwrap_or_default();
         self.vuelta = self.vuelta.wrapping_add(1);
         let titulos = ventanas::listar();
         let servicios = servicios::por_proceso();
@@ -244,6 +255,7 @@ impl Modelo {
             {
                 v.cpu = (m.cpu.saturating_sub(cpu) as f64 / (s * 1e7 * self.nucleos) * 100.0) as f32;
                 v.disco = (m.disco.saturating_sub(disco) as f64 / s / 1048576.0) as f32;
+                v.red = (trafico.get(&m.pid).copied().unwrap_or(0) as f64 * 8.0 / s / 1e6) as f32;
             }
             anterior.insert(m.pid, (m.creado, m.cpu, m.disco));
             match self.fijos.get_mut(&(m.pid, m.creado)) {

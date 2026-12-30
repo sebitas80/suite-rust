@@ -5,6 +5,7 @@ mod acciones;
 mod formato;
 mod logo;
 mod modelo;
+mod nueva;
 mod procesos;
 mod rendimiento;
 mod sistema;
@@ -16,9 +17,12 @@ use kit::{App, Color, Estilo, Evento, Imagen, Lienzo, Rect, Respuesta, Ventana, 
 use modelo::{Categoria, Modelo, Tipo};
 use std::collections::HashMap;
 use std::rc::Rc;
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError, HWND};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
+use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL};
+use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, IsIconic, SW_RESTORE, SetForegroundWindow, ShowWindow};
+use windows::core::w;
 
 const TITULO: f32 = 44.0;
 const NAV: f32 = 240.0;
@@ -275,7 +279,7 @@ impl Aplicacion {
                 }
             }
             Zona::Limpiar => self.buscador.vaciar(),
-            Zona::Nueva => return Respuesta::luego(acciones::ejecutar_tarea),
+            Zona::Nueva => return Respuesta::luego(nueva::mostrar),
             Zona::Finalizar => return self.ejecutar(CMD_FINALIZAR),
             Zona::Eficiencia => return self.ejecutar(CMD_EFICIENCIA),
             Zona::Mas => {
@@ -730,7 +734,31 @@ impl App for Aplicacion {
     }
 }
 
+/// Como el de Windows: si ya está abierto, se trae al frente en vez de abrir otro.
+fn ya_abierto() -> bool {
+    unsafe {
+        // El objeto queda tomado hasta que el proceso termina.
+        let _ = CreateMutexW(None, false, w!("SuiteRust.AdministradorDeTareas"));
+        if GetLastError() != ERROR_ALREADY_EXISTS {
+            return false;
+        }
+        if let Ok(v) = FindWindowW(w!("SuiteKit"), w!("Administrador de tareas")) {
+            if IsIconic(v).as_bool() {
+                let _ = ShowWindow(v, SW_RESTORE);
+            }
+            let _ = SetForegroundWindow(v);
+        }
+        true
+    }
+}
+
 fn main() -> windows::core::Result<()> {
+    if ya_abierto() {
+        return Ok(());
+    }
+    if acciones::elevado() {
+        acciones::activar_depuracion();
+    }
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
     }

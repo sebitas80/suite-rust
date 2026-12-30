@@ -52,4 +52,8 @@ impl Formato {
     pub fn disco(&self, mbs: f32) -> String {
         format!("{} MB/s", self.o_cero(mbs as f64))
     }
+
+    pub fn red(&self, mbps: f32) -> String {
+        format!("{} Mbps", self.o_cero(mbps as f64))
+    }
 }

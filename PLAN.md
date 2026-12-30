@@ -12,6 +12,8 @@ Código propio (no se copia de WinRust), nombre y logo propios, público en GitH
 - Comparativa original contra versión Rust. Solo cifras medidas; lo no medido se muestra como "sin medir".
 - Por cada pieza, dos modos: instalar como app aparte, o reemplazar la original.
 - Siempre se puede volver a la original.
+- Administrador de tareas: para que Windows no pregunte al abrirlo, crear una tarea programada con
+  privilegios altos, con el ejecutable en Archivos de programa, y abrirla desde un lanzador sin permisos.
 
 ## Cómo se reemplaza (reversible, guardando el valor anterior)
 | Pieza | Mecanismo | Permisos |
@@ -61,9 +63,17 @@ Se compara superpuesto contra `capturas/originales/administrador`. Para probar y
 `herramientas/manejar.ps1` (con `tareas.exe --max`); para superponer: `herramientas/superponer.py`.
 
 - **Procesos: hecho.** Grupos, árbol, iconos y nombres, mapa de calor, orden, búsqueda (nombre, editor, PID),
-  menú contextual, finalizar, modo de eficiencia, volcado, abrir ubicación, buscar, propiedades, ejecutar tarea.
-- Falta en Procesos: red por proceso (pide administrador; muestra "—"), submenú "Valores del recurso",
-  columnas opcionales (clic derecho en la cabecera), "Ir a detalles", "Vista" en "...", tema oscuro.
+  menú contextual, finalizar, modo de eficiencia, volcado, abrir ubicación, buscar, propiedades, red por
+  proceso y cuadro "Crear nueva tarea" propio (`nueva.rs` y `app.rc`, con la casilla de administrador).
+- Falta en Procesos: submenú "Valores del recurso", columnas opcionales (clic derecho en la cabecera),
+  "Ir a detalles", "Vista" en "...", tema oscuro.
+- **Permisos como el original** (decidido por el usuario): pide administrador al abrirse
+  (`highestAvailable`) y activa SeDebugPrivilege. La red por proceso sale de ETW (sin contar 127.x ni
+  ::1). Lo que se abre sin la casilla se le pide a Explorer para que no herede los permisos; con
+  Explorer cerrado solo se puede abrir `explorer` sin ellos. Una sola instancia abierta.
+- Sin probar como administrador: la red por proceso, el cuadro sin y con la casilla, y finalizar
+  procesos del sistema. `herramientas/manejar.ps1` abre la app sin elevar; para probar como
+  administrador hay que correrlo desde un PowerShell elevado (pedir permiso al usuario).
 - **Rendimiento: hecho.** CPU, memoria, discos, red y las dos GPU, gráficas de 60 s, lista con
   desplazamiento, flechas, "Copiar" y "Abrir el Monitor de recursos". Capturas superpuestas: marcos y
   textos fijos en el mismo sitio (diferencias de 1-2 px en el ancho de algunos textos).
@@ -72,8 +82,6 @@ Se compara superpuesto contra `capturas/originales/administrador`. Para probar y
   ventana chica la ficha de la GPU queda cortada. Sin probar: "Copiar" (pisa el portapapeles), abrir el
   Monitor de recursos (pide permisos) y una red por cable.
 - Falta: Detalles, Servicios, Usuarios, Arranque, Historial, Configuración.
-- Sin decidir: si la app pide permisos de administrador al abrirse, como la original (sin eso no hay red
-  por proceso ni Historial).
 
 Medido (2026-12-30, maximizada 1920x1080, dibujo por software): Procesos 17,1 MB de memoria privada y
 7,8 ms de CPU por segundo; Rendimiento 22,7 MB y 10,9 ms (el original: 84-115 MB). Ejecutable de 588 KB.

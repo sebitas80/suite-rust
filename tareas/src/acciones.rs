@@ -1,12 +1,15 @@
 //! Lo que se puede hacer con un proceso: las opciones del menú y los botones.
 use crate::sistema::info::{ancha, pcwstr};
-use windows::Win32::Foundation::{CloseHandle, GENERIC_WRITE, HANDLE, HWND};
+use windows::Win32::Foundation::{CloseHandle, GENERIC_WRITE, HANDLE, HWND, LUID};
+use windows::Win32::Security::*;
 use windows::Win32::Storage::FileSystem::*;
+use windows::Win32::System::Com::{CLSCTX_LOCAL_SERVER, CoCreateInstance, IDispatch, IServiceProvider};
 use windows::Win32::System::Diagnostics::Debug::{MiniDumpWithFullMemory, MiniDumpWriteDump};
 use windows::Win32::System::Threading::*;
+use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
-use windows::core::{BOOL, HSTRING, Result, w};
+use windows::core::{BOOL, BSTR, HSTRING, Interface, PCWSTR, Result, w};
 
 struct Proceso(HANDLE);
 
@@ -88,15 +91,83 @@ pub fn lanzar(programa: &str) {
     }
 }
 
+/// ¿Corre con permisos de administrador?
+pub fn elevado() -> bool {
+    unsafe {
+        let mut token = HANDLE::default();
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).is_err() {
+            return false;
+        }
+        let mut e = TOKEN_ELEVATION::default();
+        let mut largo = 0;
+        let ok = GetTokenInformation(token, TokenElevation, Some((&raw mut e).cast()), size_of_val(&e) as u32, &mut largo).is_ok();
+        let _ = CloseHandle(token);
+        ok && e.TokenIsElevated != 0
+    }
+}
+
+/// Permite ver y finalizar procesos de otras cuentas, como hace el Administrador de tareas.
+pub fn activar_depuracion() {
+    unsafe {
+        let mut token = HANDLE::default();
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES, &mut token).is_err() {
+            return;
+        }
+        let mut luid = LUID::default();
+        if LookupPrivilegeValueW(None, SE_DEBUG_NAME, &mut luid).is_ok() {
+            let p = TOKEN_PRIVILEGES { PrivilegeCount: 1, Privileges: [LUID_AND_ATTRIBUTES { Luid: luid, Attributes: SE_PRIVILEGE_ENABLED }] };
+            let _ = AdjustTokenPrivileges(token, false, Some(&p), 0, None, None);
+        }
+        let _ = CloseHandle(token);
+    }
+}
+
+/// Abre con los mismos permisos que la app (o pidiendo administrador). Si falla, Windows avisa.
+pub fn con_mis_permisos(archivo: &str, parametros: &str, pedir_administrador: bool, ventana: HWND) -> bool {
+    let (a, p) = (ancha(archivo), ancha(parametros));
+    let mut s = SHELLEXECUTEINFOW {
+        cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
+        hwnd: ventana,
+        lpVerb: if pedir_administrador { w!("runas") } else { PCWSTR::null() },
+        lpFile: pcwstr(&a),
+        lpParameters: pcwstr(&p),
+        nShow: SW_SHOWNORMAL.0,
+        ..Default::default()
+    };
+    unsafe { ShellExecuteExW(&mut s).is_ok() }
+}
+
+/// Se lo pide al escritorio (Explorer), que no es administrador: así lo que abre tampoco lo es.
+fn desde_el_escritorio(archivo: &str, parametros: &str) -> Result<()> {
+    unsafe {
+        let ventanas: IShellWindows = CoCreateInstance(&ShellWindows, None, CLSCTX_LOCAL_SERVER)?;
+        let mut hwnd = 0;
+        let vacio = VARIANT::default();
+        let escritorio = ventanas.FindWindowSW(&VARIANT::from(0i32), &vacio, SWC_DESKTOP, &mut hwnd, SWFO_NEEDDISPATCH)?;
+        let navegador: IShellBrowser = escritorio.cast::<IServiceProvider>()?.QueryService(&SID_STopLevelBrowser)?;
+        let fondo: IDispatch = navegador.QueryActiveShellView()?.GetItemObject(SVGIO_BACKGROUND)?;
+        let shell: IShellDispatch2 = fondo.cast::<IShellFolderViewDual>()?.Application()?.cast()?;
+        let _ = AllowSetForegroundWindow(ASFW_ANY);
+        shell.ShellExecute(&BSTR::from(archivo), &VARIANT::from(BSTR::from(parametros)), &vacio, &vacio, &VARIANT::from(SW_SHOWNORMAL.0))
+    }
+}
+
+/// Abre como lo haría el usuario, sin pasarle los permisos de administrador de la app.
+pub fn como_usuario(archivo: &str, parametros: &str, ventana: HWND) -> bool {
+    // Sin escritorio, explorer.exe se abre directo: él mismo vuelve a arrancar sin permisos.
+    let es_explorer = std::path::Path::new(archivo).file_stem().is_some_and(|n| n.eq_ignore_ascii_case("explorer"));
+    if !elevado() || (es_explorer && unsafe { GetShellWindow() }.is_invalid()) {
+        return con_mis_permisos(archivo, parametros, false, ventana);
+    }
+    desde_el_escritorio(archivo, parametros).is_ok()
+}
+
 pub fn buscar_en_linea(exe: &str, nombre: &str) {
     let consulta: String = format!("{exe} {nombre}")
         .bytes()
         .map(|b| if b.is_ascii_alphanumeric() || b"-._".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })
         .collect();
-    let url = HSTRING::from(format!("https://www.bing.com/search?q={consulta}"));
-    unsafe {
-        ShellExecuteW(None, w!("open"), &url, None, None, SW_SHOWNORMAL);
-    }
+    como_usuario(&format!("https://www.bing.com/search?q={consulta}"), "", HWND::default());
 }
 
 pub fn propiedades(ruta: &str, ventana: HWND) {
@@ -123,19 +194,4 @@ pub fn aviso(ventana: HWND, titulo: &str, texto: &str) {
 
 pub fn confirmar(ventana: HWND, titulo: &str, texto: &str) -> bool {
     unsafe { MessageBoxW(Some(ventana), &HSTRING::from(texto), &HSTRING::from(titulo), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES }
-}
-
-/// El cuadro "Ejecutar" de Windows (el mismo que abre Win+R).
-pub fn ejecutar_tarea(ventana: HWND) {
-    #[link(name = "shell32", kind = "raw-dylib")]
-    unsafe extern "system" {
-        // RunFileDlg no está documentada; se exporta por número desde Windows 95.
-        #[link_ordinal(61)]
-        fn RunFileDlg(owner: HWND, icon: HICON, dir: *const u16, title: *const u16, desc: *const u16, flags: u32);
-    }
-    let titulo = ancha("Crear nueva tarea");
-    let texto = ancha("Escriba el nombre del programa, carpeta, documento o recurso de Internet que desea abrir con Windows.");
-    unsafe {
-        RunFileDlg(ventana, HICON::default(), std::ptr::null(), titulo.as_ptr(), texto.as_ptr(), 0);
-    }
 }

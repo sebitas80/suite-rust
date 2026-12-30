@@ -112,11 +112,12 @@ impl Tabla {
     fn comparar(&self, a: (&str, Valores, Estado), b: (&str, Valores, Estado)) -> Ordering {
         let (col, asc) = self.orden;
         let o = match col {
-            Columna::Nombre | Columna::Red => comparar_nombres(a.0, b.0),
+            Columna::Nombre => comparar_nombres(a.0, b.0),
             Columna::Estado => (a.2 as u8).cmp(&(b.2 as u8)),
             Columna::Cpu => a.1.cpu.total_cmp(&b.1.cpu),
             Columna::Memoria => a.1.memoria.cmp(&b.1.memoria),
             Columna::Disco => a.1.disco.total_cmp(&b.1.disco),
+            Columna::Red => a.1.red.total_cmp(&b.1.red),
         };
         let o = if asc { o } else { o.reverse() };
         o.then_with(|| comparar_nombres(a.0, b.0))
@@ -328,8 +329,8 @@ impl Tabla {
             (hay_valores.then(|| r.formato.porcentaje(valores.cpu)), nivel(valores.cpu as f64, 10.0, 50.0)),
             (hay_valores.then(|| r.formato.memoria(valores.memoria)), nivel(memoria, 0.01, 0.25)),
             (hay_valores.then(|| r.formato.disco(valores.disco)), nivel(valores.disco as f64, 1.0, 20.0)),
-            // El tráfico por proceso necesita permisos de administrador: todavía sin medir.
-            (hay_valores.then(|| "—".to_string()), 0),
+            // Sin permisos de administrador no se puede medir el tráfico de cada proceso.
+            (hay_valores.then(|| if m.hay_red() { r.formato.red(valores.red) } else { "—".to_string() }), nivel(valores.red as f64, 0.05, 10.0)),
         ];
         let letra = Estilo::new(12.0).tabla();
         let tinta = if estado == Estado::Eficiencia && sangria > 0.0 { tema::TINTA_SUAVE } else { tema::TINTA_TABLA };
