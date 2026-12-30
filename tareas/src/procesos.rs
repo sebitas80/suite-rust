@@ -259,7 +259,7 @@ impl Tabla {
 
     fn pintar_cabecera(&self, l: &Lienzo, area: Rect, r: &Recursos, zonas: &mut Zonas) {
         let (x0, y0) = (area.x, area.y);
-        let t = r.modelo.totales;
+        let t = &r.modelo.totales;
         for (i, col) in COLUMNAS.iter().enumerate() {
             let izq = if i == 0 { x0 + 1.0 } else { x0 + CORTES[i - 1] + 1.0 };
             let der = x0 + CORTES[i];

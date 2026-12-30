@@ -32,6 +32,10 @@ impl Formato {
         format!("{grupos}{}{decimal}", self.decimal)
     }
 
+    pub fn dos_decimales(&self, v: f64) -> String {
+        format!("{v:.2}").replace('.', &self.decimal.to_string())
+    }
+
     /// Como Windows: "0" a secas cuando redondea a cero.
     fn o_cero(&self, v: f64) -> String {
         if v < 0.05 { "0".into() } else { self.un_decimal(v) }

@@ -121,7 +121,8 @@ impl Campo {
     }
 }
 
-fn copiar(t: &str, ventana: HWND) {
+/// Copia texto al portapapeles.
+pub fn copiar(t: &str, ventana: HWND) {
     let w: Vec<u16> = t.encode_utf16().chain([0]).collect();
     unsafe {
         if OpenClipboard(Some(ventana)).is_err() {

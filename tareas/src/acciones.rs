@@ -81,6 +81,13 @@ pub fn abrir_ubicacion(ruta: &str) {
     }
 }
 
+/// Abre un programa de Windows; a diferencia de `Command`, deja que pida permisos si los necesita.
+pub fn lanzar(programa: &str) {
+    unsafe {
+        ShellExecuteW(None, w!("open"), &HSTRING::from(programa), None, None, SW_SHOWNORMAL);
+    }
+}
+
 pub fn buscar_en_linea(exe: &str, nombre: &str) {
     let consulta: String = format!("{exe} {nombre}")
         .bytes()

@@ -6,6 +6,7 @@ mod formato;
 mod logo;
 mod modelo;
 mod procesos;
+mod rendimiento;
 mod sistema;
 
 use kit::campo::Campo;
@@ -62,6 +63,8 @@ pub enum Zona {
     Fila(usize),
     Pista,
     Pulgar,
+    /// Entrada de la lista de Rendimiento.
+    Recurso(usize),
 }
 
 pub type Zonas = Vec<(Rect, Zona)>;
@@ -77,6 +80,8 @@ const CMD_PROPIEDADES: u32 = 7;
 const CMD_EXPANDIR: u32 = 8;
 const CMD_CONTRAER: u32 = 9;
 const CMD_ACTUALIZAR: u32 = 10;
+const CMD_COPIAR: u32 = 11;
+const CMD_MONITOR: u32 = 12;
 
 /// Sobre qué actúan los botones y el menú.
 #[derive(Clone)]
@@ -96,6 +101,7 @@ struct Aplicacion {
     modelo: Modelo,
     formato: formato::Formato,
     tabla: procesos::Tabla,
+    rendimiento: rendimiento::Rendimiento,
     pagina: Pagina,
     nav_chica: bool,
     buscador: Campo,
@@ -114,10 +120,13 @@ impl Aplicacion {
     fn nueva(lado_icono: u32) -> Aplicacion {
         let mut modelo = Modelo::nuevo(lado_icono);
         modelo.actualizar();
+        let mut rendimiento = rendimiento::Rendimiento::default();
+        rendimiento.muestrear(&modelo, false);
         Aplicacion {
             modelo,
             formato: formato::Formato::del_sistema(),
             tabla: Default::default(),
+            rendimiento,
             pagina: Pagina::Procesos,
             nav_chica: false,
             buscador: Campo::default(),
@@ -209,6 +218,11 @@ impl Aplicacion {
                 self.modelo.actualizar();
                 return Respuesta::pintar();
             }
+            CMD_COPIAR => {
+                let texto = self.rendimiento.resumen(&self.modelo, &self.formato);
+                return Respuesta::luego(move |v| kit::campo::copiar(&texto, v));
+            }
+            CMD_MONITOR => return Respuesta::luego(|_| acciones::lanzar("resmon.exe")),
             _ => {}
         }
         let Some(o) = self.objetivo() else { return Respuesta::pintar() };
@@ -254,23 +268,37 @@ impl Aplicacion {
     fn activar(&mut self, zona: Zona, v: &Ventana) -> Respuesta {
         match zona {
             Zona::Hamburguesa => self.nav_chica = !self.nav_chica,
-            Zona::Nav(p) => self.pagina = p,
+            Zona::Nav(p) => {
+                self.pagina = p;
+                if p == Pagina::Rendimiento {
+                    self.rendimiento.abrir(&self.modelo);
+                }
+            }
             Zona::Limpiar => self.buscador.vaciar(),
             Zona::Nueva => return Respuesta::luego(acciones::ejecutar_tarea),
             Zona::Finalizar => return self.ejecutar(CMD_FINALIZAR),
             Zona::Eficiencia => return self.ejecutar(CMD_EFICIENCIA),
             Zona::Mas => {
-                let m = vec![
-                    Elemento::item(CMD_EXPANDIR, "Expandir todo"),
-                    Elemento::item(CMD_CONTRAER, "Contraer todo"),
-                    Elemento::Separador,
-                    Elemento::item(CMD_ACTUALIZAR, "Actualizar ahora"),
-                ];
-                self.menu = Some(Menu::nuevo(v.ancho - 200.0, TITULO + BARRA_COMANDOS - 4.0, m));
+                let (x, y) = (v.ancho - 200.0, TITULO + BARRA_COMANDOS - 4.0);
+                self.menu = Some(if self.pagina == Pagina::Rendimiento {
+                    Self::menu_de_rendimiento(x - 60.0, y)
+                } else {
+                    let m = vec![
+                        Elemento::item(CMD_EXPANDIR, "Expandir todo"),
+                        Elemento::item(CMD_CONTRAER, "Contraer todo"),
+                        Elemento::Separador,
+                        Elemento::item(CMD_ACTUALIZAR, "Actualizar ahora"),
+                    ];
+                    Menu::nuevo(x, y, m)
+                });
             }
             _ => {}
         }
         Respuesta::pintar()
+    }
+
+    fn menu_de_rendimiento(x: f32, y: f32) -> Menu {
+        Menu::nuevo(x, y, vec![Elemento::item(CMD_COPIAR, "Copiar"), Elemento::Separador, Elemento::item(CMD_MONITOR, "Abrir el Monitor de recursos")])
     }
 
     fn tecla(&mut self, vk: u16, ctrl: bool, mayus: bool, v: &Ventana) -> Respuesta {
@@ -299,6 +327,15 @@ impl Aplicacion {
                 self.buscador.enfocado = false;
             } else {
                 self.buscador.tecla(vk, ctrl, mayus, v.hwnd);
+            }
+            return Respuesta::pintar();
+        }
+        if self.pagina == Pagina::Rendimiento {
+            match vk {
+                0x26 => self.rendimiento.mover(-1),
+                0x28 => self.rendimiento.mover(1),
+                _ if ctrl && vk == b'C' as u16 => return self.ejecutar(CMD_COPIAR),
+                _ => return Respuesta::nada(),
             }
             return Respuesta::pintar();
         }
@@ -443,6 +480,15 @@ impl Aplicacion {
         l.texto(titulo, Rect::new(x0 + 17.0, TITULO, 300.0, BARRA_COMANDOS), Estilo::new(14.0).negrita(), tema::TINTA);
         l.rellenar(Rect::new(x0 + 1.0, TITULO + BARRA_COMANDOS, v.ancho, 1.0), tema::DIVISOR);
 
+        if self.pagina == Pagina::Rendimiento {
+            self.boton(l, Rect::new(v.ancho - 48.0, TITULO + 1.0, 48.0, 48.0), Zona::Mas, "", true);
+            l.rellenar(Rect::new(v.ancho - 52.0, TITULO + 9.0, 1.0, 32.0), tema::DIVISOR);
+            self.boton(l, Rect::new(v.ancho - 211.0, TITULO + 1.0, 158.0, 48.0), Zona::Nueva, "Ejecutar nueva tarea", true);
+            let y = TITULO + BARRA_COMANDOS + 1.0;
+            let area = Rect::new(x0, y, v.ancho - x0, v.alto - y - 8.0);
+            self.rendimiento.pintar(l, area, &self.modelo, &self.formato, self.sobre, &mut self.zonas);
+            return;
+        }
         if self.pagina != Pagina::Procesos {
             let r = Rect::new(x0, TITULO + BARRA_COMANDOS, v.ancho - x0, v.alto - TITULO - BARRA_COMANDOS);
             l.texto("Esta página todavía no está hecha.", r, Estilo::new(14.0).centro(), tema::TINTA_SUAVE);
@@ -597,6 +643,7 @@ impl App for Aplicacion {
                         }
                     }
                     Some(Zona::Columna(i)) => self.tabla.ordenar_por(procesos::COLUMNAS[i]),
+                    Some(Zona::Recurso(i)) => self.rendimiento.elegir(i),
                     Some(Zona::Pulgar) => self.arrastre = Some(y),
                     Some(Zona::Pista) => {
                         let pulgar = self.zonas.iter().find(|z| z.1 == Zona::Pulgar).map_or(0.0, |z| z.0.y);
@@ -624,12 +671,21 @@ impl App for Aplicacion {
                 if let Some(Zona::Fila(n) | Zona::Flecha(n)) = self.zona_en(x, y) {
                     self.tabla.eleccion = self.tabla.en_fila(n, &self.modelo);
                     self.abrir_menu_de_eleccion(x, y);
+                } else if self.pagina == Pagina::Rendimiento && y > TITULO + BARRA_COMANDOS {
+                    if let Some(Zona::Recurso(i)) = self.zona_en(x, y) {
+                        self.rendimiento.elegir(i);
+                    }
+                    self.menu = Some(Self::menu_de_rendimiento(x, y));
                 }
                 Respuesta::pintar()
             }
             Evento::Rueda { pasos, .. } => {
                 self.menu = None;
-                self.tabla.desplazar(-pasos * 84.0);
+                if self.pagina == Pagina::Procesos {
+                    self.tabla.desplazar(-pasos * 84.0);
+                } else if self.pagina == Pagina::Rendimiento {
+                    self.rendimiento.desplazar(-pasos * 66.0);
+                }
                 Respuesta::pintar()
             }
             Evento::Tecla { vk, ctrl, mayus } => self.tecla(vk, ctrl, mayus, v),
@@ -646,6 +702,7 @@ impl App for Aplicacion {
                     return Respuesta::nada();
                 }
                 self.modelo.actualizar();
+                self.rendimiento.muestrear(&self.modelo, self.pagina == Pagina::Rendimiento);
                 Respuesta::pintar()
             }
             Evento::Refrescar => {

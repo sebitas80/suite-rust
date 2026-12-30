@@ -63,10 +63,19 @@ Se compara superpuesto contra `capturas/originales/administrador`. Para capturar
   menú contextual, finalizar, modo de eficiencia, volcado, abrir ubicación, buscar, propiedades, ejecutar tarea.
 - Falta en Procesos: red por proceso (pide administrador; muestra "—"), submenú "Valores del recurso",
   columnas opcionales (clic derecho en la cabecera), "Ir a detalles", "Vista" en "...", tema oscuro.
-- Falta: Rendimiento, Detalles, Servicios, Usuarios, Arranque, Historial, Configuración.
+- **Rendimiento: hecho.** CPU, memoria, discos, red y las dos GPU, gráficas de 60 s, lista con
+  desplazamiento, flechas, "Copiar" y "Abrir el Monitor de recursos". Capturas superpuestas: marcos y
+  textos fijos en el mismo sitio (diferencias de 1-2 px en el ancho de algunos textos).
+- Falta en Rendimiento: clic derecho sobre las gráficas (vista de resumen, procesadores lógicos, tiempos
+  del kernel), elegir el motor de cada gráfica de GPU, discos conectados con la app ya abierta, y en
+  ventana chica la ficha de la GPU queda cortada. Sin probar: "Copiar" (pisa el portapapeles), abrir el
+  Monitor de recursos (pide permisos) y una red por cable.
+- Falta: Detalles, Servicios, Usuarios, Arranque, Historial, Configuración.
+- Sin decidir: si la app pide permisos de administrador al abrirse, como la original (sin eso no hay red
+  por proceso ni Historial).
 
-Medido (2026-12-30, maximizada 1920x1080, dibujo por software): 16-17 MB de memoria privada contra
-84-115 MB del original; unos 13 ms de CPU por segundo en reposo; ejecutable de 460 KB.
+Medido (2026-12-30, maximizada 1920x1080, dibujo por software): Procesos 17,1 MB de memoria privada y
+7,8 ms de CPU por segundo; Rendimiento 22,7 MB y 10,9 ms (el original: 84-115 MB). Ejecutable de 588 KB.
 `TAREAS_GPU=1` dibuja con la tarjeta: más memoria (21 MB medidos antes de quitar hilos) y algo menos de CPU.
 
 ## Reglas

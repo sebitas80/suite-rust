@@ -128,6 +128,8 @@ pub struct Lienzo {
     formatos: RefCell<HashMap<ClaveFormato, IDWriteTextFormat>>,
     pixeles: (u32, u32),
     ppp: f32,
+    fabrica: ID2D1Factory1,
+    guiones: ID2D1StrokeStyle,
 }
 
 impl Lienzo {
@@ -163,7 +165,11 @@ impl Lienzo {
             comp.Commit()?;
             let dw: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let pincel = dc.CreateSolidColorBrush(&Color::rgb(0).d2d(), None)?;
+            let trazo = D2D1_STROKE_STYLE_PROPERTIES1 { dashStyle: D2D1_DASH_STYLE_CUSTOM, ..Default::default() };
+            let guiones = d2d.CreateStrokeStyle(&trazo, Some(&[3.0, 1.0]))?.into();
             let lienzo = Lienzo {
+                fabrica: d2d,
+                guiones,
                 cadena,
                 dc,
                 _dcomp: (comp, objetivo, visual),
@@ -256,6 +262,51 @@ impl Lienzo {
         }
     }
 
+    /// Curva de actividad: `valores` van de 0 a 1 con el más nuevo al final, pegado a la derecha;
+    /// `total` puntos ocupan todo el ancho.
+    pub fn curva(&self, r: Rect, valores: impl ExactSizeIterator<Item = f32>, total: usize, linea: Color, relleno: Option<Color>, punteada: bool) {
+        let n = valores.len();
+        if n < 2 || total < 2 {
+            return;
+        }
+        let paso = r.w / (total - 1) as f32;
+        let puntos: Vec<Vector2> = valores
+            .enumerate()
+            .map(|(i, v)| Vector2 { X: r.derecha() - (n - 1 - i) as f32 * paso, Y: r.abajo() - v.clamp(0.0, 1.0) * r.h })
+            .collect();
+        let camino = |cerrado: bool| -> Result<ID2D1PathGeometry1> {
+            unsafe {
+                let g = self.fabrica.CreatePathGeometry()?;
+                let s = g.Open()?;
+                if cerrado {
+                    s.BeginFigure(Vector2 { X: puntos[0].X, Y: r.abajo() }, D2D1_FIGURE_BEGIN_FILLED);
+                    s.AddLines(&puntos);
+                    s.AddLine(Vector2 { X: r.derecha(), Y: r.abajo() });
+                    s.EndFigure(D2D1_FIGURE_END_CLOSED);
+                } else {
+                    s.BeginFigure(puntos[0], D2D1_FIGURE_BEGIN_HOLLOW);
+                    s.AddLines(&puntos[1..]);
+                    s.EndFigure(D2D1_FIGURE_END_OPEN);
+                }
+                s.Close()?;
+                Ok(g)
+            }
+        };
+        self.recortar(r);
+        unsafe {
+            if let Some(c) = relleno
+                && let Ok(g) = camino(true)
+            {
+                self.dc.FillGeometry(&g, self.pincel(c), None);
+            }
+            if let Ok(g) = camino(false) {
+                let estilo = punteada.then_some(&self.guiones);
+                self.dc.DrawGeometry(&g, self.pincel(linea), 1.0, estilo);
+            }
+        }
+        self.fin_recorte();
+    }
+
     pub fn recortar(&self, r: Rect) {
         unsafe { self.dc.PushAxisAlignedClip(&r.d2d(), D2D1_ANTIALIAS_MODE_ALIASED) }
     }
@@ -274,6 +325,7 @@ impl Lienzo {
             Familia::Iconos => w!("Segoe Fluent Icons"),
             Familia::Clasica => w!("Segoe UI"),
             // La variante óptica que usa Windows 11 para cada tamaño.
+            Familia::Variable if tam > 21.0 => w!("Segoe UI Variable Display"),
             Familia::Variable if tam > 12.5 => w!("Segoe UI Variable Text"),
             Familia::Variable => w!("Segoe UI Variable Small"),
         };
