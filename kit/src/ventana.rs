@@ -311,6 +311,43 @@ pub fn pantalla_completa(v: HWND, si: bool) {
     }
 }
 
+thread_local! {
+    static MINIMO: Cell<(f32, f32)> = const { Cell::new((560.0, 380.0)) };
+    static ANTES_DE_MINI: Cell<Option<WINDOWPLACEMENT>> = const { Cell::new(None) };
+}
+
+/// Ventanita siempre visible (minirreproductor): solo con el botón de cerrar.
+/// Conviene llamarlo desde una acción diferida (`Respuesta::luego`).
+pub fn ventanita(v: HWND, si: bool, ancho: f32, alto: f32) {
+    unsafe {
+        let cajas = WS_MINIMIZEBOX.0 | WS_MAXIMIZEBOX.0;
+        if si {
+            let mut antes = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
+            let _ = GetWindowPlacement(v, &mut antes);
+            ANTES_DE_MINI.set(Some(antes));
+            MINIMO.set((ancho.min(360.0), alto.min(220.0)));
+            let _ = ShowWindow(v, SW_RESTORE);
+            // El estilo se lee después de restaurar: si conserva WS_MAXIMIZE, luego no vuelve a maximizar.
+            let estilo = GetWindowLongPtrW(v, GWL_STYLE) as u32;
+            SetWindowLongPtrW(v, GWL_STYLE, (estilo & !cajas) as isize);
+            let ppp = GetDpiForWindow(v) as f32 / 96.0;
+            let mut m = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+            let _ = GetMonitorInfoW(MonitorFromWindow(v, MONITOR_DEFAULTTONEAREST), &mut m);
+            let (w, h) = ((ancho * ppp) as i32, (alto * ppp) as i32);
+            // Abajo a la derecha, sin tapar la barra de tareas.
+            let _ = SetWindowPos(v, Some(HWND_TOPMOST), m.rcWork.right - w - 16, m.rcWork.bottom - h - 16, w, h, SWP_FRAMECHANGED);
+        } else {
+            MINIMO.set((560.0, 380.0));
+            let estilo = GetWindowLongPtrW(v, GWL_STYLE) as u32;
+            SetWindowLongPtrW(v, GWL_STYLE, (estilo | cajas) as isize);
+            let _ = SetWindowPos(v, Some(HWND_NOTOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
+            if let Some(antes) = ANTES_DE_MINI.take() {
+                let _ = SetWindowPlacement(v, &antes);
+            }
+        }
+    }
+}
+
 /// El icono puesto en los recursos del ejecutable (número 1).
 pub fn icono_propio() -> Option<HICON> {
     unsafe { LoadIconW(Some(GetModuleHandleW(None).ok()?.into()), PCWSTR(std::ptr::without_provenance(1))).ok() }
@@ -402,7 +439,8 @@ extern "system" fn procedimiento(v: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESU
             WM_ERASEBKGND => LRESULT(1),
             WM_GETMINMAXINFO => {
                 let info = &mut *(l.0 as *mut MINMAXINFO);
-                info.ptMinTrackSize = POINT { x: (560.0 * escala) as i32, y: (380.0 * escala) as i32 };
+                let (w, h) = MINIMO.get();
+                info.ptMinTrackSize = POINT { x: (w * escala) as i32, y: (h * escala) as i32 };
                 LRESULT(0)
             }
             WM_DPICHANGED => {

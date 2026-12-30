@@ -4,7 +4,7 @@
 # Pasos: 'clic x y' | 'derecho x y' | 'doble x y' | 'mover x y' | 'tecla vk' | 'texto abc' |
 #        'rueda x y n' | 'espera s' | 'foto nombre' | 'medir' | 'arrastrar x y x2 y2'
 #        'dialogo nombre' (foto del cuadro de diálogo abierto) | 'boton id' (lo pulsa; 2 = Cancelar, 1 = Aceptar)
-#        'preguntar id' (botón de un cuadro de confirmación) | 'casilla n' (marca o desmarca la casilla n de la lista del cuadro)
+#        'cpu s' (procesador usado durante s segundos) | 'preguntar id' (botón de un cuadro de confirmación) | 'casilla n' (marca o desmarca la casilla n de la lista del cuadro)
 # Las coordenadas son del área cliente (las de la captura menos 8 con la ventana maximizada).
 # Las fotos quedan en fase0\capturas\pruebas (no se suben a git).
 param([string[]]$Pasos, [string]$Argumentos = '--max', [string]$App = 'tareas')
@@ -70,6 +70,7 @@ try {
                 $lista = [U]::FindWindowExW([U]::Dialogo($p.Id), [IntPtr]::Zero, 'SysListView32', $null)
                 foreach ($tecla in @(0x24) + @(0x28) * [int]$a[1] + 0x20) { [U]::PostMessageW($lista, 0x100, [IntPtr]$tecla, [IntPtr]1) | Out-Null; Start-Sleep -Milliseconds 80 }
             }
+            'cpu'     { $p.Refresh(); $antes = $p.TotalProcessorTime.TotalMilliseconds; Start-Sleep -Seconds ([double]$a[1]); $p.Refresh(); "cpu {0:N1} ms/s" -f (($p.TotalProcessorTime.TotalMilliseconds - $antes) / [double]$a[1]) }
             'medir'   { $priv = (Get-CimInstance Win32_PerfRawData_PerfProc_Process -Filter "IDProcess=$($p.Id)").WorkingSetPrivate; "memoria privada {0:N1} MB" -f ($priv / 1MB) }
         }
     }

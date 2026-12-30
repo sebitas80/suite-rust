@@ -135,6 +135,25 @@ Código: `fotos/` (y en `kit/`: imágenes, medios, controles, archivos de Window
   giro, los arrastres del editor y un vídeo de prueba. Medido: 0 ms de CPU por segundo en reposo,
   69-123 MB de memoria privada con una foto de 3840x2400, ejecutable de 524 KB. El original sin medir.
 
+## Fase 3: reproductor multimedia (primera versión, 2026-12-30)
+Código: `reproductor/`. Se abre con `reproductor.exe [--max] archivos o carpetas`. Guarda en
+`%LOCALAPPDATA%\SuiteRust\Reproductor` (`SUITE_DATOS` lo cambia, para las pruebas).
+
+- **Hecho:** biblioteca de música (canciones, álbumes, artistas) y de vídeos con las etiquetas y
+  portadas de Windows, recientes, cola, listas de reproducción (.m3u8), búsqueda, ordenar, abrir
+  archivos, carpetas, direcciones y arrastrar, editar la información de una canción, borrar a la
+  Papelera, aleatorio, repetir, -10/+30 s, velocidad, volumen, pantalla completa, minirreproductor,
+  teclas multimedia de Windows (SMTC), atajos, color de énfasis y carpetas de la biblioteca.
+- **Falta:** ecualizador, tema oscuro, instancia única, botones en la miniatura de la barra de tareas,
+  carátula en los controles de Windows, portadas de internet, transmitir, CD, subtítulos, elegir
+  varios a la vez y reordenar la cola arrastrando.
+- **Sin probar:** teclas multimedia, abrir una dirección, cuadros de abrir, borrar, propiedades,
+  abrir ubicación, cambiar el nombre de una lista y arrastrar archivos.
+- Probado en pantalla con canciones mudas y vídeos de prueba: bibliotecas, reproducir, vista de lo que
+  suena, vídeo, minirreproductor, cola, listas, editar etiquetas, búsqueda y configuración. Medido: 0 ms
+  de CPU por segundo en reposo, 6 sonando audio, 59 con un vídeo de 720p; 17 MB de memoria privada
+  (48 con vídeo), ejecutable de 643 KB. El original sin medir.
+
 ## Reglas
 - Git: el autor de los commits es el usuario, sin coautores ni firmas de herramientas.
 - No incluir iconos ni fuentes de Microsoft en el repositorio: usar los del PC en tiempo de ejecución.

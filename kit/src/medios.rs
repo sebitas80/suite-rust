@@ -85,6 +85,15 @@ impl Motor {
         }
     }
 
+    /// Reproduce una dirección de internet.
+    pub fn abrir_url(&mut self, url: &str) -> Result<()> {
+        unsafe {
+            self.ultimo_cuadro = -1;
+            self.motor.SetSource(&BSTR::from(url))?;
+            self.motor.Load()
+        }
+    }
+
     /// Carga el archivo; al estar listo llega el aviso `LISTO`.
     pub fn abrir(&mut self, ruta: &Path) -> Result<()> {
         unsafe {
