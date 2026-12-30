@@ -46,6 +46,10 @@ pub enum Evento {
     Desactivada,
     /// Lo que mandó otro hilo con `avisar`.
     Aviso(u32),
+    /// Flechas, Intro o una letra con Alt (Alt+F4 y Alt+Espacio siguen siendo de Windows).
+    TeclaAlt(u16),
+    /// Clic con la rueda.
+    Central { x: f32, y: f32 },
 }
 
 /// Forma del puntero sobre la ventana.
@@ -494,6 +498,22 @@ extern "system" fn procedimiento(v: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESU
             }
             WM_KEYDOWN => {
                 despachar(v, &estado, Evento::Tecla { vk: w.0 as u16, ctrl: tecla(VK_CONTROL), mayus: tecla(VK_SHIFT) });
+                LRESULT(0)
+            }
+            WM_SYSKEYDOWN if w.0 != VK_F4.0 as usize && w.0 != VK_SPACE.0 as usize && w.0 != VK_MENU.0 as usize && w.0 != VK_F10.0 as usize => {
+                despachar(v, &estado, Evento::TeclaAlt(w.0 as u16));
+                LRESULT(0)
+            }
+            // F10 llega como tecla de sistema; con Mayús es el menú contextual.
+            WM_SYSKEYDOWN if w.0 == VK_F10.0 as usize && mayus_pulsado() => {
+                despachar(v, &estado, Evento::Tecla { vk: VK_F10.0, ctrl: ctrl_pulsado(), mayus: true });
+                LRESULT(0)
+            }
+            // Sin esto Windows pita al no encontrar un menú con esa letra.
+            WM_SYSCHAR if w.0 != b' ' as usize => LRESULT(0),
+            WM_MBUTTONUP => {
+                let (x, y) = punto(l, escala);
+                despachar(v, &estado, Evento::Central { x, y });
                 LRESULT(0)
             }
             WM_CHAR => {

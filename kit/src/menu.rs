@@ -12,10 +12,26 @@ const MARGEN: (f32, f32) = (4.0, 6.0);
 const MARGEN_BARRA: (f32, f32) = (3.0, 5.0);
 const SANGRIA: f32 = 36.0;
 
+/// Alto de la fila de botones de arriba del menú contextual.
+const ALTO_FILA: f32 = 58.0;
+
+pub struct BotonIcono {
+    pub id: u32,
+    pub glifo: char,
+    pub texto: &'static str,
+    pub habilitado: bool,
+}
+
 pub enum Elemento {
     Item { id: u32, texto: String, habilitado: bool, negrita: bool, marcado: bool, punto: bool, icono: Option<char>, atajo: &'static str },
     Submenu { texto: String, habilitado: bool, elementos: Vec<Elemento>, icono: Option<char> },
+    /// Botones de icono con su nombre debajo (Cortar, Copiar...).
+    Fila(Vec<BotonIcono>),
     Separador,
+}
+
+fn ancho_boton(l: &Lienzo, b: &BotonIcono) -> f32 {
+    (l.ancho_texto(b.texto, Estilo::new(12.0).estrecha()) + 12.0).max(56.0).ceil()
 }
 
 impl Elemento {
@@ -87,11 +103,21 @@ pub struct Menu {
     hijo: Option<(usize, Box<Menu>)>,
     paleta: tema::Paleta,
     ancho_minimo: f32,
+    /// Menú contextual de Windows 11: el texto empieza más a la derecha.
+    contextual: bool,
+    /// Botón de la fila de iconos bajo el puntero, y los bordes medidos al pintar.
+    boton: Option<usize>,
+    botones: Vec<(Rect, u32, bool)>,
 }
 
 impl Menu {
     pub fn nuevo(x: f32, y: f32, elementos: Vec<Elemento>) -> Menu {
-        Menu { elementos, origen: (x, y), rect: Rect::default(), sobre: None, alto_item: ALTO, otro_lado: None, hijo: None, paleta: tema::CLARO, ancho_minimo: 0.0 }
+        Menu { elementos, origen: (x, y), rect: Rect::default(), sobre: None, alto_item: ALTO, otro_lado: None, hijo: None, paleta: tema::CLARO, ancho_minimo: 0.0, contextual: false, boton: None, botones: Vec::new() }
+    }
+
+    /// El contextual de Windows 11: opciones altas, con icono y fila de botones arriba.
+    pub fn contextual(x: f32, y: f32, elementos: Vec<Elemento>) -> Menu {
+        Menu { alto_item: ALTO_BARRA, contextual: true, ..Menu::nuevo(x, y, elementos) }
     }
 
     /// El de las apps de fondo oscuro.
@@ -121,7 +147,11 @@ impl Menu {
     }
 
     fn alto_de(&self, e: &Elemento) -> f32 {
-        if matches!(e, Elemento::Separador) { SEPARADOR } else { self.alto_item }
+        match e {
+            Elemento::Separador => SEPARADOR,
+            Elemento::Fila(_) => ALTO_FILA,
+            _ => self.alto_item,
+        }
     }
 
     fn filas(&self) -> impl Iterator<Item = (usize, &Elemento, Rect)> {
@@ -138,11 +168,16 @@ impl Menu {
         // El de los tres puntos usa letra e iconos más grandes que los contextuales.
         let letra = if de_barra { Estilo::new(14.0) } else { Estilo::new(12.0).estrecha() };
         let tam_icono = if de_barra { 16.0 } else { 14.0 };
-        let (sangria, cola) = if de_barra { (38.0, 26.0) } else { (SANGRIA, 76.0) };
-        let mut ancho: f32 = if de_barra { 90.0 - sangria } else { 64.0 };
+        let contextual = self.contextual;
+        let (sangria, cola) = if contextual { (43.0, 34.0) } else if de_barra { (38.0, 26.0) } else { (SANGRIA, 76.0) };
+        let centro_icono = if contextual { 24.0 } else { 20.0 };
+        let mut ancho: f32 = if contextual { 180.0 } else if de_barra { 90.0 - sangria } else { 64.0 };
         let mut alto = self.margen().0 + self.margen().1;
         for e in &self.elementos {
             alto += self.alto_de(e);
+            if let Elemento::Fila(b) = e {
+                ancho = ancho.max(b.iter().map(|b| ancho_boton(l, b) + 8.0).sum::<f32>() + 8.0 - sangria - cola);
+            }
             if let Elemento::Submenu { texto, .. } = e {
                 ancho = ancho.max(l.ancho_texto(texto, letra));
             }
@@ -153,15 +188,16 @@ impl Menu {
         }
         let ancho = if de_barra { (ancho + sangria + cola).max(159.0).ceil() } else { (ancho + sangria + cola).ceil() }.max(self.ancho_minimo);
         // El de los tres puntos llega hasta el borde de la ventana.
-        let hueco = if de_barra { 0.0 } else { 4.0 };
+        let hueco = if de_barra && !contextual { 0.0 } else { 4.0 };
         let mut x = self.origen.0.min(v.ancho - ancho - hueco).max(4.0);
         if let Some(izquierda) = self.otro_lado
             && self.origen.0 + ancho > v.ancho - 4.0
         {
             x = (izquierda - ancho + 4.0).max(4.0);
         }
-        let y = if self.origen.1 + alto > v.alto - 4.0 { (self.origen.1 - alto).max(4.0) } else { self.origen.1 };
+        let y = if self.origen.1 + alto > v.alto - 4.0 { (self.origen.1 - alto).min(v.alto - alto - 4.0).max(4.0) } else { self.origen.1 };
         self.rect = Rect::new(x, y, ancho, alto);
+        self.botones.clear();
 
         // Sombra
         for i in (1..=12).rev() {
@@ -173,6 +209,7 @@ impl Menu {
         l.redondo(self.rect, 8.0, p.emergente);
         l.contorno(self.rect, 8.0, p.borde);
 
+        let mut botones = Vec::new();
         for (i, e, r) in self.filas() {
             let activa = self.sobre == Some(i) || self.hijo.as_ref().is_some_and(|h| h.0 == i);
             if activa && e.elegible() {
@@ -180,6 +217,23 @@ impl Menu {
             }
             let caja_texto = Rect::new(r.x + sangria, r.y, r.w - sangria - 12.0, r.h);
             match e {
+                Elemento::Fila(fila) => {
+                    let mut x = r.x + 6.0;
+                    for b in fila {
+                        let w = ancho_boton(l, b);
+                        let caja = Rect::new(x, r.y + 2.0, w, ALTO_FILA - 8.0);
+                        let c = if b.habilitado { p.tinta } else { p.tinta_apagada };
+                        if b.habilitado && self.boton == Some(botones.len()) {
+                            l.redondo(caja, 4.0, p.resalte);
+                        }
+                        l.icono(b.glifo, Rect::new(x, caja.y + 6.0, w, 20.0), 16.0, c);
+                        l.texto(b.texto, Rect::new(x, caja.y + 28.0, w, 18.0), Estilo::new(12.0).estrecha().centro(), c);
+                        botones.push((caja, b.id, b.habilitado));
+                        x += w + 8.0;
+                    }
+                    let y = r.abajo().floor() - 0.5;
+                    l.linea(r.x + 4.0, y, r.derecha() - 4.0, y, p.divisor, 1.0);
+                }
                 Elemento::Separador => {
                     let y = r.y.floor() + 4.5;
                     l.linea(r.x + 4.0, y, r.derecha() - 4.0, y, p.divisor, 1.0);
@@ -195,22 +249,23 @@ impl Menu {
                         l.icono('\u{E73E}', Rect::new(r.x + 10.0, r.y, 20.0, r.h), 12.0, c);
                     }
                     if *punto {
-                        l.circulo(r.x + 20.0, r.y + r.h / 2.0, 3.0, c, None);
+                        l.circulo(r.x + centro_icono, r.y + r.h / 2.0, 3.0, c, None);
                     }
                     if let Some(g) = icono {
-                        l.icono(*g, Rect::new(r.x + 12.0, r.y, 16.0, r.h), tam_icono, c);
+                        l.icono(*g, Rect::new(r.x + centro_icono - 8.0, r.y, 16.0, r.h), tam_icono, c);
                     }
                 }
                 Elemento::Submenu { texto, habilitado, icono, .. } => {
                     let c = if *habilitado { p.tinta } else { p.tinta_apagada };
                     l.texto(texto, caja_texto, letra, c);
                     if let Some(g) = icono {
-                        l.icono(*g, Rect::new(r.x + 12.0, r.y, 16.0, r.h), tam_icono, c);
+                        l.icono(*g, Rect::new(r.x + centro_icono - 8.0, r.y, 16.0, r.h), tam_icono, c);
                     }
                     l.icono('\u{E76C}', Rect::new(r.derecha() - 26.0, r.y, 16.0, r.h), 9.0, c);
                 }
             }
         }
+        self.botones = botones;
         if let Some((_, hijo)) = &mut self.hijo {
             hijo.pintar(l, v);
         }
@@ -251,8 +306,10 @@ impl Menu {
             return hijo.mover(x, y);
         }
         let nuevo = self.en(x, y);
-        let cambio = nuevo != self.sobre;
+        let boton = self.botones.iter().position(|b| b.0.contiene(x, y));
+        let cambio = nuevo != self.sobre || boton != self.boton;
         self.sobre = nuevo;
+        self.boton = boton;
         if let Some(i) = nuevo {
             if matches!(self.elementos[i], Elemento::Submenu { .. }) {
                 self.abrir_hijo(i);
@@ -272,6 +329,9 @@ impl Menu {
         }
         if !self.rect.contiene(x, y) {
             return Clic::Fuera;
+        }
+        if let Some(b) = self.botones.iter().find(|b| b.0.contiene(x, y)) {
+            return if b.2 { Clic::Elegido(b.1) } else { Clic::Dentro };
         }
         let Some(i) = self.en(x, y) else { return Clic::Dentro };
         match &self.elementos[i] {

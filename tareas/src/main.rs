@@ -1074,7 +1074,7 @@ impl App for Aplicacion {
                 Respuesta::pintar()
             }
             Evento::Activada(_) => Respuesta::pintar(),
-            Evento::Aviso(_) => Respuesta::nada(),
+            Evento::Aviso(_) | Evento::TeclaAlt(_) | Evento::Central { .. } => Respuesta::nada(),
             Evento::Desactivada => {
                 self.menu = None;
                 Respuesta::pintar()

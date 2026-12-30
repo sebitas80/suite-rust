@@ -1459,6 +1459,7 @@ impl App for Reproductor {
                 Respuesta::pintar()
             }
             Evento::Temporizador => self.al_latir(),
+            Evento::TeclaAlt(_) | Evento::Central { .. } => Respuesta::nada(),
             Evento::Aviso(n) => self.aviso(n),
             Evento::Refrescar => {
                 self.atender_pendiente();

@@ -154,6 +154,30 @@ Código: `reproductor/`. Se abre con `reproductor.exe [--max] archivos o carpeta
   de CPU por segundo en reposo, 6 sonando audio, 59 con un vídeo de 720p; 17 MB de memoria privada
   (48 con vídeo), ejecutable de 643 KB. El original sin medir.
 
+## Fase 4: explorador de archivos (primera versión, 2026-12-30)
+Código: `explorador/`. Se abre con `explorador.exe [--max] carpeta` (o `/select,archivo`). Guarda en
+`%LOCALAPPDATA%\SuiteRust\Explorador` (`SUITE_DATOS` lo cambia, para las pruebas).
+
+- **Toma de Windows:** las carpetas de Acceso rápido (ancladas y frecuentes), si se ven ocultos y
+  extensiones, y si el árbol se despliega solo. Anclar y desanclar son las órdenes de Windows.
+- **Hecho:** pestañas, barra de direcciones, historial, árbol, Inicio (acceso rápido, recientes,
+  favoritos), Galería, Este equipo, ocho vistas, ordenar, agrupar, selección, renombrar, nuevo, borrar y
+  restaurar, deshacer, copiar y pegar, arrastrar y soltar, comprimir, extraer (zip, 7z, rar, tar, gz),
+  búsqueda, panel de detalles y de vista previa, menú propio y menú clásico con los de otros programas,
+  propiedades de Windows, Papelera (con sus columnas), aviso de cambios en la carpeta.
+- **Comprimidos con doble clic:** se entra solo si el programa predeterminado es el de Windows; si no
+  (en este PC, WinRAR), se abre ese, como hace el Explorador.
+- **Falta:** filtrar, Galería en filas justificadas, "Compartido" y "Actividad" de Inicio, estado de
+  OneDrive, bibliotecas, elegir columnas, reordenar pestañas, renombrar con dos clics lentos, tema
+  oscuro. Los cuadros "Abrir" y "Guardar" de otros programas siguen siendo de Windows.
+- **Sin probar:** copiar, cortar y pegar (el portapapeles estaba ocupado), arrastrar y soltar (necesita
+  el ratón), anclar y desanclar, vaciar la Papelera, "Restaurar todos", fondo de pantalla, compartir,
+  "Abrir con", abrir en Terminal, teléfonos, red y abrir un comprimido con doble clic.
+- Probado en pantalla (maximizada): navegación, pestañas, vistas, ordenar, agrupar, menús, menú clásico,
+  nueva carpeta con renombrado, borrar y deshacer, comprimir, extraer, girar, búsqueda, zip por dentro,
+  Papelera, Inicio, Galería y Este equipo. Medido: 0 ms de CPU por segundo en reposo, 10,2 MB de memoria
+  privada en una carpeta y 13,4 en Inicio (22 tras la Galería), ejecutable de 860 KB. El original sin medir.
+
 ## Reglas
 - Git: el autor de los commits es el usuario, sin coautores ni firmas de herramientas.
 - No incluir iconos ni fuentes de Microsoft en el repositorio: usar los del PC en tiempo de ejecución.

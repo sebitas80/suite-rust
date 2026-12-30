@@ -12,6 +12,8 @@ pub struct Campo {
     cursor: usize,
     ancla: usize,
     pub enfocado: bool,
+    /// Tamaño de letra; 0 es el normal (14).
+    pub tam: f32,
     /// Posición x de cada corte entre letras, medida al pintar.
     cortes: Vec<f32>,
     desplazado: f32,
@@ -111,7 +113,7 @@ impl Campo {
 
     /// Con los colores de un tema.
     pub fn pintar_en(&mut self, l: &Lienzo, r: Rect, ayuda: &str, acento: Color, p: tema::Paleta) {
-        let e = Estilo::new(14.0);
+        let e = Estilo::new(if self.tam > 0.0 { self.tam } else { 14.0 });
         self.cortes = (0..=self.texto.len()).map(|i| l.ancho_texto(&self.texto[..i].iter().collect::<String>(), e)).collect();
         let cur = self.cortes[self.cursor.min(self.texto.len())];
         self.desplazado = self.desplazado.min(cur).max(cur - r.w + 2.0).max(0.0);

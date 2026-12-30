@@ -1201,6 +1201,7 @@ impl App for Fotos {
                 Respuesta::pintar()
             }
             Evento::Temporizador => self.al_latir(),
+            Evento::TeclaAlt(_) | Evento::Central { .. } => Respuesta::nada(),
             Evento::Aviso(n) => self.avisos(n),
             Evento::Refrescar => {
                 self.al_refrescar();
