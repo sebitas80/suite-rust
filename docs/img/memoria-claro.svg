@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="316" viewBox="0 0 840 316" font-family="-apple-system, 'Segoe UI', system-ui, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Memoria que usa cada app, en MB (menos es mejor)</title>
+<desc id="d">Administrador de tareas: Windows 114,3 MB, Rust 16,9 MB; Fotos: Windows 92,6 MB, Rust 72,1 MB; Reproductor multimedia: Windows 69,4 MB, Rust 13,9 MB; Explorador de archivos: Windows 55,5 MB, Rust 8,7 MB.</desc>
+<text x="0" y="18" font-size="16" font-weight="600" fill="#1f2328">Memoria que usa cada app</text>
+<text x="0" y="40" font-size="12" fill="#59636e">Menos es mejor</text>
+<rect x="220" y="31" width="10" height="10" rx="2" fill="#8a8f98"/>
+<text x="236" y="40" font-size="12" fill="#59636e">La de Windows</text>
+<rect x="350" y="31" width="10" height="10" rx="2" fill="#257de0"/>
+<text x="366" y="40" font-size="12" fill="#59636e">La de Rust</text>
+<text x="208" y="87" font-size="13" text-anchor="end" fill="#1f2328">Administrador de tareas *</text>
+<path d="M220 66H736.0q4 0 4 4V78q0 4 -4 4H220Z" fill="#8a8f98"/>
+<text x="748.0" y="78" font-size="12" font-weight="400" fill="#59636e">114,3 MB</text>
+<path d="M220 84H292.9q4 0 4 4V96q0 4 -4 4H220Z" fill="#257de0"/>
+<text x="304.9" y="96" font-size="12" font-weight="600" fill="#1f2328">16,9 MB</text>
+<rect x="219" y="63" width="1" height="40" fill="#d1d9e0"/>
+<text x="208" y="141" font-size="13" text-anchor="end" fill="#1f2328">Fotos</text>
+<path d="M220 120H637.3q4 0 4 4V132q0 4 -4 4H220Z" fill="#8a8f98"/>
+<text x="649.3" y="132" font-size="12" font-weight="400" fill="#59636e">92,6 MB</text>
+<path d="M220 138H544.0q4 0 4 4V150q0 4 -4 4H220Z" fill="#257de0"/>
+<text x="556.0" y="150" font-size="12" font-weight="600" fill="#1f2328">72,1 MB</text>
+<rect x="219" y="117" width="1" height="40" fill="#d1d9e0"/>
+<text x="208" y="195" font-size="13" text-anchor="end" fill="#1f2328">Reproductor multimedia</text>
+<path d="M220 174H531.7q4 0 4 4V186q0 4 -4 4H220Z" fill="#8a8f98"/>
+<text x="543.7" y="186" font-size="12" font-weight="400" fill="#59636e">69,4 MB</text>
+<path d="M220 192H279.2q4 0 4 4V204q0 4 -4 4H220Z" fill="#257de0"/>
+<text x="291.2" y="204" font-size="12" font-weight="600" fill="#1f2328">13,9 MB</text>
+<rect x="219" y="171" width="1" height="40" fill="#d1d9e0"/>
+<text x="208" y="249" font-size="13" text-anchor="end" fill="#1f2328">Explorador de archivos</text>
+<path d="M220 228H468.5q4 0 4 4V240q0 4 -4 4H220Z" fill="#8a8f98"/>
+<text x="480.5" y="240" font-size="12" font-weight="400" fill="#59636e">55,5 MB</text>
+<path d="M220 246H255.6q4 0 4 4V258q0 4 -4 4H220Z" fill="#257de0"/>
+<text x="267.6" y="258" font-size="12" font-weight="600" fill="#1f2328">8,7 MB</text>
+<rect x="219" y="225" width="1" height="40" fill="#d1d9e0"/>
+<text x="0" y="308" font-size="11" fill="#59636e">Medido el 30/12/2026 en un AMD Ryzen 5 7600, Windows 11. * La de Windows con permisos de administrador; la de Rust sin ellos.</text>
+</svg>

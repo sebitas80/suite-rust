@@ -1,38 +1,216 @@
-# Suite Rust para Windows 11 (nombre provisorio)
+<p align="center">
+  <img src="docs/img/portada.jpg" alt="Las cuatro apps de la suite abiertas a la vez: Explorador de archivos, Administrador de tareas, Fotos y Reproductor multimedia">
+</p>
 
-Administrador de tareas, Fotos, Reproductor multimedia y Explorador de archivos escritos en Rust, con el
-aspecto de las apps de Windows 11 y gastando menos memoria. Trae un instalador para ponerlas aparte o en
-lugar de las originales, y volver atrás cuando quieras.
+<h1 align="center">Suite Rust para Windows 11</h1>
 
-**Estado:** primera versión de todo. Faltan funciones y el instalador todavía no se probó con una
-instalación real, así que usalo bajo tu responsabilidad. El detalle está en [PLAN.md](PLAN.md), en las
-listas «Falta» y «Sin probar» de cada fase.
+<p align="center">
+  <b>Administrador de tareas, Fotos, Reproductor multimedia y Explorador de archivos, escritos de nuevo en Rust.</b><br>
+  Se ven como los de Windows 11, gastan menos memoria y se pueden instalar aparte o en lugar de los originales.<br>
+  <sub>(nombre provisorio)</sub>
+</p>
 
-## Memoria medida
+<p align="center">
+  <img src="https://img.shields.io/badge/Rust-edici%C3%B3n%202024-b7410e?logo=rust&logoColor=white" alt="Rust, edición 2024">
+  <img src="https://img.shields.io/badge/Windows%2011-x64-0078d4" alt="Windows 11 x64">
+  <img src="https://img.shields.io/badge/estado-primera%20versi%C3%B3n-d29922" alt="Estado: primera versión">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-2ea043" alt="Licencia MIT"></a>
+</p>
 
-| Pieza | La de Windows | La de Rust |
+<p align="center">
+  <a href="#memoria">Memoria</a> ·
+  <a href="#las-apps">Las apps</a> ·
+  <a href="#instalador">Instalador</a> ·
+  <a href="#compilar">Compilar</a> ·
+  <a href="#cómo-está-hecho">Cómo está hecho</a> ·
+  <a href="#estado-y-plan">Estado y plan</a>
+</p>
+
+> [!WARNING]
+> Es una primera versión: faltan funciones y el instalador **todavía no se probó con una instalación real**.
+> Usalo bajo tu responsabilidad.
+
+## Memoria
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/memoria-oscuro.svg">
+    <img src="docs/img/memoria-claro.svg" alt="Memoria en MB, la de Windows contra la de Rust: Administrador de tareas 114,3 contra 16,9; Fotos 92,6 contra 72,1; Reproductor 69,4 contra 13,9; Explorador 55,5 contra 8,7">
+  </picture>
+</p>
+
+Y cada app es un solo `.exe` de **menos de 1 MB**.
+
+<details>
+<summary><b>Cómo se midió cada una</b></summary>
+<br>
+
+| App | La de Windows | La de Rust | Condiciones |
+|---|---:|---:|---|
+| Administrador de tareas | 114,3 MB | 16,9 MB | La de Windows ya estaba abierta, con permisos de administrador; la de Rust sin elevar, en Procesos |
+| Fotos | 92,6 MB | 72,1 MB | Las dos abriendo la misma foto de 3840×2400 |
+| Reproductor multimedia | 69,4 MB | 13,9 MB | Las dos recién abiertas, sin reproducir |
+| Explorador de archivos | 55,5 MB | 8,7 MB | Una ventana en `C:\Windows\Web`; en Windows es lo que crece `explorer.exe` al abrirla |
+
+Medido el 30/12/2026 en un AMD Ryzen 5 7600 con Windows 11, con [`instalador/medir.ps1`](instalador/medir.ps1).
+**Las originales tienen muchas más funciones**, así que la comparación no es entre cosas iguales.
+
+</details>
+
+## Las apps
+
+> Las capturas son de las apps de Rust, con fotos, archivos y canciones inventados.
+
+### <img src="docs/img/icono-tareas.png" width="24" alt=""> Administrador de tareas
+
+<p align="center">
+  <img src="docs/img/administrador-rendimiento.png" width="49%" alt="Pestaña Rendimiento con la gráfica de uso de CPU, tema claro">
+  <img src="docs/img/administrador-procesos.png" width="49%" alt="Pestaña Procesos en tema oscuro, filtrada a las cuatro apps de la suite">
+</p>
+
+- Todas las pestañas: Procesos, Rendimiento, Historial de aplicaciones, Aplicaciones de arranque, Usuarios,
+  Detalles, Servicios y Configuración.
+- Procesos en grupos y en árbol, con mapa de calor y red por proceso; buscar por nombre, editor o PID.
+- Finalizar, modo de eficiencia, volcado de memoria, prioridad y afinidad; iniciar y detener servicios.
+- Gráficas de 60 segundos de CPU, memoria, discos, red y GPU. Tema claro y oscuro.
+- Pide permisos de administrador al abrirse, como la original.
+
+**Todavía falta:** algunas columnas y opciones del clic derecho. La columna Disco suma toda la entrada y
+salida, así que puede no coincidir con la original.
+
+### <img src="docs/img/icono-fotos.png" width="24" alt=""> Fotos
+
+<p align="center">
+  <img src="docs/img/fotos.png" width="49%" alt="Visor de fotos con la tira de miniaturas">
+  <img src="docs/img/fotos-editar.png" width="49%" alt="Editor de fotos, en la pestaña Recortar">
+</p>
+
+- Los formatos de los códecs de Windows, con GIF animado y la orientación de la cámara.
+- Tira de miniaturas, zoom, pantalla completa, presentación e información con histograma.
+- **Editar:** recortar, enderezar, girar, luz y color, filtros, quitar manchas y pincel, con deshacer y
+  comparar.
+- También reproduce vídeo.
+
+**Todavía falta:** galería y búsqueda, favoritos, OCR, subtítulos y recortar vídeo. El borrado generativo y
+el desenfoque con IA no se van a hacer (usan modelos de Microsoft). "Quitar manchas" es mucho más simple que
+el original.
+
+### <img src="docs/img/icono-reproductor.png" width="24" alt=""> Reproductor multimedia
+
+<p align="center">
+  <img src="docs/img/reproductor-albumes.png" width="49%" alt="Biblioteca de música por álbumes, con una canción sonando">
+  <img src="docs/img/reproductor-canciones.png" width="49%" alt="Biblioteca de música como lista de canciones">
+</p>
+
+- Biblioteca de música y de vídeos con las etiquetas y portadas de tus archivos.
+- Cola, listas de reproducción (`.m3u8`), búsqueda y edición de etiquetas.
+- Minirreproductor, pantalla completa, velocidad de reproducción y color de énfasis.
+
+**Todavía falta:** ecualizador, tema oscuro, subtítulos, CD, transmitir, portadas de internet y reordenar la
+cola arrastrando.
+
+### <img src="docs/img/icono-explorador.png" width="24" alt=""> Explorador de archivos
+
+<p align="center">
+  <img src="docs/img/explorador.png" width="49%" alt="Explorador con una carpeta de fotos y el panel de detalles">
+  <img src="docs/img/explorador-menu.png" width="49%" alt="Menú de clic derecho sobre una foto">
+</p>
+
+- Pestañas, barra de direcciones, árbol, Inicio, Galería, Este equipo, ocho vistas, ordenar y agrupar.
+- El menú nuevo de clic derecho y el clásico, con las opciones que agregan otros programas.
+- Comprimir en zip y extraer zip, 7z, rar, tar y gz; Papelera, deshacer y panel de vista previa.
+- Usa tus carpetas de Acceso rápido y tus preferencias de archivos ocultos y extensiones.
+
+**Todavía falta:** filtrar, bibliotecas, elegir columnas, el estado de OneDrive y el tema oscuro. Los cuadros
+"Abrir" y "Guardar" de otros programas siguen siendo los de Windows.
+
+**Ojo:** copiar y pegar, arrastrar y soltar y vaciar la Papelera están hechos pero todavía sin probar.
+
+## Instalador
+
+<p align="center">
+  <img src="docs/img/instalador.png" width="72%" alt="Ventana del instalador, con una tarjeta por app que compara memoria, procesador y disco">
+</p>
+
+Escrito en Python y empaquetado en un `.exe`. Elegís qué apps querés y, para cada una, si va **aparte** o
+**reemplaza** a la original:
+
+| App | Qué hace al reemplazar | Permisos |
 |---|---|---|
-| Administrador de tareas | 114 MB | 16,9 MB |
-| Fotos | 92,6 MB | 72,1 MB |
-| Reproductor multimedia | 69,4 MB | 13,9 MB |
-| Explorador de archivos | 55,5 MB | 8,7 MB |
+| Administrador de tareas | Ctrl+Mayús+Esc y taskmgr abren este, sin que Windows pregunte cada vez | De administrador, una vez |
+| Explorador de archivos | Las carpetas y Win+E abren este. El escritorio y la barra siguen siendo de Windows | Ninguno |
+| Fotos y Reproductor | Los registra; vos los elegís como predeterminados en Configuración (Windows lo exige) | Ninguno |
 
-Medido el 30/12/2026 en un AMD Ryzen 5 7600 con Windows 11, con `instalador/medir.ps1`. Las originales
-tienen muchas más funciones. En el Administrador se compara la de Windows con permisos contra la de Rust
-sin ellos.
+- **Se puede volver atrás.** Cada cambio se anota con el valor que había, y si otro programa lo tocó después
+  no se pisa. Se quita desde el instalador o desde "Aplicaciones instaladas".
+- **No borra ni modifica las apps de Windows.**
+- **Probado solo en modo aislado.** Falta una instalación real: la pregunta de permisos, la tarea programada,
+  el atajo del Administrador y la apertura de carpetas.
+- El `.exe` no está firmado, así que Windows avisa "editor desconocido".
 
 ## Compilar
 
-Hace falta Rust y, para el instalador, Python.
+Todavía no hay un `.exe` para descargar: se compila desde el código. Hace falta Windows 11 x64,
+[Rust](https://rustup.rs) con las herramientas de C++ de Visual Studio y, solo para el instalador, Python 3.
 
 ```powershell
-cargo build --release
-powershell -ExecutionPolicy Bypass -File instalador\construir.ps1   # deja instalador\dist\SuiteRust-Instalador.exe
+git clone https://github.com/sebitas80/suite-rust
+cd suite-rust
+cargo build --release        # las apps quedan en target\release
 ```
 
-Proyecto propio, sin relación con Microsoft. No incluye iconos ni fuentes de Microsoft: usa los que ya
-están en tu PC.
+```powershell
+# El instalador: queda en instalador\dist\SuiteRust-Instalador.exe
+powershell -ExecutionPolicy Bypass -File instalador\construir.ps1
+
+# Pruebas del instalador (no tocan el sistema) y de las apps
+python instalador\pruebas.py
+$env:__COMPAT_LAYER = 'RunAsInvoker'; cargo test --release
+```
+
+## Cómo está hecho
+
+Las cuatro apps dibujan su interfaz con Direct2D y DirectWrite: sin Electron, sin WebView y sin WinUI. Los
+iconos y las fuentes son los que ya están en tu PC.
+
+```text
+kit/            lo común: ventana con Mica, dibujo, menús, cuadros de texto
+tareas/         Administrador de tareas
+fotos/          visor y editor de fotos y vídeos
+reproductor/    Reproductor multimedia
+explorador/     Explorador de archivos
+lanzador/       abre el Administrador con permisos sin que Windows pregunte
+instalador/     el instalador (Python con pywebview) y sus pruebas
+herramientas/   manejar y capturar las apps sin tocar el ratón
+fase0/          inventario de funciones, prototipos y medición de las originales
+```
+
+<details>
+<summary><b>Por qué dibujo propio: los prototipos</b></summary>
+<br>
+
+Antes de empezar se armó la misma pantalla (la lista de procesos) de varias formas:
+
+| Interfaz | Memoria |
+|---|---:|
+| Direct2D propio, por software | 5,5 MB |
+| Slint, por software | 6,9 MB |
+| Direct2D propio, con GPU | 14 MB |
+| WinUI 3 (windows-reactor) | 34,7 MB |
+| Slint, con GPU | 46,5 MB |
+
+Memoria privada, mediana de 3 medidas. Se eligió Direct2D propio: control de cada píxel y menos memoria.
+
+</details>
+
+## Estado y plan
+
+Las cuatro apps y el instalador existen en su primera versión. Lo que sigue es el detalle: la meta es que
+cada pantalla coincida, superpuesta, con una captura de la original y que no falte ninguna función.
+
+Lo que falta y lo que está sin probar, app por app, está en [PLAN.md](PLAN.md).
 
 ## Licencia
 
-[MIT](LICENSE).
+[MIT](LICENSE). Proyecto independiente, sin relación con Microsoft; Windows es una marca de Microsoft. El
+repositorio no incluye iconos ni fuentes de Microsoft.
