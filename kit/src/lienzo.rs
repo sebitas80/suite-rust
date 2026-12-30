@@ -367,6 +367,13 @@ impl Lienzo {
         unsafe { self.dc.PopAxisAlignedClip() }
     }
 
+    /// Borra un rectángulo hasta dejarlo transparente.
+    pub fn vaciar(&self, r: Rect) {
+        self.recortar(r);
+        unsafe { self.dc.Clear(Some(&Color::alfa(0, 0.0).d2d())) };
+        self.fin_recorte();
+    }
+
     fn formato(&self, tam: f32, peso: i32, alin: Alineacion, familia: Familia) -> Result<IDWriteTextFormat> {
         self.formato_de(tam, peso, alin, familia, false)
     }

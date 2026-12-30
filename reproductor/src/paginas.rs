@@ -59,7 +59,10 @@ impl Reproductor {
 
     pub fn pintar_nav(&mut self, l: &Lienzo, v: &Ventana) {
         let alto = fin_contenido(v);
-        l.rellenar(Rect::new(0.0, 0.0, NAV, v.alto), FONDO_NAV);
+        // El panel y la franja de título quedan sin pintar: se ve Mica, y los botones de la ventana.
+        if !v.mica {
+            l.rellenar(Rect::new(0.0, 0.0, NAV, v.alto), FONDO_NAV);
+        }
         let atras = Rect::new(4.0, 4.0, 40.0, 40.0);
         let hay = !self.atras.is_empty();
         self.zonas.boton(l, atras, Z::Atras, hay, tema::CLARO);
@@ -105,7 +108,6 @@ impl Reproductor {
             l.texto(t, Rect::new(48.0, y - 10.0, NAV - 60.0, 20.0), Estilo::new(14.0), TINTA);
         }
         l.rellenar(Rect::new(0.0, 215.0, NAV - 1.0, 1.0), BORDE);
-        l.rellenar(Rect::new(NAV - 1.0, 0.0, 1.0, alto), BORDE);
     }
 
     /// Botón con icono y texto; devuelve su ancho.
@@ -253,7 +255,13 @@ impl Reproductor {
 
     pub fn pintar_pagina(&mut self, l: &Lienzo, v: &Ventana) {
         let fin = fin_contenido(v);
-        l.rellenar(Rect::new(NAV, 0.0, v.ancho - NAV, fin), FONDO);
+        if !v.mica {
+            l.rellenar(Rect::new(NAV, 0.0, v.ancho - NAV, 32.0), FONDO_NAV);
+        }
+        // El contenido es una hoja con la esquina redondeada; lo que sobra lo tapa el pie.
+        let hoja = Rect::new(NAV - 1.0, 32.0, v.ancho - NAV + 9.0, fin - 24.0);
+        l.redondo(hoja, 8.0, FONDO);
+        l.contorno(hoja, 8.0, BORDE);
         let titulo = match &self.pagina {
             Pagina::Inicio => "Página principal".to_string(),
             Pagina::Musica => "Música".into(),

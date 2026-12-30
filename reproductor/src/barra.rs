@@ -159,7 +159,8 @@ impl Reproductor {
         let video = self.sonando_video();
         let barra = if self.completa { 0.0 } else { 32.0 };
         let area = if self.completa { Rect::new(0.0, 0.0, v.ancho, v.alto) } else { Rect::new(0.0, barra, v.ancho, v.alto - PIE - barra) };
-        l.rellenar(Rect::new(0.0, 0.0, v.ancho, v.alto), if video { Color::rgb(0) } else { Color::rgb(0xF3F3F3) });
+        let libre = if v.mica { barra } else { 0.0 };
+        l.rellenar(Rect::new(0.0, libre, v.ancho, v.alto - libre), if video { Color::rgb(0) } else { Color::rgb(0xF3F3F3) });
         self.zonas.poner(area, Z::Escena);
         if video {
             self.pintar_video(l, area);
@@ -177,7 +178,9 @@ impl Reproductor {
         }
         let quieto = self.completa && !self.pausado() && self.movido.elapsed().as_secs() >= 3 && self.menu.is_none() && !self.volumen_abierto;
         if !self.completa {
-            l.rellenar(Rect::new(0.0, 0.0, v.ancho, 32.0), Color::rgb(0xFCFCFC));
+            if !v.mica {
+                l.rellenar(Rect::new(0.0, 0.0, v.ancho, 32.0), Color::rgb(0xFCFCFC));
+            }
             let atras = Rect::new(4.0, 0.0, 40.0, 32.0);
             self.zonas.boton(l, atras, Z::Atras, true, tema::CLARO);
             l.icono('\u{E72B}', atras, 14.0, TINTA);
@@ -194,7 +197,8 @@ impl Reproductor {
     }
 
     pub fn pintar_mini(&mut self, l: &Lienzo, v: &Ventana) {
-        l.rellenar(Rect::new(0.0, 0.0, v.ancho, v.alto), Color::rgb(0xFCFCFC));
+        let libre = if v.mica { 32.0 } else { 0.0 };
+        l.rellenar(Rect::new(0.0, libre, v.ancho, v.alto - libre), Color::rgb(0xFCFCFC));
         if self.sonando_video() {
             self.pintar_video(l, Rect::new(0.0, 32.0, v.ancho, v.alto - 32.0 - 64.0));
         }

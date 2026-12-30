@@ -1,12 +1,12 @@
 //! Ventana con Mica y barra de título propia; los botones minimizar/maximizar/cerrar los dibuja Windows.
-use crate::lienzo::Lienzo;
+use crate::lienzo::{Lienzo, Rect};
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Direct3D11::ID3D11Device;
 use windows::Win32::Graphics::Dwm::*;
-use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, InvalidateRect, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow, ScreenToClient, UpdateWindow, ValidateRect};
+use windows::Win32::Graphics::Gdi::{ClientToScreen, GetMonitorInfoW, InvalidateRect, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow, ScreenToClient, UpdateWindow, ValidateRect};
 use windows::Win32::UI::Shell::{DragAcceptFiles, DragFinish, DragQueryFileW, HDROP, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW, Shell_NotifyIconW};
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -131,6 +131,7 @@ struct Estado {
     alto_titulo: f32,
     gpu: bool,
     mica: bool,
+    oscura: bool,
     dispositivo: Option<ID3D11Device>,
 }
 
@@ -186,6 +187,7 @@ pub fn ejecutar(op: Opciones, crear: impl FnOnce(HWND) -> Box<dyn App>) -> Resul
             alto_titulo: op.alto_titulo,
             gpu: op.gpu,
             mica: hay_mica,
+            oscura: op.oscura,
             dispositivo: op.dispositivo,
         });
         SetWindowLongPtrW(ventana, GWLP_USERDATA, Rc::into_raw(estado.clone()) as isize);
@@ -278,9 +280,33 @@ fn pintar(v: HWND, estado: &Estado) {
     let Some(l) = lienzo.as_ref() else { return };
     l.empezar();
     app.pintar(l, &ventana);
+    if estado.oscura {
+        descubrir_botones(v, l, ventana.escala);
+    }
     if l.terminar().is_err() {
         *lienzo = None;
     }
+}
+
+/// Minimizar, maximizar y cerrar los dibuja Windows por debajo de la app: su rectángulo se deja
+/// transparente para que un fondo opaco no los tape.
+fn descubrir_botones(v: HWND, l: &Lienzo, escala: f32) {
+    if es_pantalla_completa(v) {
+        return;
+    }
+    let (mut b, mut ventana, mut cliente) = (RECT::default(), RECT::default(), POINT::default());
+    unsafe {
+        if DwmGetWindowAttribute(v, DWMWA_CAPTION_BUTTON_BOUNDS, (&raw mut b).cast(), size_of::<RECT>() as u32).is_err()
+            || GetWindowRect(v, &mut ventana).is_err()
+            || !ClientToScreen(v, &mut cliente).as_bool()
+        {
+            return;
+        }
+    }
+    // Los botones vienen medidos desde la esquina de la ventana, no del área de dibujo.
+    let (dx, dy) = (cliente.x - ventana.left, cliente.y - ventana.top);
+    let (x, y) = ((b.left - dx) as f32 / escala, (b.top - dy) as f32 / escala);
+    l.vaciar(Rect::new(x, y, (b.right - b.left) as f32 / escala, (b.bottom - b.top) as f32 / escala));
 }
 
 thread_local! {
