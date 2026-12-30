@@ -192,6 +192,8 @@ pub fn ejecutar(op: Opciones, crear: impl FnOnce(HWND) -> Box<dyn App>) -> Resul
         ajustar_temporizador(ventana, &estado);
         SetWindowPos(ventana, None, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER)?;
         let _ = ShowWindow(ventana, if op.maximizada { SW_SHOWMAXIMIZED } else { SW_SHOWNORMAL });
+        // Abierta por una tarea programada no queda adelante sola (el lanzador le cede el derecho).
+        let _ = SetForegroundWindow(ventana);
         let _ = UpdateWindow(ventana);
 
         let mut msg = MSG::default();

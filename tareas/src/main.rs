@@ -482,7 +482,7 @@ impl Aplicacion {
                 let texto = self.rendimiento.resumen(&self.modelo, &self.formato);
                 return Respuesta::luego(move |v| kit::campo::copiar(&texto, v));
             }
-            CMD_MONITOR => return Respuesta::luego(|_| acciones::lanzar("resmon.exe")),
+            CMD_MONITOR => return Respuesta::luego(|_| acciones::lanzar("resmon.exe", "")),
             CMD_DESCONECTAR | CMD_CERRAR => {
                 let Some(s) = self.usuarios.sesion_elegida() else { return Respuesta::pintar() };
                 let (id, nombre) = (s.id, s.nombre(self.ajustes.nombre_completo));
@@ -644,7 +644,7 @@ impl Aplicacion {
     fn ejecutar_en_servicios(&mut self, cmd: u32) -> Respuesta {
         use servicios::*;
         if cmd == CMD_ABRIR {
-            return Respuesta::luego(|_| acciones::lanzar("services.msc"));
+            return Respuesta::luego(|_| acciones::lanzar("mmc.exe", &format!("\"{}\"", acciones::del_sistema("services.msc"))));
         }
         let Some(s) = self.servicios.elegido() else { return Respuesta::pintar() };
         let (nombre, descripcion, pid) = (s.nombre.clone(), s.descripcion.clone(), s.pid);

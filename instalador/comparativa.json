@@ -1,0 +1,58 @@
+{
+    "fecha":  "2026-12-30",
+    "equipo":  "AMD Ryzen 5 7600, Windows 11",
+    "piezas":  {
+                   "tareas":  {
+                                  "disco_rust":  0.96,
+                                  "original":  {
+                                                   "cpu":  null,
+                                                   "memoria":  114.3
+                                               },
+                                  "rust":  {
+                                               "cpu":  14.1,
+                                               "memoria":  16.9
+                                           },
+                                  "como":  "La de Windows ya estaba abierta (con permisos); la de Rust sin elevar, en Procesos.",
+                                  "disco_original":  null
+                              },
+                   "fotos":  {
+                                 "disco_rust":  0.52,
+                                 "original":  {
+                                                  "cpu":  0,
+                                                  "memoria":  92.6
+                                              },
+                                 "rust":  {
+                                              "cpu":  0,
+                                              "memoria":  72.1
+                                          },
+                                 "como":  "Las dos abriendo la misma foto de 3840x2400.",
+                                 "disco_original":  527
+                             },
+                   "reproductor":  {
+                                       "disco_rust":  0.62,
+                                       "original":  {
+                                                        "cpu":  0,
+                                                        "memoria":  69.4
+                                                    },
+                                       "rust":  {
+                                                    "cpu":  0,
+                                                    "memoria":  13.9
+                                                },
+                                       "como":  "Las dos recién abiertas, sin reproducir.",
+                                       "disco_original":  36.4
+                                   },
+                   "explorador":  {
+                                      "disco_rust":  0.84,
+                                      "original":  {
+                                                       "cpu":  null,
+                                                       "memoria":  55.5
+                                                   },
+                                      "rust":  {
+                                                   "cpu":  0,
+                                                   "memoria":  8.7
+                                               },
+                                      "como":  "Una ventana en C:\\Windows\\Web. En Windows es lo que crece explorer.exe al abrirla.",
+                                      "disco_original":  null
+                                  }
+               }
+}

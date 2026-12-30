@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["kit", "tareas", "fotos", "reproductor", "explorador"]
-default-members = ["kit", "tareas", "fotos", "reproductor", "explorador"]
+members = ["kit", "tareas", "fotos", "reproductor", "explorador", "lanzador"]
+default-members = ["kit", "tareas", "fotos", "reproductor", "explorador", "lanzador"]
 exclude = ["fase0"]
 
 [workspace.dependencies]

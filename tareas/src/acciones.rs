@@ -7,6 +7,7 @@ use windows::Win32::Security::*;
 use windows::Win32::Storage::FileSystem::*;
 use windows::Win32::System::Com::{CLSCTX_LOCAL_SERVER, CoCreateInstance, IDispatch, IServiceProvider};
 use windows::Win32::System::Diagnostics::Debug::{MiniDumpWithFullMemory, MiniDumpWriteDump};
+use windows::Win32::System::SystemInformation::GetSystemDirectoryW;
 use windows::Win32::System::Threading::*;
 use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Shell::*;
@@ -86,10 +87,18 @@ pub fn abrir_ubicacion(ruta: &str) {
     }
 }
 
+/// Ruta completa de un archivo de System32. Por el nombre solo, Windows miraría antes ajustes del
+/// usuario (App Paths, asociaciones) que otro programa puede cambiar, y esta app suele correr con permisos.
+pub fn del_sistema(nombre: &str) -> String {
+    let mut b = [0u16; 260];
+    let largo = unsafe { GetSystemDirectoryW(Some(&mut b)) } as usize;
+    format!(r"{}\{nombre}", String::from_utf16_lossy(&b[..largo]))
+}
+
 /// Abre un programa de Windows; a diferencia de `Command`, deja que pida permisos si los necesita.
-pub fn lanzar(programa: &str) {
+pub fn lanzar(programa: &str, parametros: &str) {
     unsafe {
-        ShellExecuteW(None, w!("open"), &HSTRING::from(programa), None, None, SW_SHOWNORMAL);
+        ShellExecuteW(None, w!("open"), &HSTRING::from(del_sistema(programa)), &HSTRING::from(parametros), None, SW_SHOWNORMAL);
     }
 }
 

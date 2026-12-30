@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Instalador de Suite Rust</title>
+<style>
+:root {
+  --tinta: #1d1d1f; --suave: #6e6e73; --cristal: rgba(255,255,255,.55); --borde: rgba(255,255,255,.75);
+  --linea: rgba(0,0,0,.08); --pista: rgba(120,120,128,.16); --azul: #0a84ff; --verde: #30d158; --rojo: #d70015;
+  --original: #b4b4bd; --fondo: #eceef5; --mancha1: #a9c9ff; --mancha2: #ffc4e1; --mancha3: #bfeed3; --sombra: rgba(31,38,80,.14);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tinta: #f5f5f7; --suave: #a1a1a6; --cristal: rgba(44,44,52,.55); --borde: rgba(255,255,255,.12);
+    --linea: rgba(255,255,255,.09); --pista: rgba(120,120,128,.32); --rojo: #ff6961; --original: #63636b; --fondo: #101116;
+    --mancha1: #1f3a6e; --mancha2: #5a2247; --mancha3: #174a37; --sombra: rgba(0,0,0,.45);
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font: 14px/1.4 -apple-system, "Segoe UI Variable Text", "Segoe UI", sans-serif; color: var(--tinta);
+  background: var(--fondo); user-select: none; overflow: hidden; display: flex; flex-direction: column;
+}
+.mancha { position: fixed; width: 62vmax; height: 62vmax; border-radius: 50%; filter: blur(70px); z-index: -1; animation: flotar 24s ease-in-out infinite alternate; }
+.mancha:nth-child(1) { background: var(--mancha1); left: -20vmax; top: -30vmax; }
+.mancha:nth-child(2) { background: var(--mancha2); right: -25vmax; top: -22vmax; animation-delay: -8s; }
+.mancha:nth-child(3) { background: var(--mancha3); left: 20vw; bottom: -45vmax; animation-delay: -16s; }
+@keyframes flotar { to { transform: translate(6vmax, 4vmax) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .mancha { animation: none; } * { transition: none !important; } }
+header { display: flex; align-items: flex-end; justify-content: space-between; padding: 26px 30px 16px; }
+h1 { font: 700 30px/1.15 -apple-system, "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -.02em; }
+header p { color: var(--suave); margin-top: 3px; }
+main { flex: 1; overflow: auto; padding: 4px 30px 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-content: start; }
+main::-webkit-scrollbar { width: 12px; }
+main::-webkit-scrollbar-thumb { background: var(--pista); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
+.cristal {
+  background: var(--cristal); border: 1px solid var(--borde); border-radius: 22px;
+  -webkit-backdrop-filter: blur(40px) saturate(180%); backdrop-filter: blur(40px) saturate(180%);
+  box-shadow: 0 10px 34px var(--sombra), inset 0 1px 0 var(--borde);
+}
+article { padding: 18px 20px 16px; transition: box-shadow .2s, transform .2s; }
+article.elegida { box-shadow: 0 0 0 2px var(--azul), 0 14px 38px var(--sombra); }
+.titulo { display: flex; align-items: center; gap: 12px; }
+.titulo img { width: 40px; height: 40px; }
+.titulo h2 { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.titulo div { flex: 1; min-width: 0; }
+.chip { display: inline-block; font-size: 11.5px; color: var(--suave); background: var(--pista); border-radius: 99px; padding: 1px 9px; margin-top: 3px; }
+.chip.puesta { color: #0b6b2b; background: rgba(48,209,88,.22); }
+@media (prefers-color-scheme: dark) { .chip.puesta { color: #7ee2a0; } }
+input[type=checkbox] { appearance: none; width: 46px; height: 28px; border-radius: 99px; background: var(--pista); position: relative; cursor: pointer; flex: none; transition: background .2s; }
+input[type=checkbox]::after { content: ""; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #fff; left: 2px; top: 2px; box-shadow: 0 2px 6px rgba(0,0,0,.25); transition: left .2s; }
+input[type=checkbox]:checked { background: var(--verde); }
+input[type=checkbox]:checked::after { left: 20px; }
+:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+table { width: 100%; border-collapse: collapse; margin: 14px 0 12px; font-size: 12.5px; }
+td { padding: 3px 0; vertical-align: middle; }
+td:first-child { color: var(--suave); width: 92px; }
+td.barra { padding-right: 10px; }
+td.cifra { width: 108px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tramo { height: 7px; border-radius: 99px; background: var(--original); min-width: 3px; }
+.tramo.rust { background: linear-gradient(90deg, #0a84ff, #64d2ff); }
+.tramo.nada { background: none; border-top: 2px dashed var(--pista); height: 0; width: 100%; }
+tr.rust td.cifra { font-weight: 600; }
+tr.separa td { border-top: 1px solid var(--linea); padding-top: 7px; }
+.como { font-size: 11.5px; color: var(--suave); margin: -4px 0 12px; min-height: 32px; }
+.modo { display: flex; background: var(--pista); border-radius: 11px; padding: 2px; }
+.modo label { flex: 1; text-align: center; padding: 5px 8px; border-radius: 9px; cursor: pointer; font-size: 13px; transition: background .2s; }
+.modo input { position: absolute; opacity: 0; pointer-events: none; }
+.modo input:checked + span { font-weight: 600; }
+.modo label:has(input:checked) { background: var(--borde); box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+@media (prefers-color-scheme: dark) { .modo label:has(input:checked) { background: #63636b; } }
+.modo label:has(input:focus-visible) { outline: 2px solid var(--azul); }
+.nota { font-size: 12px; color: var(--suave); margin-top: 8px; min-height: 34px; }
+.aviso { font-size: 12.5px; margin-top: 6px; }
+.aviso.mal { color: var(--rojo); }
+.aviso button { margin-top: 4px; }
+footer { display: flex; align-items: center; gap: 14px; margin: 0 30px 20px; padding: 12px 14px 12px 20px; }
+footer p { flex: 1; font-size: 12px; color: var(--suave); }
+button { font: inherit; border: 0; border-radius: 99px; padding: 9px 20px; cursor: pointer; color: var(--tinta); background: var(--pista); font-weight: 500; }
+button.principal { background: var(--azul); color: #fff; box-shadow: 0 6px 18px rgba(10,132,255,.38); }
+button.chico { padding: 4px 12px; font-size: 12.5px; }
+button:hover:not(:disabled) { filter: brightness(1.07); }
+button:active:not(:disabled) { transform: scale(.97); }
+button:disabled { opacity: .4; cursor: default; box-shadow: none; }
+dialog { border-radius: 22px; padding: 24px; width: 360px; margin: auto; color: var(--tinta); text-align: center; }
+dialog::backdrop { background: rgba(0,0,0,.25); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+dialog p { color: var(--suave); margin: 8px 0 18px; }
+dialog div { display: flex; gap: 10px; justify-content: center; }
+dialog button.principal { background: var(--rojo); box-shadow: none; }
+</style>
+</head>
+<body>
+<div class="mancha"></div><div class="mancha"></div><div class="mancha"></div>
+<header>
+  <div><h1>Suite Rust</h1><p>Las apps de Windows, escritas de nuevo en Rust.</p></div>
+  <button id="todo" disabled>Quitar todo</button>
+</header>
+<main id="piezas"></main>
+<footer class="cristal">
+  <p id="medido"></p>
+  <button id="quitar" disabled>Quitar</button>
+  <button id="instalar" class="principal" disabled>Instalar</button>
+</footer>
+<dialog id="confirmar" class="cristal">
+  <h3>¿Quitar todo Suite Rust?</h3>
+  <p>Vuelven las apps de Windows como estaban. Tus archivos y ajustes no se borran.</p>
+  <div><button id="no">Cancelar</button><button id="si" class="principal">Quitar todo</button></div>
+</dialog>
+<script>
+const $ = (s, d = document) => d.querySelector(s);
+const numero = (v) => v.toLocaleString("es-AR", { maximumFractionDigits: v < 10 ? 2 : v < 100 ? 1 : 0 });
+let datos, ocupado = false;
+const eleccion = {};   // id -> { si, modo }
+const avisos = {};     // id -> { texto, mal, configurar }
+
+function nodo(etiqueta, atributos = {}, ...hijos) {
+  const n = document.createElement(etiqueta);
+  for (const [k, v] of Object.entries(atributos)) {
+    if (k === "clase") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v !== null) n.setAttribute(k, v === true ? "" : v);
+  }
+  n.append(...hijos.filter((h) => h !== null));
+  return n;
+}
+
+// Dos filas por medida (original y Rust), con barras a la misma escala.
+function medida(titulo, original, rust, unidad) {
+  // Sin las dos cifras no hay nada que comparar: se muestra el número y ninguna barra.
+  const tope = original == null || rust == null ? 0 : Math.max(original, rust);
+  const fila = (nombre, v, clase) => nodo("tr", { clase: clase + (clase === "" ? " separa" : "") },
+    nodo("td", {}, nombre),
+    nodo("td", { clase: "barra" }, v == null || tope === 0
+      ? nodo("div", { clase: "tramo nada" })
+      : nodo("div", { clase: "tramo " + clase, style: `width:${(100 * v) / tope}%` })),
+    nodo("td", { clase: "cifra" }, v == null ? "sin medir" : `${numero(v)} ${unidad}`));
+  return [fila(titulo, original, ""), fila("en Rust", rust, "rust")];
+}
+
+function tarjeta(p) {
+  const e = eleccion[p.id], puesta = datos.estado[p.id], c = p.comparativa, aviso = avisos[p.id];
+  const modo = (valor, texto) => nodo("label", {},
+    nodo("input", { type: "radio", name: "modo-" + p.id, value: valor, checked: e.modo === valor, disabled: ocupado, onchange: () => { e.modo = valor; e.si = true; pintar(); } }),
+    nodo("span", {}, texto));
+  return nodo("article", { clase: "cristal" + (e.si ? " elegida" : "") },
+    nodo("div", { clase: "titulo" },
+      nodo("img", { src: p.icono, alt: "" }),
+      nodo("div", {}, nodo("h2", {}, p.nombre),
+        nodo("span", { clase: "chip" + (puesta ? " puesta" : "") }, puesta === "reemplazar" ? "Instalada: reemplaza a la original" : puesta ? "Instalada como app aparte" : "Sin instalar")),
+      nodo("input", { type: "checkbox", "aria-label": "Elegir " + p.nombre, checked: e.si, disabled: ocupado, onchange: (ev) => { e.si = ev.target.checked; pintar(); } })),
+    nodo("table", {},
+      ...medida("Memoria", c.original?.memoria, c.rust?.memoria, "MB"),
+      ...medida("Procesador en reposo", c.original?.cpu, c.rust?.cpu, "ms/s"),
+      ...medida("En disco", c.disco_original, c.disco_rust, "MB")),
+    nodo("p", { clase: "como" }, c.como || ""),
+    nodo("div", { clase: "modo" }, modo("aparte", "App aparte"), modo("reemplazar", "Reemplazar la original")),
+    nodo("p", { clase: "nota" }, e.modo === "reemplazar" ? p.reemplazo : "Queda en el menú Inicio; la de Windows no se toca."),
+    aviso ? nodo("div", { clase: "aviso" + (aviso.mal ? " mal" : "") }, nodo("div", {}, aviso.texto),
+      aviso.configurar ? nodo("button", { clase: "chico", onclick: () => pywebview.api.predeterminadas(p.id) }, "Abrir Configuración") : null) : null);
+}
+
+function pintar() {
+  const lista = $("#piezas"), arriba = lista.scrollTop;
+  lista.replaceChildren(...datos.piezas.map(tarjeta));
+  lista.scrollTop = arriba;
+  const elegidas = datos.piezas.filter((p) => eleccion[p.id].si);
+  const instalar = $("#instalar");
+  instalar.disabled = ocupado || !elegidas.length;
+  instalar.textContent = ocupado ? "Trabajando…" : elegidas.length === datos.piezas.length ? "Instalar todo" : elegidas.length ? `Instalar (${elegidas.length})` : "Instalar";
+  $("#quitar").disabled = ocupado || !elegidas.some((p) => datos.estado[p.id]);
+  $("#todo").disabled = ocupado || !datos.piezas.some((p) => datos.estado[p.id]);
+}
+
+async function hacer(accion, ids) {
+  ocupado = true;
+  for (const id of ids) delete avisos[id];
+  pintar();
+  for (const id of ids) {
+    avisos[id] = { texto: accion === "instalar" ? "Instalando…" : "Quitando…" };
+    pintar();
+    const r = accion === "instalar" ? await pywebview.api.instalar(id, eleccion[id].modo) : await pywebview.api.quitar(id);
+    datos.estado = r.estado;
+    const configurar = accion === "instalar" && eleccion[id].modo === "reemplazar" && (id === "fotos" || id === "reproductor");
+    avisos[id] = r.error ? { texto: r.error, mal: true }
+      : { texto: accion === "quitar" ? "Quitada. La de Windows quedó como estaba." : configurar ? "Instalada. Falta elegirla como predeterminada." : "Instalada.", configurar };
+  }
+  ocupado = false;
+  pintar();
+}
+
+const elegidas = () => datos.piezas.map((p) => p.id).filter((id) => eleccion[id].si);
+$("#instalar").onclick = () => hacer("instalar", elegidas());
+$("#quitar").onclick = () => hacer("quitar", elegidas().filter((id) => datos.estado[id]));
+$("#todo").onclick = () => $("#confirmar").showModal();
+$("#no").onclick = () => $("#confirmar").close();
+$("#si").onclick = () => { $("#confirmar").close(); hacer("quitar", datos.piezas.map((p) => p.id).filter((id) => datos.estado[id])); };
+
+window.addEventListener("pywebviewready", async () => {
+  datos = await pywebview.api.datos();
+  for (const p of datos.piezas) eleccion[p.id] = { si: false, modo: datos.estado[p.id] || "aparte" };
+  $("#medido").textContent = `Cifras medidas el ${datos.fecha} en un ${datos.equipo}. Las originales tienen más funciones.`;
+  pintar();
+  if (datos.desinstalar && !$("#todo").disabled) $("#confirmar").showModal();
+});
+</script>
+</body>
+</html>

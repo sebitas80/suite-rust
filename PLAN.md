@@ -31,7 +31,8 @@ Código propio (no se copia de WinRust), nombre y logo propios, público en GitH
 5. Instalador, reemplazo y publicación.
 
 **Orden desde 2026-12-30 (pedido del usuario):** primero que existan todas las apps, después el detalle.
-Visor, reproductor, explorador, pestañas que faltan del Administrador e instalador.
+Visor, reproductor, explorador, pestañas que faltan del Administrador e instalador. **Ya existen todas
+(2026-12-30): sigue el detalle** (las listas "Falta" y "Sin probar" de cada fase).
 
 ## Criterio de "terminado"
 - Diseño 100% igual al original: cada pantalla se compara superpuesta con una captura de la original.
@@ -198,6 +199,30 @@ Código: `explorador/`. Se abre con `explorador.exe [--max] carpeta` (o `/select
   nueva carpeta con renombrado, borrar y deshacer, comprimir, extraer, girar, búsqueda, zip por dentro,
   Papelera, Inicio, Galería y Este equipo. Medido: 0 ms de CPU por segundo en reposo, 10,2 MB de memoria
   privada en una carpeta y 13,4 en Inicio (22 tras la Galería), ejecutable de 860 KB. El original sin medir.
+
+## Fase 5: instalador (primera versión, 2026-12-30)
+Código: `instalador/` (Python con pywebview: `instalador.py`, `acciones.py`, `ui.html`) y `lanzador/`.
+Armar: `powershell -ExecutionPolicy Bypass -File instalador\construir.ps1`, que deja
+`instalador\dist\SuiteRust-Instalador.exe` (14,4 MB). Pruebas: `python instalador\pruebas.py` (modo
+aislado con `SUITE_INSTALADOR_PRUEBA`, no toca el sistema). Cifras: `instalador\medir.ps1` abre y cierra las
+apps y escribe `comparativa.json`.
+
+- **Hecho:** elegir piezas, comparativa con las cifras medidas y sus condiciones, app aparte o reemplazar,
+  quitar una o todas (también desde "Aplicaciones instaladas"), tema claro y oscuro.
+- **Volver atrás:** cada cambio se anota con el valor anterior (`%LOCALAPPDATA%\SuiteRust\instalacion.json`;
+  lo del Administrador, en `HKLM\SOFTWARE\SuiteRust`). Si otro programa cambió un ajuste después, no se pisa.
+- **Dónde queda:** las apps en `%LOCALAPPDATA%\Programs\SuiteRust`; el Administrador y el lanzador en
+  Archivos de programa; la tarea, `SuiteRustAdministradorDeTareas`, en la raíz del Programador.
+- **Parte con permisos:** una sola pregunta de Windows y solo para el Administrador. No toma rutas de
+  variables de entorno ni datos de archivos del usuario y comprueba las huellas de lo que copia.
+- **Probado, solo en modo aislado:** instalar, cambiar de modo y quitar dejan el registro como estaba; el
+  `.exe` instala las cuatro desde su ventana y su copia de desinstalación quita todo y se borra sola.
+- **Sin probar (ninguna instalación real):** la pregunta de permisos, la tarea corriendo, Ctrl+Mayús+Esc
+  por IFEO, si Defender marca esa clave, abrir carpetas y Win+E, elegir como predeterminada en
+  Configuración y entrar con la cuenta de otro administrador.
+- **Límites:** el `.exe` va sin firma (Windows avisa "editor desconocido") y, como todo `.exe` de
+  PyInstaller de un solo archivo, se descomprime en la carpeta temporal del usuario, también con permisos:
+  un programa malicioso ya metido en la cuenta podría aprovecharlo. Antes de publicar, decidir firma.
 
 ## Reglas
 - Git: el autor de los commits es el usuario, sin coautores ni firmas de herramientas.

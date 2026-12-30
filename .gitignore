@@ -4,3 +4,10 @@ fase0/capturas/
 fase0/medidas.json
 # Copias de un fondo y un sonido de Microsoft: no se publican
 fase0/muestras/
+
+# Instalador: entorno, sumas y lo que genera PyInstaller
+instalador/.venv/
+instalador/build/
+instalador/dist/
+instalador/sumas.py
+__pycache__/
