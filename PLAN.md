@@ -66,7 +66,7 @@ Se compara superpuesto contra `capturas/originales/administrador`. Para probar y
   menú contextual, finalizar, modo de eficiencia, volcado, abrir ubicación, buscar, propiedades, red por
   proceso y cuadro "Crear nueva tarea" propio (`nueva.rs` y `app.rc`, con la casilla de administrador).
 - Falta en Procesos: submenú "Valores del recurso", columnas opcionales (clic derecho en la cabecera),
-  "Ir a detalles", "Vista" en "...", tema oscuro.
+  "Vista" en "...", tema oscuro.
 - **Permisos como el original** (decidido por el usuario): pide administrador al abrirse
   (`highestAvailable`) y activa SeDebugPrivilege. La red por proceso sale de ETW (sin contar 127.x ni
   ::1). Lo que se abre sin la casilla se le pide a Explorer para que no herede los permisos; con
@@ -89,10 +89,29 @@ Se compara superpuesto contra `capturas/originales/administrador`. Para probar y
   del kernel), elegir el motor de cada gráfica de GPU, discos conectados con la app ya abierta, y en
   ventana chica la ficha de la GPU queda cortada. Sin probar: "Copiar" (pisa el portapapeles), abrir el
   Monitor de recursos (pide permisos) y una red por cable.
-- Falta: Detalles, Servicios, Usuarios, Arranque, Historial, Configuración.
+- **Detalles: hecho** (2026-12-30). Lista clásica propia (`lista.rs`, la comparte con Servicios), con las
+  filas y los textos en los mismos píxeles que la original; 40 columnas a elegir, ordenar, ensanchar,
+  ajustar, ocultar y desplazar de lado (se guardan en `HKCU\Software\SuiteRust`); saltar escribiendo y
+  búsqueda; menú contextual (finalizar, árbol, eficiencia, prioridad, afinidad, cadena de espera,
+  virtualización de UAC, volcado, ubicación, buscar, propiedades, ir a servicios).
+- **Servicios: hecho** (2026-12-30). Lista, iniciar, detener y reiniciar (pregunta por los servicios
+  dependientes), "Abrir servicios", buscar en línea e "Ir a detalles". Su lista usa letra de 13 px y
+  empieza 1 px más arriba que la de Detalles, como en la original.
+- Falta en Detalles: columnas "Id. de objeto de trabajo", "Contexto del sistema operativo", "Contexto de
+  empresa", "Limitación de energía", las de GPU y la de protección de pila (CET); "Proporcionar
+  comentarios" queda deshabilitado.
+- Probado sin elevar, sobre un proceso propio: cambiar prioridad y afinidad, y finalizar. Sin probar:
+  árbol, eficiencia desde Detalles, cambiar la virtualización, volcado, la cadena de espera de un proceso
+  trabado y, en Servicios, iniciar, detener, reiniciar (piden administrador), "Abrir servicios" y
+  "Buscar en línea".
+- Sin elevar, "Nombre de usuario" y "Arquitectura" salen vacíos en procesos del sistema; como
+  administrador no se comprobó.
+- Falta: Usuarios, Arranque, Historial, Configuración.
 
-Medido (2026-12-30, maximizada 1920x1080, dibujo por software): Procesos 17,1 MB de memoria privada y
-7,8 ms de CPU por segundo; Rendimiento 22,7 MB y 10,9 ms (el original: 84-115 MB). Ejecutable de 588 KB.
+Medido (2026-12-30, maximizada 1920x1080, dibujo por software, sin elevar, 20 s por pestaña): memoria
+privada de 17,3 MB en Procesos, 21,9 en Rendimiento, 22,2 en Detalles y 18,1 en Servicios (el original:
+84-115 MB); 9-11 ms de CPU por segundo (Detalles, 14). Ejecutable de 766 KB. La CPU de Procesos,
+alternada con la compilación anterior: 8,8 contra 9,9 ms (mediana de 3).
 `TAREAS_GPU=1` dibuja con la tarjeta: más memoria (21 MB medidos antes de quitar hilos) y algo menos de CPU.
 
 ## Reglas

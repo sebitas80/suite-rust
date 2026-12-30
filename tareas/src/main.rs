@@ -2,17 +2,22 @@
 #![windows_subsystem = "windows"]
 
 mod acciones;
+mod detalles;
+mod dialogos;
 mod formato;
+mod lista;
 mod logo;
 mod modelo;
 mod nueva;
 mod procesos;
+mod registro;
 mod rendimiento;
+mod servicios;
 mod sistema;
 
 use kit::campo::Campo;
 use kit::menu::{Clic, Elemento, Menu};
-use kit::ventana::{self, Opciones};
+use kit::ventana::{self, Cursor, Opciones};
 use kit::{App, Color, Estilo, Evento, Imagen, Lienzo, Rect, Respuesta, Ventana, tema};
 use modelo::{Categoria, Modelo, Tipo};
 use std::collections::HashMap;
@@ -20,7 +25,7 @@ use std::rc::Rc;
 use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError, HWND};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 use windows::Win32::System::Threading::CreateMutexW;
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL};
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_SHIFT};
 use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, IsIconic, SW_RESTORE, SetForegroundWindow, ShowWindow};
 use windows::core::w;
 
@@ -61,19 +66,27 @@ pub enum Zona {
     Nueva,
     Finalizar,
     Eficiencia,
+    Iniciar,
+    Detener,
+    Reiniciar,
+    AbrirServicios,
     Mas,
     Columna(usize),
+    /// Borde derecho de una columna, para ensancharla.
+    Borde(usize),
     Flecha(usize),
     Fila(usize),
     Pista,
     Pulgar,
+    PistaLateral,
+    PulgarLateral,
     /// Entrada de la lista de Rendimiento.
     Recurso(usize),
 }
 
 pub type Zonas = Vec<(Rect, Zona)>;
 
-const CMD_NADA: u32 = 0;
+pub const CMD_NADA: u32 = 0;
 const CMD_ALTERNAR: u32 = 1;
 const CMD_FINALIZAR: u32 = 2;
 const CMD_EFICIENCIA: u32 = 3;
@@ -86,8 +99,9 @@ const CMD_CONTRAER: u32 = 9;
 const CMD_ACTUALIZAR: u32 = 10;
 const CMD_COPIAR: u32 = 11;
 const CMD_MONITOR: u32 = 12;
+const CMD_A_DETALLES: u32 = 13;
 
-/// Sobre qué actúan los botones y el menú.
+/// Sobre qué actúan los botones y el menú de "Procesos".
 #[derive(Clone)]
 struct Objetivo {
     pids: Vec<u32>,
@@ -101,11 +115,23 @@ struct Objetivo {
     eficiencia: bool,
 }
 
+/// Lo que se está arrastrando con el ratón.
+#[derive(Clone, Copy)]
+enum Arrastre {
+    /// Última posición en la barra vertical.
+    Barra(f32),
+    Lateral(f32),
+    /// Columna, posición inicial del ratón y ancho inicial.
+    Borde(usize, f32, f32),
+}
+
 struct Aplicacion {
     modelo: Modelo,
     formato: formato::Formato,
     tabla: procesos::Tabla,
     rendimiento: rendimiento::Rendimiento,
+    detalles: detalles::Detalles,
+    servicios: servicios::Servicios,
     pagina: Pagina,
     nav_chica: bool,
     buscador: Campo,
@@ -113,7 +139,7 @@ struct Aplicacion {
     zonas: Zonas,
     sobre: Option<Zona>,
     pulsada: Option<Zona>,
-    arrastre: Option<f32>,
+    arrastre: Option<Arrastre>,
     texto_busqueda_x: f32,
     imagenes: HashMap<Rc<str>, Option<Imagen>>,
     logo: Option<Imagen>,
@@ -131,6 +157,8 @@ impl Aplicacion {
             formato: formato::Formato::del_sistema(),
             tabla: Default::default(),
             rendimiento,
+            detalles: detalles::Detalles::nuevo(),
+            servicios: Default::default(),
             pagina: Pagina::Procesos,
             nav_chica: false,
             buscador: Campo::default(),
@@ -148,6 +176,31 @@ impl Aplicacion {
 
     fn zona_en(&self, x: f32, y: f32) -> Option<Zona> {
         self.zonas.iter().rev().find(|(r, _)| r.contiene(x, y)).map(|z| z.1)
+    }
+
+    /// La lista de la pestaña actual, si tiene una.
+    fn lista(&mut self) -> Option<&mut lista::Lista> {
+        match self.pagina {
+            Pagina::Detalles => Some(&mut self.detalles.lista),
+            Pagina::Servicios => Some(&mut self.servicios.lista),
+            _ => None,
+        }
+    }
+
+    fn ir_a(&mut self, p: Pagina) {
+        self.pagina = p;
+        match p {
+            Pagina::Rendimiento => self.rendimiento.abrir(&self.modelo),
+            Pagina::Servicios => self.servicios.actualizar(),
+            _ => {}
+        }
+    }
+
+    fn actualizar(&mut self) {
+        self.modelo.actualizar();
+        if self.pagina == Pagina::Servicios {
+            self.servicios.actualizar();
+        }
     }
 
     fn objetivo(&self) -> Option<Objetivo> {
@@ -196,7 +249,7 @@ impl Aplicacion {
             Elemento::item(CMD_EFICIENCIA, "Modo de rendimiento").si(real && !o.de_windows).marca(o.eficiencia),
             Elemento::item(CMD_VOLCADO, "Crear archivo de volcado de memoria").si(real),
             Elemento::Separador,
-            Elemento::item(CMD_NADA, "Ir a detalles").si(false),
+            Elemento::item(CMD_A_DETALLES, "Ir a detalles").si(real),
             Elemento::item(CMD_UBICACION, "Abrir ubicación del archivo").si(o.ruta.is_some()),
             Elemento::item(CMD_BUSCAR, "Buscar en línea").si(real),
             Elemento::item(CMD_PROPIEDADES, "Propiedades").si(o.ruta.is_some()),
@@ -204,8 +257,17 @@ impl Aplicacion {
         Menu::nuevo(x, y, m)
     }
 
+    /// Menú de la fila elegida, en la pestaña que sea.
     fn abrir_menu_de_eleccion(&mut self, x: f32, y: f32) {
-        self.menu = self.objetivo().map(|o| Self::menu_de_proceso(&o, x, y));
+        self.menu = match self.pagina {
+            Pagina::Procesos => self.objetivo().map(|o| Self::menu_de_proceso(&o, x, y)),
+            Pagina::Detalles => {
+                let servicios = self.detalles.elegido(&self.modelo).is_some_and(|o| sistema::servicios::por_proceso().contains_key(&o.pid));
+                self.detalles.menu(&self.modelo, x, y, servicios)
+            }
+            Pagina::Servicios => self.servicios.elegido().is_some().then(|| self.servicios.menu(x, y)),
+            _ => None,
+        };
     }
 
     fn ejecutar(&mut self, cmd: u32) -> Respuesta {
@@ -219,7 +281,7 @@ impl Aplicacion {
                 return Respuesta::pintar();
             }
             CMD_ACTUALIZAR => {
-                self.modelo.actualizar();
+                self.actualizar();
                 return Respuesta::pintar();
             }
             CMD_COPIAR => {
@@ -227,6 +289,8 @@ impl Aplicacion {
                 return Respuesta::luego(move |v| kit::campo::copiar(&texto, v));
             }
             CMD_MONITOR => return Respuesta::luego(|_| acciones::lanzar("resmon.exe")),
+            detalles::CMD_FINALIZAR..=detalles::CMD_OCULTAR => return self.ejecutar_en_detalles(cmd),
+            servicios::CMD_INICIAR..=servicios::CMD_DETALLES => return self.ejecutar_en_servicios(cmd),
             _ => {}
         }
         let Some(o) = self.objetivo() else { return Respuesta::pintar() };
@@ -235,36 +299,125 @@ impl Aplicacion {
                 self.tabla.alternar(o.clave);
                 Respuesta::pintar()
             }
-            CMD_FINALIZAR if !o.pids.is_empty() => Respuesta::luego(move |v| finalizar(v, &o)),
-            CMD_EFICIENCIA if !o.pids.is_empty() && !o.de_windows => Respuesta::luego(move |v| {
-                let activar = !o.eficiencia;
-                let pregunta = format!(
-                    "¿Quiere activar el modo de eficiencia para \"{}\"?\n\nReduce su prioridad y su consumo; en algunos programas puede causar inestabilidad.",
-                    o.nombre
-                );
-                if activar && !acciones::confirmar(v, "Modo de eficiencia", &pregunta) {
-                    return;
-                }
-                let fallos = o.pids.iter().filter(|&&p| acciones::eficiencia(p, activar).is_err()).count();
-                if fallos == o.pids.len() {
-                    acciones::aviso(v, "Modo de eficiencia", "Windows no permite cambiar este proceso.");
-                }
-            }),
-            CMD_VOLCADO if !o.pids.is_empty() => Respuesta::luego(move |v| match acciones::volcado(o.pids[0], &o.exe) {
-                Ok(ruta) => acciones::aviso(v, "Volcado de memoria", &format!("El archivo se creó correctamente en:\n{}", ruta.display())),
-                Err(e) => acciones::aviso(v, "Volcado de memoria", &format!("No se pudo crear el archivo.\n{}", e.message())),
-            }),
-            CMD_UBICACION => Respuesta::luego(move |_| {
-                if let Some(r) = &o.ruta {
-                    acciones::abrir_ubicacion(r);
-                }
-            }),
+            CMD_FINALIZAR if !o.pids.is_empty() => Respuesta::luego(move |v| finalizar(v, &o.pids, &o.exe, &o.nombre)),
+            CMD_EFICIENCIA if !o.pids.is_empty() && !o.de_windows => Respuesta::luego(move |v| cambiar_eficiencia(v, &o.pids, &o.nombre, !o.eficiencia)),
+            CMD_A_DETALLES if !o.pids.is_empty() => {
+                self.ir_a(Pagina::Detalles);
+                self.buscador.vaciar();
+                self.detalles.ir_a(o.pids[0], &self.modelo);
+                Respuesta::pintar()
+            }
+            CMD_VOLCADO if !o.pids.is_empty() => volcado(o.pids[0], o.exe),
+            CMD_UBICACION => ubicacion(o.ruta),
             CMD_BUSCAR => Respuesta::luego(move |_| acciones::buscar_en_linea(&o.exe, &o.nombre)),
-            CMD_PROPIEDADES => Respuesta::luego(move |v| {
-                if let Some(r) = &o.ruta {
-                    acciones::propiedades(r, v);
+            CMD_PROPIEDADES => propiedades(o.ruta),
+            _ => Respuesta::pintar(),
+        }
+    }
+
+    fn ejecutar_en_detalles(&mut self, cmd: u32) -> Respuesta {
+        use detalles::*;
+        let columna = self.detalles.columna_del_menu;
+        match cmd {
+            CMD_AJUSTAR => self.detalles.lista.ajustar = Some(columna),
+            CMD_AJUSTAR_TODO => self.detalles.lista.ajustar = Some(usize::MAX),
+            CMD_OCULTAR => self.detalles.ocultar(columna),
+            CMD_COLUMNAS => {
+                let elementos = self.detalles.para_elegir();
+                let destino = self.detalles.elegidas.clone();
+                return Respuesta::luego(move |v| *destino.borrow_mut() = dialogos::columnas(v, &elementos));
+            }
+            _ => {}
+        }
+        let Some(o) = self.detalles.elegido(&self.modelo) else { return Respuesta::pintar() };
+        match cmd {
+            CMD_FINALIZAR => Respuesta::luego(move |v| {
+                let pregunta = format!("¿Quiere finalizar \"{}\"?", o.exe);
+                let detalle = "Si finaliza un programa abierto o un proceso del sistema, puede perder lo que no haya guardado.";
+                if acciones::preguntar(v, &pregunta, detalle, "Finalizar proceso") {
+                    finalizar(v, &[o.pid], &o.exe, &o.nombre);
                 }
             }),
+            CMD_ARBOL => {
+                let pids = acciones::arbol(&self.modelo.muestras, o.pid);
+                Respuesta::luego(move |v| {
+                    let pregunta = format!("¿Quiere finalizar el árbol de procesos de \"{}\"?", o.exe);
+                    let detalle = format!("Se cerrarán el proceso y todos los que haya abierto ({} en total). Puede perder lo que no haya guardado.", pids.len());
+                    if acciones::preguntar(v, &pregunta, &detalle, "Finalizar árbol de procesos") {
+                        finalizar(v, &pids, &o.exe, &o.nombre);
+                    }
+                })
+            }
+            CMD_EFICIENCIA if !o.de_windows => Respuesta::luego(move |v| cambiar_eficiencia(v, &[o.pid], &o.nombre, !o.eficiencia)),
+            CMD_AFINIDAD => Respuesta::luego(move |v| {
+                if let Some((propia, sistema)) = acciones::afinidad(o.pid)
+                    && let Some(mascara) = dialogos::afinidad(v, &o.exe, propia, sistema)
+                    && let Err(e) = acciones::cambiar_afinidad(o.pid, mascara)
+                {
+                    acciones::aviso(v, "Afinidad del procesador", &format!("No se pudo cambiar la afinidad.\n\n{}", e.message()));
+                }
+            }),
+            CMD_ESPERA => {
+                let nombres: HashMap<u32, String> = self.modelo.muestras.iter().map(|m| (m.pid, m.exe.clone())).collect();
+                Respuesta::luego(move |v| {
+                    let cadenas = sistema::espera::cadenas(o.pid, &nombres);
+                    if dialogos::cadena_de_espera(v, &o.exe, &cadenas) {
+                        finalizar(v, &[o.pid], &o.exe, &o.nombre);
+                    }
+                })
+            }
+            CMD_VIRTUALIZACION => Respuesta::luego(move |v| {
+                let Some(activa) = acciones::virtualizacion(o.pid) else { return };
+                let pregunta = format!("¿Quiere cambiar la virtualización de UAC de \"{}\"?", o.exe);
+                if acciones::preguntar(v, &pregunta, "Cambiarla puede hacer que el programa funcione mal.", "Cambiar virtualización")
+                    && let Err(e) = acciones::cambiar_virtualizacion(o.pid, !activa)
+                {
+                    acciones::aviso(v, "Virtualización de UAC", &e.message());
+                }
+            }),
+            CMD_VOLCADO => volcado(o.pid, o.exe),
+            CMD_UBICACION => ubicacion(o.ruta),
+            CMD_BUSCAR => Respuesta::luego(move |_| acciones::buscar_en_linea(&o.exe, "")),
+            CMD_PROPIEDADES => propiedades(o.ruta),
+            CMD_SERVICIOS => {
+                self.ir_a(Pagina::Servicios);
+                self.buscador.vaciar();
+                self.servicios.ir_a(o.pid);
+                Respuesta::pintar()
+            }
+            c if (CMD_PRIORIDAD..CMD_PRIORIDAD + 6).contains(&c) => {
+                let (_, clase) = acciones::PRIORIDADES[(c - CMD_PRIORIDAD) as usize];
+                Respuesta::luego(move |v| {
+                    let pregunta = format!("¿Quiere cambiar la prioridad de \"{}\"?", o.exe);
+                    if acciones::preguntar(v, &pregunta, "Cambiar la prioridad de algunos procesos puede volver inestable el sistema.", "Cambiar prioridad")
+                        && let Err(e) = acciones::cambiar_prioridad(o.pid, clase)
+                    {
+                        acciones::aviso(v, "Establecer prioridad", &format!("No se pudo cambiar la prioridad.\n\n{}", e.message()));
+                    }
+                })
+            }
+            _ => Respuesta::pintar(),
+        }
+    }
+
+    fn ejecutar_en_servicios(&mut self, cmd: u32) -> Respuesta {
+        use servicios::*;
+        if cmd == CMD_ABRIR {
+            return Respuesta::luego(|_| acciones::lanzar("services.msc"));
+        }
+        let Some(s) = self.servicios.elegido() else { return Respuesta::pintar() };
+        let (nombre, descripcion, pid) = (s.nombre.clone(), s.descripcion.clone(), s.pid);
+        let (iniciar, detener) = self.servicios.se_puede();
+        match cmd {
+            CMD_INICIAR if iniciar => Respuesta::luego(move |v| controlar(v, nombre, cmd)),
+            CMD_DETENER | CMD_REINICIAR if detener => Respuesta::luego(move |v| controlar(v, nombre, cmd)),
+            CMD_BUSCAR => Respuesta::luego(move |_| acciones::buscar_en_linea(&nombre, &descripcion)),
+            CMD_DETALLES if pid != 0 => {
+                self.ir_a(Pagina::Detalles);
+                self.buscador.vaciar();
+                self.detalles.ir_a(pid, &self.modelo);
+                Respuesta::pintar()
+            }
             _ => Respuesta::pintar(),
         }
     }
@@ -272,28 +425,36 @@ impl Aplicacion {
     fn activar(&mut self, zona: Zona, v: &Ventana) -> Respuesta {
         match zona {
             Zona::Hamburguesa => self.nav_chica = !self.nav_chica,
-            Zona::Nav(p) => {
-                self.pagina = p;
-                if p == Pagina::Rendimiento {
-                    self.rendimiento.abrir(&self.modelo);
-                }
-            }
+            Zona::Nav(p) => self.ir_a(p),
             Zona::Limpiar => self.buscador.vaciar(),
             Zona::Nueva => return Respuesta::luego(nueva::mostrar),
+            Zona::Finalizar if self.pagina == Pagina::Detalles => return self.ejecutar(detalles::CMD_FINALIZAR),
             Zona::Finalizar => return self.ejecutar(CMD_FINALIZAR),
             Zona::Eficiencia => return self.ejecutar(CMD_EFICIENCIA),
+            Zona::Iniciar => return self.ejecutar(servicios::CMD_INICIAR),
+            Zona::Detener => return self.ejecutar(servicios::CMD_DETENER),
+            Zona::Reiniciar => return self.ejecutar(servicios::CMD_REINICIAR),
+            Zona::AbrirServicios => return self.ejecutar(servicios::CMD_ABRIR),
             Zona::Mas => {
                 let (x, y) = (v.ancho - 200.0, TITULO + BARRA_COMANDOS - 4.0);
-                self.menu = Some(if self.pagina == Pagina::Rendimiento {
-                    Self::menu_de_rendimiento(x - 60.0, y)
-                } else {
-                    let m = vec![
-                        Elemento::item(CMD_EXPANDIR, "Expandir todo"),
-                        Elemento::item(CMD_CONTRAER, "Contraer todo"),
-                        Elemento::Separador,
-                        Elemento::item(CMD_ACTUALIZAR, "Actualizar ahora"),
-                    ];
-                    Menu::nuevo(x, y, m)
+                self.menu = Some(match self.pagina {
+                    Pagina::Rendimiento => Self::menu_de_rendimiento(x - 60.0, y),
+                    Pagina::Detalles => {
+                        let con_ruta = self.detalles.elegido(&self.modelo).is_some_and(|o| o.ruta.is_some());
+                        let propiedades = Elemento::item(detalles::CMD_PROPIEDADES, "Propiedades").con_icono('\u{E9A4}').si(con_ruta);
+                        Menu::de_barra(v.ancho - 159.0, y + 2.0, vec![propiedades])
+                    }
+                    Pagina::Servicios => self.servicios.menu_de_barra(v.ancho - 159.0, y + 2.0),
+                    _ => Menu::nuevo(
+                        x,
+                        y,
+                        vec![
+                            Elemento::item(CMD_EXPANDIR, "Expandir todo"),
+                            Elemento::item(CMD_CONTRAER, "Contraer todo"),
+                            Elemento::Separador,
+                            Elemento::item(CMD_ACTUALIZAR, "Actualizar ahora"),
+                        ],
+                    ),
                 });
             }
             _ => {}
@@ -334,46 +495,63 @@ impl Aplicacion {
             }
             return Respuesta::pintar();
         }
-        if self.pagina == Pagina::Rendimiento {
-            match vk {
-                0x26 => self.rendimiento.mover(-1),
-                0x28 => self.rendimiento.mover(1),
-                _ if ctrl && vk == b'C' as u16 => return self.ejecutar(CMD_COPIAR),
-                _ => return Respuesta::nada(),
-            }
-            return Respuesta::pintar();
+        // Tecla de menú o Mayús+F10
+        if vk == 0x5D || (vk == 0x79 && mayus) {
+            return self.menu_desde_teclado();
         }
-        if self.pagina != Pagina::Procesos {
-            return Respuesta::nada();
-        }
-        match vk {
-            0x26 => self.tabla.mover(-1, &self.modelo),
-            0x28 => self.tabla.mover(1, &self.modelo),
-            0x21 => self.tabla.mover(-20, &self.modelo),
-            0x22 => self.tabla.mover(20, &self.modelo),
-            0x24 => self.tabla.mover(isize::MIN / 2, &self.modelo),
-            0x23 => self.tabla.mover(isize::MAX / 2, &self.modelo),
-            0x25 | 0x27 => {
-                if let Some(o) = self.objetivo()
-                    && o.expandible
-                    && o.abierta != (vk == 0x27)
-                {
-                    self.tabla.alternar(o.clave);
+        match self.pagina {
+            Pagina::Rendimiento => {
+                match vk {
+                    0x26 => self.rendimiento.mover(-1),
+                    0x28 => self.rendimiento.mover(1),
+                    _ if ctrl && vk == b'C' as u16 => return self.ejecutar(CMD_COPIAR),
+                    _ => return Respuesta::nada(),
                 }
+                Respuesta::pintar()
             }
-            0x2E => return self.ejecutar(CMD_FINALIZAR),
-            // Tecla de menú o Mayús+F10
-            0x5D => return self.menu_desde_teclado(),
-            0x79 if mayus => return self.menu_desde_teclado(),
-            _ => return Respuesta::nada(),
+            Pagina::Detalles | Pagina::Servicios => {
+                if vk == 0x2E && self.pagina == Pagina::Detalles {
+                    return self.ejecutar(detalles::CMD_FINALIZAR);
+                }
+                let Some(lista) = self.lista() else { return Respuesta::nada() };
+                match vk {
+                    0x25 => lista.desplazar_lateral(-50.0),
+                    0x27 => lista.desplazar_lateral(50.0),
+                    _ => return Respuesta::si(lista.mover(vk)),
+                }
+                Respuesta::pintar()
+            }
+            Pagina::Procesos => {
+                match vk {
+                    0x26 => self.tabla.mover(-1, &self.modelo),
+                    0x28 => self.tabla.mover(1, &self.modelo),
+                    0x21 => self.tabla.mover(-20, &self.modelo),
+                    0x22 => self.tabla.mover(20, &self.modelo),
+                    0x24 => self.tabla.mover(isize::MIN / 2, &self.modelo),
+                    0x23 => self.tabla.mover(isize::MAX / 2, &self.modelo),
+                    0x25 | 0x27 => {
+                        if let Some(o) = self.objetivo()
+                            && o.expandible
+                            && o.abierta != (vk == 0x27)
+                        {
+                            self.tabla.alternar(o.clave);
+                        }
+                    }
+                    0x2E => return self.ejecutar(CMD_FINALIZAR),
+                    _ => return Respuesta::nada(),
+                }
+                Respuesta::pintar()
+            }
+            _ => Respuesta::nada(),
         }
-        Respuesta::pintar()
     }
 
     fn menu_desde_teclado(&mut self) -> Respuesta {
-        if let Some(e) = self.tabla.eleccion
-            && let Some(y) = self.tabla.y_de(e, &self.modelo)
-        {
+        let y = match self.pagina {
+            Pagina::Procesos => self.tabla.eleccion.and_then(|e| self.tabla.y_de(e, &self.modelo)),
+            _ => self.lista().and_then(|l| l.y_elegida()),
+        };
+        if let Some(y) = y {
             let nav = if self.nav_chica { NAV_CHICA } else { NAV };
             self.abrir_menu_de_eleccion(nav + 80.0, y + 24.0);
         }
@@ -464,6 +642,10 @@ impl Aplicacion {
             Zona::Nueva => icono_de_tarea_nueva(l, icono, c),
             Zona::Finalizar => l.icono('\u{E733}', icono, 16.0, c),
             Zona::Eficiencia => l.icono('\u{EC0A}', icono, 16.0, c),
+            Zona::Iniciar => l.icono('\u{E768}', icono, 16.0, c),
+            Zona::Detener => l.icono('\u{E71A}', icono, 16.0, c),
+            Zona::Reiniciar => l.icono('\u{E777}', icono, 16.0, c),
+            Zona::AbrirServicios => icono_de_servicios(l, icono, c),
             _ => l.icono('\u{E712}', Rect::new(caja.x, icono.y, caja.w, 16.0), 16.0, c),
         }
         if !texto.is_empty() {
@@ -471,6 +653,30 @@ impl Aplicacion {
         }
         if habilitado {
             self.zonas.push((caja, zona));
+        }
+    }
+
+    /// Los botones de la derecha, de derecha a izquierda. `None` = línea divisoria.
+    fn barra_de_comandos(&mut self, l: &Lienzo, v: &Ventana, botones: &[Option<(Zona, &str, f32, bool)>]) {
+        let x0 = if self.nav_chica { NAV_CHICA } else { NAV };
+        // Con poco ancho quedan solo los iconos.
+        let pedido: f32 = botones.iter().map(|b| b.map_or(5.0, |b| b.2)).sum();
+        let ancho = v.ancho - x0 > pedido + 190.0;
+        let mut x = v.ancho - 48.0;
+        self.boton(l, Rect::new(x, TITULO + 1.0, 48.0, 48.0), Zona::Mas, "", true);
+        for b in botones {
+            match *b {
+                Some((zona, texto, w, habilitado)) => {
+                    let w = if ancho { w } else { 40.0 };
+                    x -= w;
+                    self.boton(l, Rect::new(x, TITULO + 1.0, w, 48.0), zona, if ancho { texto } else { "" }, habilitado);
+                }
+                None => {
+                    x -= 4.0;
+                    l.rellenar(Rect::new(x, TITULO + 9.0, 1.0, 32.0), tema::DIVISOR);
+                    x -= 1.0;
+                }
+            }
         }
     }
 
@@ -484,57 +690,199 @@ impl Aplicacion {
         l.texto(titulo, Rect::new(x0 + 17.0, TITULO, 300.0, BARRA_COMANDOS), Estilo::new(14.0).negrita(), tema::TINTA);
         l.rellenar(Rect::new(x0 + 1.0, TITULO + BARRA_COMANDOS, v.ancho, 1.0), tema::DIVISOR);
 
-        if self.pagina == Pagina::Rendimiento {
-            self.boton(l, Rect::new(v.ancho - 48.0, TITULO + 1.0, 48.0, 48.0), Zona::Mas, "", true);
-            l.rellenar(Rect::new(v.ancho - 52.0, TITULO + 9.0, 1.0, 32.0), tema::DIVISOR);
-            self.boton(l, Rect::new(v.ancho - 211.0, TITULO + 1.0, 158.0, 48.0), Zona::Nueva, "Ejecutar nueva tarea", true);
-            let y = TITULO + BARRA_COMANDOS + 1.0;
-            let area = Rect::new(x0, y, v.ancho - x0, v.alto - y - 8.0);
-            self.rendimiento.pintar(l, area, &self.modelo, &self.formato, self.sobre, &mut self.zonas);
-            return;
-        }
-        if self.pagina != Pagina::Procesos {
-            let r = Rect::new(x0, TITULO + BARRA_COMANDOS, v.ancho - x0, v.alto - TITULO - BARRA_COMANDOS);
-            l.texto("Esta página todavía no está hecha.", r, Estilo::new(14.0).centro(), tema::TINTA_SUAVE);
-            return;
-        }
-
-        let o = self.objetivo();
-        let puede_finalizar = o.as_ref().is_some_and(|o| !o.pids.is_empty());
-        let puede_eficiencia = o.as_ref().is_some_and(|o| !o.pids.is_empty() && !o.de_windows);
-        // Con poco ancho quedan solo los iconos.
-        let ancho = v.ancho - x0 > 640.0;
-        let anchos = if ancho { [158.0, 124.0, 168.0] } else { [40.0, 40.0, 40.0] };
-        let mut x = v.ancho - 48.0;
-        self.boton(l, Rect::new(x, TITULO + 1.0, 48.0, 48.0), Zona::Mas, "", true);
-        x -= anchos[2];
-        let texto = |t: &'static str| if ancho { t } else { "" };
-        self.boton(l, Rect::new(x, TITULO + 1.0, anchos[2], 48.0), Zona::Eficiencia, texto("Modo de rendimiento"), puede_eficiencia);
-        x -= anchos[1];
-        self.boton(l, Rect::new(x, TITULO + 1.0, anchos[1], 48.0), Zona::Finalizar, texto("Finalizar tarea"), puede_finalizar);
-        x -= 4.0;
-        l.rellenar(Rect::new(x, TITULO + 9.0, 1.0, 32.0), tema::DIVISOR);
-        x -= anchos[0] + 1.0;
-        self.boton(l, Rect::new(x, TITULO + 1.0, anchos[0], 48.0), Zona::Nueva, texto("Ejecutar nueva tarea"), true);
-
-        let area = Rect::new(x0, TITULO + BARRA_COMANDOS + 1.0, v.ancho - x0, v.alto - TITULO - BARRA_COMANDOS - 1.0);
+        // La lista clásica empieza pegada a la barra de comandos.
+        let lista = Rect::new(x0 + 2.0, TITULO + BARRA_COMANDOS + 2.0, v.ancho - x0 - 2.0, v.alto - TITULO - BARRA_COMANDOS - 2.0);
+        let nueva = Some((Zona::Nueva, "Ejecutar nueva tarea", 158.0, true));
         let busqueda = self.buscador.cadena();
-        let mut recursos = procesos::Recursos {
-            modelo: &self.modelo,
-            formato: &self.formato,
-            imagenes: &mut self.imagenes,
-            busqueda: &busqueda,
-            sobre: self.sobre,
-        };
-        self.tabla.pintar(l, area, &mut recursos, &mut self.zonas);
+        match self.pagina {
+            Pagina::Rendimiento => {
+                self.barra_de_comandos(l, v, &[None, nueva]);
+                let y = TITULO + BARRA_COMANDOS + 1.0;
+                let area = Rect::new(x0, y, v.ancho - x0, v.alto - y - 8.0);
+                self.rendimiento.pintar(l, area, &self.modelo, &self.formato, self.sobre, &mut self.zonas);
+            }
+            Pagina::Procesos => {
+                let o = self.objetivo();
+                let finaliza = o.as_ref().is_some_and(|o| !o.pids.is_empty());
+                let eficiencia = o.as_ref().is_some_and(|o| !o.pids.is_empty() && !o.de_windows);
+                self.barra_de_comandos(
+                    l,
+                    v,
+                    &[Some((Zona::Eficiencia, "Modo de rendimiento", 168.0, eficiencia)), Some((Zona::Finalizar, "Finalizar tarea", 124.0, finaliza)), None, nueva],
+                );
+                let area = Rect::new(x0, TITULO + BARRA_COMANDOS + 1.0, v.ancho - x0, v.alto - TITULO - BARRA_COMANDOS - 1.0);
+                let mut recursos = procesos::Recursos {
+                    modelo: &self.modelo,
+                    formato: &self.formato,
+                    imagenes: &mut self.imagenes,
+                    busqueda: &busqueda,
+                    sobre: self.sobre,
+                };
+                self.tabla.pintar(l, area, &mut recursos, &mut self.zonas);
+            }
+            Pagina::Detalles => {
+                let finaliza = self.detalles.elegido(&self.modelo).is_some();
+                self.barra_de_comandos(l, v, &[Some((Zona::Finalizar, "Finalizar tarea", 124.0, finaliza)), None, nueva]);
+                self.detalles.pintar(l, lista, &mut self.modelo, &self.formato, &mut self.imagenes, &busqueda, self.sobre, &mut self.zonas);
+            }
+            Pagina::Servicios => {
+                let (iniciar, detener) = self.servicios.se_puede();
+                self.barra_de_comandos(
+                    l,
+                    v,
+                    &[
+                        Some((Zona::AbrirServicios, "Abrir servicios", 125.0, true)),
+                        None,
+                        Some((Zona::Reiniciar, "Reiniciar", 94.0, detener)),
+                        Some((Zona::Detener, "Detener", 92.0, detener)),
+                        Some((Zona::Iniciar, "Iniciar", 81.0, iniciar)),
+                        None,
+                        nueva,
+                    ],
+                );
+                self.servicios.pintar(l, lista, v.escala, &busqueda, self.sobre, &mut self.zonas);
+            }
+            _ => {
+                let r = Rect::new(x0, TITULO + BARRA_COMANDOS, v.ancho - x0, v.alto - TITULO - BARRA_COMANDOS);
+                l.texto("Esta página todavía no está hecha.", r, Estilo::new(14.0).centro(), tema::TINTA_SUAVE);
+            }
+        }
+    }
+
+    fn mover(&mut self, x: f32, y: f32) -> Respuesta {
+        if let Some(a) = self.arrastre {
+            match a {
+                Arrastre::Barra(antes) => {
+                    self.arrastre = Some(Arrastre::Barra(y));
+                    match self.lista() {
+                        Some(l) => l.arrastrar(y - antes),
+                        None => self.tabla.arrastrar(y - antes),
+                    }
+                }
+                Arrastre::Lateral(antes) => {
+                    self.arrastre = Some(Arrastre::Lateral(x));
+                    if let Some(l) = self.lista() {
+                        l.arrastrar_lateral(x - antes);
+                    }
+                }
+                Arrastre::Borde(i, desde, ancho) => match self.pagina {
+                    Pagina::Detalles => self.detalles.ensanchar(i, ancho + x - desde),
+                    Pagina::Servicios => self.servicios.ensanchar(i, ancho + x - desde),
+                    _ => {}
+                },
+            }
+            return Respuesta::pintar();
+        }
+        if let Some(m) = &mut self.menu {
+            return Respuesta::si(m.mover(x, y));
+        }
+        let z = self.zona_en(x, y);
+        let cambio = z != self.sobre;
+        self.sobre = z;
+        Respuesta::si(cambio)
+    }
+
+    fn pulsar(&mut self, x: f32, y: f32, doble: bool, v: &Ventana) -> Respuesta {
+        if let Some(m) = &mut self.menu {
+            match m.clic(x, y) {
+                Clic::Dentro => {}
+                Clic::Fuera => self.menu = None,
+                Clic::Elegido(cmd) => {
+                    self.menu = None;
+                    return self.ejecutar(cmd);
+                }
+            }
+            return Respuesta::pintar();
+        }
+        let zona = self.zona_en(x, y);
+        self.sobre = zona;
+        self.pulsada = zona;
+        self.buscador.enfocado = matches!(zona, Some(Zona::Buscar | Zona::Limpiar));
+        match zona {
+            Some(Zona::Buscar) => self.buscador.clic(x - self.texto_busqueda_x),
+            Some(Zona::Fila(n)) => {
+                if self.pagina == Pagina::Procesos {
+                    self.tabla.eleccion = self.tabla.en_fila(n, &self.modelo);
+                    if doble {
+                        return self.ejecutar(CMD_ALTERNAR);
+                    }
+                } else if let Some(l) = self.lista() {
+                    l.elegida = l.en_fila(n);
+                }
+            }
+            Some(Zona::Flecha(n)) => {
+                if let Some(elegida) = self.tabla.en_fila(n, &self.modelo) {
+                    self.tabla.alternar(elegida.clave);
+                }
+            }
+            Some(Zona::Columna(i)) => match self.pagina {
+                Pagina::Procesos => self.tabla.ordenar_por(procesos::COLUMNAS[i]),
+                Pagina::Detalles => self.detalles.ordenar(i),
+                Pagina::Servicios => self.servicios.ordenar(i),
+                _ => {}
+            },
+            Some(Zona::Borde(i)) => {
+                if let Some(l) = self.lista() {
+                    if doble {
+                        l.ajustar = Some(i);
+                    } else {
+                        let ancho = l.ancho_de(i);
+                        self.arrastre = Some(Arrastre::Borde(i, x, ancho));
+                    }
+                }
+            }
+            Some(Zona::Recurso(i)) => self.rendimiento.elegir(i),
+            Some(Zona::Pulgar) => self.arrastre = Some(Arrastre::Barra(y)),
+            Some(Zona::PulgarLateral) => self.arrastre = Some(Arrastre::Lateral(x)),
+            Some(z @ (Zona::Pista | Zona::PistaLateral)) => {
+                let lateral = z == Zona::PistaLateral;
+                let pulgar_de = if lateral { Zona::PulgarLateral } else { Zona::Pulgar };
+                let pulgar = self.zonas.iter().find(|z| z.1 == pulgar_de).map_or(0.0, |z| if lateral { z.0.x } else { z.0.y });
+                let pagina = if lateral { v.ancho * 0.5 } else { v.alto * 0.7 };
+                let d = if (if lateral { x } else { y }) < pulgar { -pagina } else { pagina };
+                match self.lista() {
+                    Some(l) if lateral => l.desplazar_lateral(d),
+                    Some(l) => l.desplazar(d),
+                    None => self.tabla.desplazar(d),
+                }
+            }
+            _ => {}
+        }
+        Respuesta::pintar()
+    }
+
+    fn clic_derecho(&mut self, x: f32, y: f32) -> Respuesta {
+        self.menu = None;
+        // El clic derecho fuera del buscador también le quita el foco.
+        self.buscador.enfocado &= matches!(self.zona_en(x, y), Some(Zona::Buscar | Zona::Limpiar));
+        match self.zona_en(x, y) {
+            Some(Zona::Fila(n) | Zona::Flecha(n)) => {
+                if self.pagina == Pagina::Procesos {
+                    self.tabla.eleccion = self.tabla.en_fila(n, &self.modelo);
+                } else if let Some(l) = self.lista() {
+                    l.elegida = l.en_fila(n);
+                }
+                self.abrir_menu_de_eleccion(x, y);
+            }
+            Some(Zona::Columna(i) | Zona::Borde(i)) if self.pagina == Pagina::Detalles => {
+                self.menu = Some(self.detalles.menu_de_columna(i, x, y));
+            }
+            zona if self.pagina == Pagina::Rendimiento && y > TITULO + BARRA_COMANDOS => {
+                if let Some(Zona::Recurso(i)) = zona {
+                    self.rendimiento.elegir(i);
+                }
+                self.menu = Some(Self::menu_de_rendimiento(x, y));
+            }
+            _ => {}
+        }
+        Respuesta::pintar()
     }
 }
 
-fn finalizar(v: HWND, o: &Objetivo) {
-    if o.pids.iter().any(|&p| acciones::es_critico(p)) {
+fn finalizar(v: HWND, pids: &[u32], exe: &str, nombre: &str) {
+    if pids.iter().any(|&p| acciones::es_critico(p)) {
         let texto = format!(
-            "\"{}\" es un proceso crítico del sistema. Si lo finaliza, Windows se bloqueará y se perderá lo que no esté guardado.\n\n¿Finalizarlo de todos modos?",
-            o.nombre
+            "\"{nombre}\" es un proceso crítico del sistema. Si lo finaliza, Windows se bloqueará y se perderá lo que no esté guardado.\n\n¿Finalizarlo de todos modos?"
         );
         if !acciones::confirmar(v, "Finalizar tarea", &texto) {
             return;
@@ -543,7 +891,7 @@ fn finalizar(v: HWND, o: &Objetivo) {
     let mut terminados = 0;
     let mut fallo = None;
     // Primero los hijos: si no, algunos programas los vuelven a levantar.
-    for &p in o.pids.iter().rev() {
+    for &p in pids.iter().rev() {
         match acciones::terminar(p) {
             Ok(()) => terminados += 1,
             Err(e) => fallo = Some(e),
@@ -554,13 +902,48 @@ fn finalizar(v: HWND, o: &Objetivo) {
     {
         acciones::aviso(v, "No se puede finalizar el proceso", &e.message());
     }
-    if terminados > 0 && o.exe.eq_ignore_ascii_case("explorer.exe") {
+    if terminados > 0 && exe.eq_ignore_ascii_case("explorer.exe") {
         // Windows suele volver a abrir el escritorio solo; si no lo hizo, se abre aquí.
         std::thread::sleep(std::time::Duration::from_millis(2000));
         if unsafe { windows::Win32::UI::WindowsAndMessaging::GetShellWindow() }.is_invalid() {
             let _ = std::process::Command::new("explorer.exe").spawn();
         }
     }
+}
+
+fn cambiar_eficiencia(v: HWND, pids: &[u32], nombre: &str, activar: bool) {
+    let pregunta = format!("¿Quiere activar el modo de eficiencia para \"{nombre}\"?");
+    let detalle = "Reduce su prioridad y su consumo; en algunos programas puede causar inestabilidad.";
+    if activar && !acciones::preguntar(v, &pregunta, detalle, "Activar el modo de eficiencia") {
+        return;
+    }
+    let fallos = pids.iter().filter(|&&p| acciones::eficiencia(p, activar).is_err()).count();
+    if fallos == pids.len() {
+        acciones::aviso(v, "Modo de eficiencia", "Windows no permite cambiar este proceso.");
+    }
+}
+
+fn volcado(pid: u32, exe: String) -> Respuesta {
+    Respuesta::luego(move |v| match acciones::volcado(pid, &exe) {
+        Ok(ruta) => acciones::aviso(v, "Volcado de memoria", &format!("El archivo se creó correctamente en:\n{}", ruta.display())),
+        Err(e) => acciones::aviso(v, "Volcado de memoria", &format!("No se pudo crear el archivo.\n{}", e.message())),
+    })
+}
+
+fn ubicacion(ruta: Option<String>) -> Respuesta {
+    Respuesta::luego(move |_| {
+        if let Some(r) = &ruta {
+            acciones::abrir_ubicacion(r);
+        }
+    })
+}
+
+fn propiedades(ruta: Option<String>) -> Respuesta {
+    Respuesta::luego(move |v| {
+        if let Some(r) = &ruta {
+            acciones::propiedades(r, v);
+        }
+    })
 }
 
 fn icono_de_procesos(l: &Lienzo, r: Rect) {
@@ -581,6 +964,17 @@ fn icono_de_tarea_nueva(l: &Lienzo, r: Rect, c: Color) {
     l.linea(cx, cy - 2.5, cx, cy + 2.5, tema::TARJETA, 1.2);
 }
 
+/// "Abrir servicios": una ficha con lupa.
+fn icono_de_servicios(l: &Lienzo, r: Rect, c: Color) {
+    let (x, y) = (r.x, r.y);
+    l.contorno(Rect::new(x + 1.5, y + 1.0, 12.0, 12.0), 2.5, c);
+    l.linea(x + 14.5, y + 4.0, x + 14.5, y + 11.0, c, 1.1);
+    l.circulo(x + 10.5, y + 4.5, 0.9, c, None);
+    l.circulo(x + 5.0, y + 10.5, 3.2, tema::TARJETA, None);
+    l.circulo(x + 5.0, y + 10.5, 3.2, c, Some(1.1));
+    l.linea(x + 7.3, y + 12.8, x + 10.0, y + 15.0, c, 1.1);
+}
+
 impl App for Aplicacion {
     fn pintar(&mut self, l: &Lienzo, v: &Ventana) {
         self.zonas.clear();
@@ -599,96 +993,54 @@ impl App for Aplicacion {
 
     fn evento(&mut self, e: Evento, v: &Ventana) -> Respuesta {
         match e {
-            Evento::Mover { x, y } => {
-                if let Some(antes) = self.arrastre {
-                    self.arrastre = Some(y);
-                    self.tabla.arrastrar(y - antes);
-                    return Respuesta::pintar();
-                }
-                if let Some(m) = &mut self.menu {
-                    return Respuesta::si(m.mover(x, y));
-                }
-                let z = self.zona_en(x, y);
-                let cambio = z != self.sobre;
-                self.sobre = z;
-                Respuesta::si(cambio)
-            }
+            Evento::Mover { x, y } => self.mover(x, y),
             Evento::Salio => {
                 let habia = self.sobre.take().is_some();
                 Respuesta::si(habia)
             }
-            Evento::Pulsar { x, y } | Evento::DobleClic { x, y } => {
-                if let Some(m) = &self.menu {
-                    match m.clic(x, y) {
-                        Clic::Dentro => {}
-                        Clic::Fuera => self.menu = None,
-                        Clic::Elegido(cmd) => {
-                            self.menu = None;
-                            return self.ejecutar(cmd);
-                        }
-                    }
-                    return Respuesta::pintar();
-                }
-                let zona = self.zona_en(x, y);
-                self.sobre = zona;
-                self.pulsada = zona;
-                self.buscador.enfocado = matches!(zona, Some(Zona::Buscar | Zona::Limpiar));
-                match zona {
-                    Some(Zona::Buscar) => self.buscador.clic(x - self.texto_busqueda_x),
-                    Some(Zona::Fila(n)) => {
-                        self.tabla.eleccion = self.tabla.en_fila(n, &self.modelo);
-                        if matches!(e, Evento::DobleClic { .. }) {
-                            return self.ejecutar(CMD_ALTERNAR);
-                        }
-                    }
-                    Some(Zona::Flecha(n)) => {
-                        if let Some(elegida) = self.tabla.en_fila(n, &self.modelo) {
-                            self.tabla.alternar(elegida.clave);
-                        }
-                    }
-                    Some(Zona::Columna(i)) => self.tabla.ordenar_por(procesos::COLUMNAS[i]),
-                    Some(Zona::Recurso(i)) => self.rendimiento.elegir(i),
-                    Some(Zona::Pulgar) => self.arrastre = Some(y),
-                    Some(Zona::Pista) => {
-                        let pulgar = self.zonas.iter().find(|z| z.1 == Zona::Pulgar).map_or(0.0, |z| z.0.y);
-                        let pagina = v.alto * 0.7;
-                        self.tabla.desplazar(if y < pulgar { -pagina } else { pagina });
-                    }
-                    _ => {}
-                }
-                Respuesta::pintar()
-            }
+            Evento::Pulsar { x, y } => self.pulsar(x, y, false, v),
+            Evento::DobleClic { x, y } => self.pulsar(x, y, true, v),
             Evento::Soltar { x, y } => {
-                self.arrastre = None;
+                if let Some(Arrastre::Borde(..)) = self.arrastre.take()
+                    && self.pagina == Pagina::Detalles
+                {
+                    self.detalles.fin_de_arrastre();
+                }
                 let pulsada = self.pulsada.take();
                 match self.zona_en(x, y) {
-                    Some(z @ (Zona::Hamburguesa | Zona::Nav(_) | Zona::Limpiar | Zona::Nueva | Zona::Finalizar | Zona::Eficiencia | Zona::Mas))
-                        if pulsada == Some(z) =>
-                    {
-                        self.activar(z, v)
-                    }
+                    Some(
+                        z @ (Zona::Hamburguesa
+                        | Zona::Nav(_)
+                        | Zona::Limpiar
+                        | Zona::Nueva
+                        | Zona::Finalizar
+                        | Zona::Eficiencia
+                        | Zona::Iniciar
+                        | Zona::Detener
+                        | Zona::Reiniciar
+                        | Zona::AbrirServicios
+                        | Zona::Mas),
+                    ) if pulsada == Some(z) => self.activar(z, v),
                     _ => Respuesta::pintar(),
                 }
             }
-            Evento::Derecho { x, y } => {
-                self.menu = None;
-                if let Some(Zona::Fila(n) | Zona::Flecha(n)) = self.zona_en(x, y) {
-                    self.tabla.eleccion = self.tabla.en_fila(n, &self.modelo);
-                    self.abrir_menu_de_eleccion(x, y);
-                } else if self.pagina == Pagina::Rendimiento && y > TITULO + BARRA_COMANDOS {
-                    if let Some(Zona::Recurso(i)) = self.zona_en(x, y) {
-                        self.rendimiento.elegir(i);
-                    }
-                    self.menu = Some(Self::menu_de_rendimiento(x, y));
-                }
-                Respuesta::pintar()
-            }
+            Evento::Derecho { x, y } => self.clic_derecho(x, y),
             Evento::Rueda { pasos, .. } => {
                 self.menu = None;
-                if self.pagina == Pagina::Procesos {
-                    self.tabla.desplazar(-pasos * 84.0);
-                } else if self.pagina == Pagina::Rendimiento {
-                    self.rendimiento.desplazar(-pasos * 66.0);
+                // Con Mayús la rueda mueve las columnas.
+                let lateral = unsafe { GetKeyState(VK_SHIFT.0 as i32) } < 0;
+                match self.pagina {
+                    Pagina::Procesos => self.tabla.desplazar(-pasos * 84.0),
+                    Pagina::Rendimiento => self.rendimiento.desplazar(-pasos * 66.0),
+                    _ => {
+                        if let Some(l) = self.lista() {
+                            if lateral {
+                                l.desplazar_lateral(-pasos * 75.0);
+                            } else {
+                                l.desplazar(-pasos * 75.0);
+                            }
+                        }
+                    }
                 }
                 Respuesta::pintar()
             }
@@ -697,6 +1049,13 @@ impl App for Aplicacion {
                 if self.buscador.enfocado {
                     self.buscador.caracter(c);
                     self.tabla.desplazamiento = 0.0;
+                } else if self.menu.is_none() && c != ' ' {
+                    match self.pagina {
+                        Pagina::Detalles => self.detalles.escribir_letra(c, &self.modelo),
+                        Pagina::Servicios => self.servicios.escribir_letra(c),
+                        _ => return Respuesta::nada(),
+                    }
+                    return Respuesta::pintar();
                 }
                 Respuesta::si(self.buscador.enfocado)
             }
@@ -705,12 +1064,13 @@ impl App for Aplicacion {
                 if unsafe { GetKeyState(VK_CONTROL.0 as i32) } < 0 {
                     return Respuesta::nada();
                 }
-                self.modelo.actualizar();
+                self.actualizar();
                 self.rendimiento.muestrear(&self.modelo, self.pagina == Pagina::Rendimiento);
                 Respuesta::pintar()
             }
             Evento::Refrescar => {
-                self.modelo.actualizar();
+                self.detalles.aplicar_columnas();
+                self.actualizar();
                 Respuesta::pintar()
             }
             Evento::Activada(_) => Respuesta::pintar(),
@@ -729,8 +1089,18 @@ impl App for Aplicacion {
         1000
     }
 
-    fn cursor_de_texto(&self, x: f32, y: f32) -> bool {
-        self.menu.is_none() && self.zona_en(x, y) == Some(Zona::Buscar)
+    fn cursor(&self, x: f32, y: f32) -> Cursor {
+        if matches!(self.arrastre, Some(Arrastre::Borde(..))) {
+            return Cursor::Ancho;
+        }
+        if self.menu.is_some() {
+            return Cursor::Flecha;
+        }
+        match self.zona_en(x, y) {
+            Some(Zona::Buscar) => Cursor::Texto,
+            Some(Zona::Borde(_)) => Cursor::Ancho,
+            _ => Cursor::Flecha,
+        }
     }
 }
 

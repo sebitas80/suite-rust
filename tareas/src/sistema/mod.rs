@@ -1,4 +1,6 @@
+pub mod detalle;
 pub mod equipo;
+pub mod espera;
 pub mod gpu;
 pub mod info;
 pub mod nt;

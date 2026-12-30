@@ -70,6 +70,22 @@ pub fn de_ruta(ruta: &str, lado: u32) -> Info {
     Info { nombre, editor, icono }
 }
 
+/// Un icono guardado en una biblioteca de Windows.
+pub fn icono_de_biblioteca(archivo: &str, indice: i32, lado: u32) -> Option<Pixeles> {
+    unsafe {
+        let mut icono = HICON::default();
+        let chico = lado <= 16;
+        let (grande, pequeno) = if chico { (None, Some(&mut icono as *mut _)) } else { (Some(&mut icono as *mut _), None) };
+        ExtractIconExW(&HSTRING::from(archivo), indice, grande, pequeno, 1);
+        if icono.is_invalid() {
+            return None;
+        }
+        let px = de_icono(icono, lado);
+        let _ = DestroyIcon(icono);
+        px
+    }
+}
+
 /// El icono genérico de programa, para los procesos sin icono propio.
 pub fn icono_generico(lado: u32) -> Option<Pixeles> {
     unsafe { de_icono(LoadIconW(None, IDI_APPLICATION).ok()?, lado) }

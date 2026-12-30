@@ -97,6 +97,24 @@ pub struct Muestra {
     /// Bytes leídos y escritos acumulados.
     pub disco: u64,
     pub suspendido: bool,
+    pub sesion: u32,
+    pub hilos: u32,
+    pub manejadores: u32,
+    pub prioridad_base: i32,
+    pub ciclos: u64,
+    /// Espacio de trabajo, su máximo y lo comprometido, en bytes.
+    pub conjunto: u64,
+    pub conjunto_maximo: u64,
+    pub asignado: u64,
+    pub paginado: u64,
+    pub no_paginado: u64,
+    pub fallos: u32,
+    /// Lecturas, escrituras y otras operaciones de E/S, y sus bytes.
+    pub es: [u64; 6],
+    // Cambios desde la lectura anterior (los completa el modelo).
+    pub cambio_conjunto: i64,
+    pub cambio_fallos: u32,
+    pub cambio_ciclos: u64,
 }
 
 /// `buffer` se reutiliza entre lecturas.
@@ -142,6 +160,21 @@ unsafe fn interpretar(base: *const u8) -> Vec<Muestra> {
                 memoria: p.privada as u64,
                 disco: (p.bytes_leidos + p.bytes_escritos) as u64,
                 suspendido,
+                sesion: p.sesion,
+                hilos: p.hilos,
+                manejadores: p.manejadores,
+                prioridad_base: p.prioridad,
+                ciclos: p.ciclos,
+                conjunto: p.conjunto as u64,
+                conjunto_maximo: p.conjunto_maximo as u64,
+                asignado: p.paginas_privadas as u64,
+                paginado: p.cuota_paginada as u64,
+                no_paginado: p.cuota_no_paginada as u64,
+                fallos: p.fallos,
+                es: [p.lecturas as u64, p.escrituras as u64, p.otras as u64, p.bytes_leidos as u64, p.bytes_escritos as u64, p.bytes_otros as u64],
+                cambio_conjunto: 0,
+                cambio_fallos: 0,
+                cambio_ciclos: 0,
             });
             if p.siguiente == 0 {
                 break;
@@ -150,6 +183,38 @@ unsafe fn interpretar(base: *const u8) -> Vec<Muestra> {
         }
     }
     lista
+}
+
+/// Los hilos de un proceso (para analizar su cadena de espera).
+pub fn hilos_de(pid: u32) -> Vec<u32> {
+    let mut buffer = vec![0u64; 128 * 1024];
+    for _ in 0..8 {
+        let mut pedido = 0u32;
+        let estado = unsafe { NtQuerySystemInformation(5, buffer.as_mut_ptr().cast(), (buffer.len() * 8) as u32, &mut pedido) };
+        if estado == DESAJUSTE_DE_LARGO {
+            buffer.resize(pedido as usize / 8 + 8192, 0);
+            continue;
+        }
+        if estado < 0 {
+            break;
+        }
+        let base = buffer.as_ptr().cast::<u8>();
+        let mut desde = 0usize;
+        loop {
+            unsafe {
+                let p = &*(base.add(desde) as *const Proceso);
+                if p.pid == pid as usize {
+                    let hilos = std::slice::from_raw_parts(base.add(desde + size_of::<Proceso>()) as *const Hilo, p.hilos as usize);
+                    return hilos.iter().map(|h| h.tid as u32).collect();
+                }
+                if p.siguiente == 0 {
+                    return Vec::new();
+                }
+                desde += p.siguiente as usize;
+            }
+        }
+    }
+    Vec::new()
 }
 
 /// Tiempo acumulado atendiendo interrupciones (todos los núcleos), en unidades de 100 ns.

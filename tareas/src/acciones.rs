@@ -1,5 +1,7 @@
 //! Lo que se puede hacer con un proceso: las opciones del menú y los botones.
 use crate::sistema::info::{ancha, pcwstr};
+use crate::sistema::nt;
+use windows::Win32::UI::Controls::*;
 use windows::Win32::Foundation::{CloseHandle, GENERIC_WRITE, HANDLE, HWND, LUID};
 use windows::Win32::Security::*;
 use windows::Win32::Storage::FileSystem::*;
@@ -113,10 +115,13 @@ pub fn activar_depuracion() {
         if OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES, &mut token).is_err() {
             return;
         }
-        let mut luid = LUID::default();
-        if LookupPrivilegeValueW(None, SE_DEBUG_NAME, &mut luid).is_ok() {
-            let p = TOKEN_PRIVILEGES { PrivilegeCount: 1, Privileges: [LUID_AND_ATTRIBUTES { Luid: luid, Attributes: SE_PRIVILEGE_ENABLED }] };
-            let _ = AdjustTokenPrivileges(token, false, Some(&p), 0, None, None);
+        // El segundo hace falta para poner un programa en "Tiempo real".
+        for privilegio in [SE_DEBUG_NAME, SE_INC_BASE_PRIORITY_NAME] {
+            let mut luid = LUID::default();
+            if LookupPrivilegeValueW(None, privilegio, &mut luid).is_ok() {
+                let p = TOKEN_PRIVILEGES { PrivilegeCount: 1, Privileges: [LUID_AND_ATTRIBUTES { Luid: luid, Attributes: SE_PRIVILEGE_ENABLED }] };
+                let _ = AdjustTokenPrivileges(token, false, Some(&p), 0, None, None);
+            }
         }
         let _ = CloseHandle(token);
     }
@@ -184,6 +189,108 @@ pub fn propiedades(ruta: &str, ventana: HWND) {
     unsafe {
         let _ = ShellExecuteExW(&mut s);
     }
+}
+
+pub const PRIORIDADES: [(&str, PROCESS_CREATION_FLAGS); 6] = [
+    ("Tiempo real", REALTIME_PRIORITY_CLASS),
+    ("Alta", HIGH_PRIORITY_CLASS),
+    ("Por encima de lo normal", ABOVE_NORMAL_PRIORITY_CLASS),
+    ("Normal", NORMAL_PRIORITY_CLASS),
+    ("Por debajo de lo normal", BELOW_NORMAL_PRIORITY_CLASS),
+    ("Baja", IDLE_PRIORITY_CLASS),
+];
+
+pub fn prioridad(pid: u32) -> Option<PROCESS_CREATION_FLAGS> {
+    let p = abrir(pid, PROCESS_QUERY_LIMITED_INFORMATION).ok()?;
+    let clase = unsafe { GetPriorityClass(p.0) };
+    (clase != 0).then_some(PROCESS_CREATION_FLAGS(clase))
+}
+
+pub fn cambiar_prioridad(pid: u32, clase: PROCESS_CREATION_FLAGS) -> Result<()> {
+    let p = abrir(pid, PROCESS_SET_INFORMATION)?;
+    unsafe { SetPriorityClass(p.0, clase) }
+}
+
+/// (procesadores que puede usar, procesadores que hay), como máscaras de bits.
+pub fn afinidad(pid: u32) -> Option<(usize, usize)> {
+    let p = abrir(pid, PROCESS_QUERY_LIMITED_INFORMATION).ok()?;
+    let (mut propia, mut sistema) = (0usize, 0usize);
+    unsafe { GetProcessAffinityMask(p.0, &mut propia, &mut sistema).ok()? };
+    (propia != 0).then_some((propia, sistema))
+}
+
+pub fn cambiar_afinidad(pid: u32, mascara: usize) -> Result<()> {
+    let p = abrir(pid, PROCESS_SET_INFORMATION)?;
+    unsafe { SetProcessAffinityMask(p.0, mascara) }
+}
+
+fn dato_de_token(token: HANDLE, clase: TOKEN_INFORMATION_CLASS) -> Option<u32> {
+    let mut v = 0u32;
+    let mut largo = 0;
+    unsafe { GetTokenInformation(token, clase, Some((&raw mut v).cast()), 4, &mut largo).ok()? };
+    Some(v)
+}
+
+/// `Some(activada)` si el programa admite la virtualización de UAC.
+pub fn virtualizacion(pid: u32) -> Option<bool> {
+    let p = abrir(pid, PROCESS_QUERY_LIMITED_INFORMATION).ok()?;
+    unsafe {
+        let mut token = HANDLE::default();
+        OpenProcessToken(p.0, TOKEN_QUERY, &mut token).ok()?;
+        let admite = dato_de_token(token, TokenVirtualizationAllowed);
+        let activada = dato_de_token(token, TokenVirtualizationEnabled);
+        let _ = CloseHandle(token);
+        (admite? != 0).then_some(activada? != 0)
+    }
+}
+
+pub fn cambiar_virtualizacion(pid: u32, activar: bool) -> Result<()> {
+    let p = abrir(pid, PROCESS_QUERY_LIMITED_INFORMATION)?;
+    unsafe {
+        let mut token = HANDLE::default();
+        OpenProcessToken(p.0, TOKEN_QUERY | TOKEN_ADJUST_DEFAULT, &mut token)?;
+        let v = activar as u32;
+        let r = SetTokenInformation(token, TokenVirtualizationEnabled, (&raw const v).cast(), 4);
+        let _ = CloseHandle(token);
+        r
+    }
+}
+
+/// El proceso y todos los que salieron de él. Un hijo nunca es anterior a su padre: así no engaña un PID reutilizado.
+pub fn arbol(muestras: &[nt::Muestra], pid: u32) -> Vec<u32> {
+    let mut lista: Vec<(u32, i64)> = muestras.iter().filter(|m| m.pid == pid).map(|m| (m.pid, m.creado)).collect();
+    let mut i = 0;
+    while i < lista.len() {
+        let (padre, creado) = lista[i];
+        for m in muestras {
+            if m.padre == padre && m.creado >= creado && m.pid != 0 && !lista.iter().any(|x| x.0 == m.pid) {
+                lista.push((m.pid, m.creado));
+            }
+        }
+        i += 1;
+    }
+    lista.into_iter().map(|x| x.0).collect()
+}
+
+/// Pregunta antes de algo delicado, con el botón nombrado como la acción.
+pub fn preguntar(ventana: HWND, pregunta: &str, detalle: &str, accion: &str) -> bool {
+    let (pregunta, detalle, accion) = (HSTRING::from(pregunta), HSTRING::from(detalle), HSTRING::from(accion));
+    let boton = TASKDIALOG_BUTTON { nButtonID: 100, pszButtonText: PCWSTR(accion.as_ptr()) };
+    let c = TASKDIALOGCONFIG {
+        cbSize: size_of::<TASKDIALOGCONFIG>() as u32,
+        hwndParent: ventana,
+        dwFlags: TDF_ALLOW_DIALOG_CANCELLATION | TDF_POSITION_RELATIVE_TO_WINDOW,
+        dwCommonButtons: TDCBF_CANCEL_BUTTON,
+        pszWindowTitle: w!("Administrador de tareas"),
+        pszMainInstruction: PCWSTR(pregunta.as_ptr()),
+        pszContent: PCWSTR(detalle.as_ptr()),
+        cButtons: 1,
+        pButtons: &boton,
+        nDefaultButton: IDCANCEL.0,
+        ..Default::default()
+    };
+    let mut pulsado = 0;
+    unsafe { TaskDialogIndirect(&c, Some(&mut pulsado), None, None).is_ok() && pulsado == 100 }
 }
 
 pub fn aviso(ventana: HWND, titulo: &str, texto: &str) {

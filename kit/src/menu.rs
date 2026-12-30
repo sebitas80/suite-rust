@@ -1,24 +1,32 @@
 //! Menú emergente al estilo de Windows 11, dibujado dentro de la ventana.
-use crate::lienzo::{Estilo, Lienzo, Rect};
+use crate::lienzo::{Color, Estilo, Lienzo, Rect};
 use crate::tema;
 use crate::ventana::Ventana;
 
 const ALTO: f32 = 24.0;
+/// Alto de las opciones del menú "..." de la barra de comandos.
+const ALTO_BARRA: f32 = 32.0;
 const SEPARADOR: f32 = 7.0;
-const MARGEN: f32 = 3.0;
+/// Relleno arriba y abajo, medido en los menús originales.
+const MARGEN: (f32, f32) = (4.0, 6.0);
+const MARGEN_BARRA: (f32, f32) = (3.0, 5.0);
 const SANGRIA: f32 = 36.0;
 
 pub enum Elemento {
-    Item { id: u32, texto: String, habilitado: bool, negrita: bool, marcado: bool },
+    Item { id: u32, texto: String, habilitado: bool, negrita: bool, marcado: bool, punto: bool, icono: Option<char> },
+    Submenu { texto: String, habilitado: bool, elementos: Vec<Elemento> },
     Separador,
 }
 
 impl Elemento {
     pub fn item(id: u32, texto: impl Into<String>) -> Elemento {
-        Elemento::Item { id, texto: texto.into(), habilitado: true, negrita: false, marcado: false }
+        Elemento::Item { id, texto: texto.into(), habilitado: true, negrita: false, marcado: false, punto: false, icono: None }
+    }
+    pub fn submenu(texto: impl Into<String>, elementos: Vec<Elemento>) -> Elemento {
+        Elemento::Submenu { texto: texto.into(), habilitado: true, elementos }
     }
     pub fn si(mut self, v: bool) -> Elemento {
-        if let Elemento::Item { habilitado, .. } = &mut self {
+        if let Elemento::Item { habilitado, .. } | Elemento::Submenu { habilitado, .. } = &mut self {
             *habilitado = v;
         }
         self
@@ -35,11 +43,21 @@ impl Elemento {
         }
         self
     }
-    fn alto(&self) -> f32 {
-        match self {
-            Elemento::Item { .. } => ALTO,
-            Elemento::Separador => SEPARADOR,
+    /// Marca redonda, para opciones de las que solo vale una.
+    pub fn opcion(mut self, v: bool) -> Elemento {
+        if let Elemento::Item { punto, .. } = &mut self {
+            *punto = v;
         }
+        self
+    }
+    pub fn con_icono(mut self, glifo: char) -> Elemento {
+        if let Elemento::Item { icono, .. } = &mut self {
+            *icono = Some(glifo);
+        }
+        self
+    }
+    fn elegible(&self) -> bool {
+        matches!(self, Elemento::Item { habilitado: true, .. } | Elemento::Submenu { habilitado: true, .. })
     }
 }
 
@@ -55,34 +73,63 @@ pub struct Menu {
     origen: (f32, f32),
     rect: Rect,
     sobre: Option<usize>,
+    alto_item: f32,
+    /// En un submenú: borde izquierdo del padre, para abrirse hacia ese lado si no cabe.
+    otro_lado: Option<f32>,
+    /// Submenú abierto y la opción de la que salió.
+    hijo: Option<(usize, Box<Menu>)>,
 }
 
 impl Menu {
     pub fn nuevo(x: f32, y: f32, elementos: Vec<Elemento>) -> Menu {
-        Menu { elementos, origen: (x, y), rect: Rect::default(), sobre: None }
+        Menu { elementos, origen: (x, y), rect: Rect::default(), sobre: None, alto_item: ALTO, otro_lado: None, hijo: None }
+    }
+
+    /// El de los tres puntos: opciones más altas y con icono.
+    pub fn de_barra(x: f32, y: f32, elementos: Vec<Elemento>) -> Menu {
+        Menu { alto_item: ALTO_BARRA, ..Menu::nuevo(x, y, elementos) }
+    }
+
+    fn margen(&self) -> (f32, f32) {
+        if self.alto_item > ALTO { MARGEN_BARRA } else { MARGEN }
+    }
+
+    fn alto_de(&self, e: &Elemento) -> f32 {
+        if matches!(e, Elemento::Separador) { SEPARADOR } else { self.alto_item }
     }
 
     fn filas(&self) -> impl Iterator<Item = (usize, &Elemento, Rect)> {
-        let mut y = self.rect.y + MARGEN;
+        let mut y = self.rect.y + self.margen().0;
         self.elementos.iter().enumerate().map(move |(i, e)| {
-            let r = Rect::new(self.rect.x, y, self.rect.w, e.alto());
-            y += e.alto();
+            let r = Rect::new(self.rect.x, y, self.rect.w, self.alto_de(e));
+            y += r.h;
             (i, e, r)
         })
     }
 
     pub fn pintar(&mut self, l: &Lienzo, v: &Ventana) {
-        let letra = Estilo::new(12.0);
-        let mut ancho: f32 = 90.0;
-        let mut alto = 2.0 * MARGEN;
+        let de_barra = self.alto_item > ALTO;
+        // El de los tres puntos usa letra e iconos más grandes que los contextuales.
+        let letra = if de_barra { Estilo::new(14.0) } else { Estilo::new(12.0).estrecha() };
+        let tam_icono = if de_barra { 16.0 } else { 14.0 };
+        let (sangria, cola) = if de_barra { (38.0, 26.0) } else { (SANGRIA, 76.0) };
+        let mut ancho: f32 = if de_barra { 90.0 - sangria } else { 64.0 };
+        let mut alto = self.margen().0 + self.margen().1;
         for e in &self.elementos {
-            alto += e.alto();
-            if let Elemento::Item { texto, .. } = e {
+            alto += self.alto_de(e);
+            if let Elemento::Item { texto, .. } | Elemento::Submenu { texto, .. } = e {
                 ancho = ancho.max(l.ancho_texto(texto, letra));
             }
         }
-        let ancho = (ancho + 111.0).ceil();
-        let x = self.origen.0.min(v.ancho - ancho - 4.0).max(4.0);
+        let ancho = if de_barra { (ancho + sangria + cola).max(159.0).ceil() } else { (ancho + sangria + cola).ceil() };
+        // El de los tres puntos llega hasta el borde de la ventana.
+        let hueco = if de_barra { 0.0 } else { 4.0 };
+        let mut x = self.origen.0.min(v.ancho - ancho - hueco).max(4.0);
+        if let Some(izquierda) = self.otro_lado
+            && self.origen.0 + ancho > v.ancho - 4.0
+        {
+            x = (izquierda - ancho + 4.0).max(4.0);
+        }
         let y = if self.origen.1 + alto > v.alto - 4.0 { (self.origen.1 - alto).max(4.0) } else { self.origen.1 };
         self.rect = Rect::new(x, y, ancho, alto);
 
@@ -90,65 +137,131 @@ impl Menu {
         for i in (1..=12).rev() {
             let d = i as f32;
             let s = Rect::new(x - d, y - d + 5.0, ancho + 2.0 * d, alto + 2.0 * d);
-            l.redondo(s, 8.0 + d, crate::Color::alfa(0, 0.010));
+            l.redondo(s, 8.0 + d, Color::alfa(0, 0.010));
         }
         l.redondo(self.rect, 8.0, tema::EMERGENTE);
         l.contorno(self.rect, 8.0, tema::BORDE_TARJETA);
 
         for (i, e, r) in self.filas() {
+            let activa = self.sobre == Some(i) || self.hijo.as_ref().is_some_and(|h| h.0 == i);
+            if activa && e.elegible() {
+                l.redondo(Rect::new(r.x + 4.0, r.y, r.w - 8.0, r.h), 4.0, tema::RESALTE);
+            }
+            let caja_texto = Rect::new(r.x + sangria, r.y, r.w - sangria - 12.0, r.h);
             match e {
                 Elemento::Separador => {
-                    let y = (r.y + r.h / 2.0).floor() + 0.5;
+                    let y = r.y.floor() + 4.5;
                     l.linea(r.x + 4.0, y, r.derecha() - 4.0, y, tema::BORDE_TARJETA, 1.0);
                 }
-                Elemento::Item { texto, habilitado, negrita, marcado, .. } => {
-                    if self.sobre == Some(i) && *habilitado {
-                        l.redondo(Rect::new(r.x + 4.0, r.y, r.w - 8.0, r.h), 4.0, tema::RESALTE);
-                    }
+                Elemento::Item { texto, habilitado, negrita, marcado, punto, icono, .. } => {
                     let c = if *habilitado { tema::TINTA } else { tema::TINTA_APAGADA };
                     let estilo = if *negrita { letra.negrita() } else { letra };
-                    l.texto(texto, Rect::new(r.x + SANGRIA, r.y, r.w - SANGRIA - 12.0, r.h), estilo, c);
+                    l.texto(texto, caja_texto, estilo, c);
                     if *marcado {
                         l.icono('\u{E73E}', Rect::new(r.x + 10.0, r.y, 20.0, r.h), 12.0, c);
                     }
+                    if *punto {
+                        l.circulo(r.x + 20.0, r.y + r.h / 2.0, 3.0, c, None);
+                    }
+                    if let Some(g) = icono {
+                        l.icono(*g, Rect::new(r.x + 12.0, r.y, 16.0, r.h), tam_icono, c);
+                    }
+                }
+                Elemento::Submenu { texto, habilitado, .. } => {
+                    let c = if *habilitado { tema::TINTA } else { tema::TINTA_APAGADA };
+                    l.texto(texto, caja_texto, letra, c);
+                    l.icono('\u{E76C}', Rect::new(r.derecha() - 26.0, r.y, 16.0, r.h), 9.0, c);
                 }
             }
         }
+        if let Some((_, hijo)) = &mut self.hijo {
+            hijo.pintar(l, v);
+        }
+    }
+
+    fn abrir_hijo(&mut self, i: usize) {
+        if self.hijo.as_ref().is_some_and(|h| h.0 == i) {
+            return;
+        }
+        let Some((_, _, r)) = self.filas().nth(i) else { return };
+        let (x, y, izquierda) = (r.derecha() - 4.0, r.y - self.margen().0, r.x);
+        // Los elementos pasan al hijo y vuelven al cerrarlo.
+        self.cerrar_hijo();
+        if let Elemento::Submenu { elementos, habilitado: true, .. } = &mut self.elementos[i] {
+            let mut hijo = Menu::nuevo(x, y, std::mem::take(elementos));
+            hijo.otro_lado = Some(izquierda);
+            self.hijo = Some((i, Box::new(hijo)));
+        }
+    }
+
+    fn cerrar_hijo(&mut self) {
+        if let Some((i, hijo)) = self.hijo.take()
+            && let Elemento::Submenu { elementos, .. } = &mut self.elementos[i]
+        {
+            *elementos = hijo.elementos;
+        }
+    }
+
+    fn en(&self, x: f32, y: f32) -> Option<usize> {
+        self.filas().find(|(_, e, r)| e.elegible() && r.contiene(x, y)).map(|f| f.0)
     }
 
     pub fn mover(&mut self, x: f32, y: f32) -> bool {
-        let nuevo = self.filas().find(|(_, e, r)| matches!(e, Elemento::Item { .. }) && r.contiene(x, y)).map(|f| f.0);
+        if let Some((_, hijo)) = &mut self.hijo
+            && hijo.rect.contiene(x, y)
+        {
+            return hijo.mover(x, y);
+        }
+        let nuevo = self.en(x, y);
         let cambio = nuevo != self.sobre;
         self.sobre = nuevo;
+        if let Some(i) = nuevo {
+            if matches!(self.elementos[i], Elemento::Submenu { .. }) {
+                self.abrir_hijo(i);
+            } else {
+                self.cerrar_hijo();
+            }
+        }
         cambio
     }
 
-    pub fn clic(&self, x: f32, y: f32) -> Clic {
+    pub fn clic(&mut self, x: f32, y: f32) -> Clic {
+        if let Some((_, hijo)) = &mut self.hijo {
+            match hijo.clic(x, y) {
+                Clic::Fuera => {}
+                otro => return otro,
+            }
+        }
         if !self.rect.contiene(x, y) {
             return Clic::Fuera;
         }
-        for (_, e, r) in self.filas() {
-            if let Elemento::Item { id, habilitado: true, .. } = e
-                && r.contiene(x, y)
-            {
-                return Clic::Elegido(*id);
+        let Some(i) = self.en(x, y) else { return Clic::Dentro };
+        match &self.elementos[i] {
+            Elemento::Item { id, .. } => Clic::Elegido(*id),
+            _ => {
+                self.abrir_hijo(i);
+                Clic::Dentro
             }
         }
-        Clic::Dentro
     }
 
     /// Flechas e Intro. Devuelve el elegido al pulsar Intro.
     pub fn tecla(&mut self, vk: u16) -> Option<u32> {
         const INTRO: u16 = 0x0D;
+        const IZQUIERDA: u16 = 0x25;
         const ARRIBA: u16 = 0x26;
+        const DERECHA: u16 = 0x27;
         const ABAJO: u16 = 0x28;
-        let elegibles: Vec<usize> = self
-            .elementos
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| matches!(e, Elemento::Item { habilitado: true, .. }))
-            .map(|(i, _)| i)
-            .collect();
+        if let Some((_, hijo)) = &mut self.hijo
+            && hijo.sobre.is_some()
+        {
+            if vk == IZQUIERDA {
+                self.cerrar_hijo();
+                return None;
+            }
+            return hijo.tecla(vk);
+        }
+        let elegibles: Vec<usize> = self.elementos.iter().enumerate().filter(|(_, e)| e.elegible()).map(|(i, _)| i).collect();
         let n = elegibles.len();
         if n == 0 {
             return None;
@@ -157,9 +270,17 @@ impl Menu {
         match vk {
             ABAJO => self.sobre = Some(elegibles[actual.map_or(0, |a| (a + 1) % n)]),
             ARRIBA => self.sobre = Some(elegibles[actual.map_or(n - 1, |a| (a + n - 1) % n)]),
-            INTRO => {
-                if let Some(Elemento::Item { id, .. }) = self.sobre.map(|i| &self.elementos[i]) {
-                    return Some(*id);
+            INTRO | DERECHA => {
+                let i = self.sobre?;
+                match &self.elementos[i] {
+                    Elemento::Item { id, .. } if vk == INTRO => return Some(*id),
+                    Elemento::Item { .. } => {}
+                    _ => {
+                        self.abrir_hijo(i);
+                        if let Some((_, hijo)) = &mut self.hijo {
+                            hijo.sobre = hijo.elementos.iter().position(Elemento::elegible);
+                        }
+                    }
                 }
             }
             _ => {}

@@ -43,6 +43,15 @@ pub enum Evento {
     Desactivada,
 }
 
+/// Forma del puntero sobre la ventana.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Cursor {
+    Flecha,
+    Texto,
+    /// Flecha doble, para ensanchar.
+    Ancho,
+}
+
 type Accion = Box<dyn FnOnce(HWND)>;
 
 #[derive(Default)]
@@ -74,8 +83,8 @@ pub trait App {
     fn es_arrastre(&self, x: f32, y: f32) -> bool;
     /// Milisegundos entre actualizaciones; 0 = en pausa.
     fn intervalo(&self) -> u32;
-    fn cursor_de_texto(&self, _x: f32, _y: f32) -> bool {
-        false
+    fn cursor(&self, _x: f32, _y: f32) -> Cursor {
+        Cursor::Flecha
     }
 }
 
@@ -372,8 +381,13 @@ extern "system" fn procedimiento(v: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESU
                 let mut p = POINT::default();
                 let _ = GetCursorPos(&mut p);
                 let _ = ScreenToClient(v, &mut p);
-                let texto = estado.app.try_borrow().is_ok_and(|a| a.cursor_de_texto(p.x as f32 / escala, p.y as f32 / escala));
-                SetCursor(LoadCursorW(None, if texto { IDC_IBEAM } else { IDC_ARROW }).ok());
+                let forma = estado.app.try_borrow().map_or(Cursor::Flecha, |a| a.cursor(p.x as f32 / escala, p.y as f32 / escala));
+                let forma = match forma {
+                    Cursor::Flecha => IDC_ARROW,
+                    Cursor::Texto => IDC_IBEAM,
+                    Cursor::Ancho => IDC_SIZEWE,
+                };
+                SetCursor(LoadCursorW(None, forma).ok());
                 LRESULT(1)
             }
             WM_ACTIVATE => {

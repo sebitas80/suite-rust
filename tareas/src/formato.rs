@@ -22,6 +22,15 @@ impl Formato {
     pub fn un_decimal(&self, v: f64) -> String {
         let t = format!("{v:.1}");
         let (entero, decimal) = t.split_once('.').unwrap_or((&t, "0"));
+        format!("{}{}{decimal}", self.agrupar(entero), self.decimal)
+    }
+
+    /// Entero con separador de miles: 196.680
+    pub fn entero(&self, v: u64) -> String {
+        self.agrupar(&v.to_string())
+    }
+
+    fn agrupar(&self, entero: &str) -> String {
         let mut grupos = String::new();
         for (i, c) in entero.chars().enumerate() {
             if i > 0 && (entero.len() - i) % 3 == 0 && c.is_ascii_digit() {
@@ -29,7 +38,7 @@ impl Formato {
             }
             grupos.push(c);
         }
-        format!("{grupos}{}{decimal}", self.decimal)
+        grupos
     }
 
     pub fn dos_decimales(&self, v: f64) -> String {

@@ -37,3 +37,39 @@ BEGIN
     CONTROL "Cancelar", 2, "Button", 0x50010000, 116, 82, 50, 14
     CONTROL "&Examinar...", 104, "Button", 0x50010000, 170, 82, 50, 14
 END
+
+// "Seleccionar columnas"
+101 DIALOGEX 0, 0, 220, 232
+STYLE 0x80C800C0
+CAPTION "Seleccionar columnas"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    CONTROL "Seleccione las columnas que aparecerán en la tabla.", -1, "Static", 0x50000000, 7, 7, 206, 18
+    CONTROL "", 201, "SysListView32", 0x50A1400D, 7, 27, 206, 178
+    CONTROL "Aceptar", 1, "Button", 0x50010001, 109, 211, 50, 14
+    CONTROL "Cancelar", 2, "Button", 0x50010000, 163, 211, 50, 14
+END
+
+// "Afinidad del procesador"
+102 DIALOGEX 0, 0, 200, 210
+STYLE 0x80C800C0
+CAPTION "Afinidad del procesador"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    CONTROL "", 202, "Static", 0x50000080, 7, 7, 186, 20
+    CONTROL "", 201, "SysListView32", 0x50A1400D, 7, 31, 186, 152
+    CONTROL "Aceptar", 1, "Button", 0x50010001, 89, 189, 50, 14
+    CONTROL "Cancelar", 2, "Button", 0x50010000, 143, 189, 50, 14
+END
+
+// "Analizar cadena de espera"
+103 DIALOGEX 0, 0, 290, 190
+STYLE 0x80C800C0
+CAPTION "Analizar cadena de espera"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    CONTROL "", 202, "Static", 0x50000080, 7, 7, 276, 20
+    CONTROL "", 201, "SysTreeView32", 0x50A10007, 7, 31, 276, 132
+    CONTROL "Finalizar proceso", 1, "Button", 0x50010000, 155, 169, 72, 14
+    CONTROL "Cancelar", 2, "Button", 0x50010001, 233, 169, 50, 14
+END

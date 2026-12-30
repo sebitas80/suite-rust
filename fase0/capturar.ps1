@@ -1,5 +1,5 @@
 # Captura solo la ventana de un proceso, sin tocarla. Uso: capturar.ps1 -Proceso Taskmgr -Salida x.png
-param([Parameter(Mandatory)][string]$Proceso, [Parameter(Mandatory)][string]$Salida)
+param([string]$Proceso, [Parameter(Mandatory)][string]$Salida, [IntPtr]$Ventana = [IntPtr]::Zero)
 Add-Type -AssemblyName System.Drawing
 Add-Type @'
 using System;
@@ -13,8 +13,9 @@ public static class V {
 }
 '@
 [V]::SetProcessDPIAware() | Out-Null
-$h = (Get-Process $Proceso -ErrorAction Stop | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1).MainWindowHandle
-if (-not $h) { throw "Sin ventana: $Proceso" }
+$h = $Ventana
+if ($h -eq [IntPtr]::Zero) { $h = (Get-Process $Proceso -ErrorAction Stop | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1).MainWindowHandle }
+if (-not $h -or $h -eq [IntPtr]::Zero) { throw "Sin ventana: $Proceso" }
 if ([V]::IsIconic($h)) { throw "La ventana de $Proceso está minimizada" }
 $r = New-Object V+R
 [V]::GetWindowRect($h, [ref]$r) | Out-Null

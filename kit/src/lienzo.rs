@@ -77,11 +77,15 @@ pub struct Estilo {
     /// Texto de tabla: ClearType con métricas de GDI, como las listas de Windows.
     pub tabla: bool,
     pub clasica: bool,
+    /// Con `tabla`: letras en píxeles enteros, como las listas antiguas (Detalles y Servicios).
+    pub entera: bool,
+    /// La variante "Text" aunque la letra sea chica (menús).
+    pub estrecha: bool,
 }
 
 impl Estilo {
     pub const fn new(tam: f32) -> Estilo {
-        Estilo { tam, peso: 400, alin: Alineacion::Izq, tabla: false, clasica: false }
+        Estilo { tam, peso: 400, alin: Alineacion::Izq, tabla: false, clasica: false, entera: false, estrecha: false }
     }
     pub const fn negrita(mut self) -> Estilo {
         self.peso = 600;
@@ -99,6 +103,15 @@ impl Estilo {
         self.tabla = true;
         self
     }
+    pub const fn estrecha(mut self) -> Estilo {
+        self.estrecha = true;
+        self
+    }
+    pub const fn lista(mut self) -> Estilo {
+        self.tabla = true;
+        self.entera = true;
+        self
+    }
     /// Segoe UI clásica con suavizado normal (cabeceras de tabla).
     pub const fn clasica(mut self) -> Estilo {
         self.clasica = true;
@@ -113,8 +126,19 @@ pub struct Imagen(ID2D1Bitmap1);
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Familia {
     Variable,
+    VariableTexto,
     Clasica,
     Iconos,
+}
+
+fn familia_de(e: Estilo) -> Familia {
+    if e.tabla || e.clasica {
+        Familia::Clasica
+    } else if e.estrecha {
+        Familia::VariableTexto
+    } else {
+        Familia::Variable
+    }
 }
 
 type ClaveFormato = (u32, i32, Alineacion, Familia);
@@ -324,6 +348,7 @@ impl Lienzo {
         let nombre = match familia {
             Familia::Iconos => w!("Segoe Fluent Icons"),
             Familia::Clasica => w!("Segoe UI"),
+            Familia::VariableTexto => w!("Segoe UI Variable Text"),
             // La variante óptica que usa Windows 11 para cada tamaño.
             Familia::Variable if tam > 21.0 => w!("Segoe UI Variable Display"),
             Familia::Variable if tam > 12.5 => w!("Segoe UI Variable Text"),
@@ -349,11 +374,12 @@ impl Lienzo {
     }
 
     pub fn texto(&self, s: &str, r: Rect, e: Estilo, c: Color) {
-        let familia = if e.tabla || e.clasica { Familia::Clasica } else { Familia::Variable };
-        let Ok(f) = self.formato(e.tam, e.peso, e.alin, familia) else { return };
+        let Ok(f) = self.formato(e.tam, e.peso, e.alin, familia_de(e)) else { return };
         let w: Vec<u16> = s.encode_utf16().collect();
         unsafe {
-            let (suavizado, medida) = if e.tabla {
+            let (suavizado, medida) = if e.entera {
+                (D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE, DWRITE_MEASURING_MODE_GDI_CLASSIC)
+            } else if e.tabla {
                 (D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE, DWRITE_MEASURING_MODE_GDI_NATURAL)
             } else {
                 (D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE, DWRITE_MEASURING_MODE_NATURAL)
@@ -364,8 +390,7 @@ impl Lienzo {
     }
 
     pub fn ancho_texto(&self, s: &str, e: Estilo) -> f32 {
-        let familia = if e.tabla || e.clasica { Familia::Clasica } else { Familia::Variable };
-        let Ok(f) = self.formato(e.tam, e.peso, Alineacion::Izq, familia) else { return 0.0 };
+        let Ok(f) = self.formato(e.tam, e.peso, Alineacion::Izq, familia_de(e)) else { return 0.0 };
         let w: Vec<u16> = s.encode_utf16().collect();
         unsafe {
             let Ok(d) = self.dw.CreateTextLayout(&w, &f, 4000.0, 100.0) else { return 0.0 };

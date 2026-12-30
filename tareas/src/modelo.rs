@@ -94,7 +94,12 @@ pub struct Modelo {
     /// Solo con permisos de administrador.
     trafico: Option<trafico::Trafico>,
     buffer: Vec<u64>,
-    anterior: HashMap<u32, (i64, u64, u64)>,
+    anterior: HashMap<u32, Anterior>,
+    /// La última lectura de cada proceso, para "Detalles".
+    pub muestras: Vec<nt::Muestra>,
+    /// pid → consumo (incluye el proceso inactivo, pid 0).
+    pub por_proceso: HashMap<u32, Valores>,
+    pub cpu_interrupciones: f32,
     fijos: HashMap<(u32, i64), Fijo>,
     interrupciones: u64,
     instante: Option<Instant>,
@@ -103,6 +108,16 @@ pub struct Modelo {
     lado_icono: u32,
     vuelta: u32,
     windows: String,
+}
+
+/// Lo acumulado en la lectura anterior, para calcular cuánto cambió.
+struct Anterior {
+    creado: i64,
+    cpu: u64,
+    disco: u64,
+    conjunto: u64,
+    fallos: u32,
+    ciclos: u64,
 }
 
 /// Procesos auxiliares que Windows muestra dentro del programa que los abrió.
@@ -169,6 +184,9 @@ impl Modelo {
             trafico: trafico::Trafico::abrir(),
             buffer: Vec::new(),
             anterior: HashMap::new(),
+            muestras: Vec::new(),
+            por_proceso: HashMap::new(),
+            cpu_interrupciones: 0.0,
             fijos: HashMap::new(),
             interrupciones: 0,
             instante: None,
@@ -182,6 +200,29 @@ impl Modelo {
 
     pub fn hay_red(&self) -> bool {
         self.trafico.is_some()
+    }
+
+    /// Ruta del ejecutable y si está en modo de eficiencia.
+    pub fn datos_de(&self, pid: u32, creado: i64) -> (Option<&str>, bool) {
+        self.fijos.get(&(pid, creado)).map_or((None, false), |f| (f.ruta.as_deref(), f.eficiencia))
+    }
+
+    /// Descripción (la del archivo) e icono de un ejecutable.
+    pub fn archivo(&mut self, ruta: &str) -> (String, Rc<str>) {
+        let k: Rc<str> = Rc::from(ruta.to_lowercase());
+        if !self.infos.contains_key(&k) {
+            let i = info::de_ruta(ruta, self.lado_icono);
+            self.infos.insert(k.clone(), (i.nombre, i.editor));
+            self.iconos.insert(k.clone(), i.icono);
+        }
+        let descripcion = self.infos.get(&k).and_then(|i| i.0.clone()).unwrap_or_default();
+        let icono = if self.iconos.get(&k).is_some_and(|i| i.is_some()) { k } else { Rc::from(GENERICO) };
+        (descripcion, icono)
+    }
+
+    /// El icono genérico de programa.
+    pub fn icono_generico() -> Rc<str> {
+        Rc::from(GENERICO)
     }
 
     fn identificar(&mut self, m: &nt::Muestra) -> Fijo {
@@ -233,7 +274,7 @@ impl Modelo {
     }
 
     pub fn actualizar(&mut self) {
-        let muestras = nt::procesos(&mut self.buffer);
+        let mut muestras = nt::procesos(&mut self.buffer);
         let ahora = Instant::now();
         let segundos = self.instante.map(|i| ahora.duration_since(i).as_secs_f64()).filter(|s| *s > 0.0);
         self.instante = Some(ahora);
@@ -248,16 +289,24 @@ impl Modelo {
 
         let mut valores: HashMap<u32, Valores> = HashMap::with_capacity(muestras.len());
         let mut anterior = HashMap::with_capacity(muestras.len());
-        for m in muestras.iter().filter(|m| m.pid != 0) {
+        for m in muestras.iter_mut() {
             let mut v = Valores { memoria: m.memoria, ..Default::default() };
-            if let (Some(&(creado, cpu, disco)), Some(s)) = (self.anterior.get(&m.pid), segundos)
-                && creado == m.creado
+            if let (Some(a), Some(s)) = (self.anterior.get(&m.pid), segundos)
+                && a.creado == m.creado
             {
-                v.cpu = (m.cpu.saturating_sub(cpu) as f64 / (s * 1e7 * self.nucleos) * 100.0) as f32;
-                v.disco = (m.disco.saturating_sub(disco) as f64 / s / 1048576.0) as f32;
+                v.cpu = (m.cpu.saturating_sub(a.cpu) as f64 / (s * 1e7 * self.nucleos) * 100.0) as f32;
+                v.disco = (m.disco.saturating_sub(a.disco) as f64 / s / 1048576.0) as f32;
                 v.red = (trafico.get(&m.pid).copied().unwrap_or(0) as f64 * 8.0 / s / 1e6) as f32;
+                m.cambio_conjunto = m.conjunto as i64 - a.conjunto as i64;
+                m.cambio_fallos = m.fallos.wrapping_sub(a.fallos);
+                m.cambio_ciclos = m.ciclos.saturating_sub(a.ciclos);
             }
-            anterior.insert(m.pid, (m.creado, m.cpu, m.disco));
+            anterior.insert(m.pid, Anterior { creado: m.creado, cpu: m.cpu, disco: m.disco, conjunto: m.conjunto, fallos: m.fallos, ciclos: m.ciclos });
+            // El proceso inactivo no es un programa: solo interesa cuánta CPU sobra.
+            if m.pid == 0 {
+                valores.insert(0, v);
+                continue;
+            }
             match self.fijos.get_mut(&(m.pid, m.creado)) {
                 Some(f) => {
                     // Abrir cada proceso cuesta: el modo de eficiencia se revisa cada tres vueltas.
@@ -394,6 +443,7 @@ impl Modelo {
             (interrupciones.saturating_sub(self.interrupciones) as f64 / (s * 1e7 * self.nucleos) * 100.0) as f32
         });
         self.interrupciones = interrupciones;
+        self.cpu_interrupciones = cpu;
         entradas.push(Entrada {
             clave: 1,
             nombre: "Interrupciones del sistema".into(),
@@ -409,5 +459,7 @@ impl Modelo {
             hijos: Vec::new(),
         });
         self.entradas = entradas;
+        self.muestras = muestras;
+        self.por_proceso = valores;
     }
 }
