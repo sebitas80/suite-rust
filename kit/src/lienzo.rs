@@ -1,0 +1,357 @@
+//! Dibujo: Direct2D + DirectWrite sobre DirectComposition. Las medidas son en DIP.
+use std::cell::RefCell;
+use std::collections::HashMap;
+use windows::Win32::Foundation::{HMODULE, HWND};
+use windows::Win32::Graphics::Direct2D::Common::*;
+use windows::Win32::Graphics::Direct2D::*;
+use windows::Win32::Graphics::Direct3D::*;
+use windows::Win32::Graphics::Direct3D11::*;
+use windows::Win32::Graphics::DirectComposition::*;
+use windows::Win32::Graphics::DirectWrite::*;
+use windows::Win32::Graphics::Dxgi::Common::*;
+use windows::Win32::Graphics::Dxgi::*;
+use windows::core::*;
+use windows_numerics::Vector2;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Color {
+    pub r: f32,
+    pub g: f32,
+    pub b: f32,
+    pub a: f32,
+}
+
+impl Color {
+    pub const fn rgb(v: u32) -> Color {
+        Color::alfa(v, 1.0)
+    }
+    pub const fn alfa(v: u32, a: f32) -> Color {
+        Color { r: ((v >> 16) & 255) as f32 / 255.0, g: ((v >> 8) & 255) as f32 / 255.0, b: (v & 255) as f32 / 255.0, a }
+    }
+    fn d2d(self) -> D2D1_COLOR_F {
+        D2D1_COLOR_F { r: self.r, g: self.g, b: self.b, a: self.a }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Rect {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+
+impl Rect {
+    pub const fn new(x: f32, y: f32, w: f32, h: f32) -> Rect {
+        Rect { x, y, w, h }
+    }
+    pub fn contiene(&self, x: f32, y: f32) -> bool {
+        x >= self.x && x < self.x + self.w && y >= self.y && y < self.y + self.h
+    }
+    pub fn derecha(&self) -> f32 {
+        self.x + self.w
+    }
+    pub fn abajo(&self) -> f32 {
+        self.y + self.h
+    }
+    pub fn encoger(&self, d: f32) -> Rect {
+        Rect::new(self.x + d, self.y + d, self.w - 2.0 * d, self.h - 2.0 * d)
+    }
+    fn d2d(&self) -> D2D_RECT_F {
+        D2D_RECT_F { left: self.x, top: self.y, right: self.x + self.w, bottom: self.y + self.h }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Alineacion {
+    Izq,
+    Centro,
+    Der,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Estilo {
+    pub tam: f32,
+    pub peso: i32,
+    pub alin: Alineacion,
+    /// Texto de tabla: ClearType con métricas de GDI, como las listas de Windows.
+    pub tabla: bool,
+    pub clasica: bool,
+}
+
+impl Estilo {
+    pub const fn new(tam: f32) -> Estilo {
+        Estilo { tam, peso: 400, alin: Alineacion::Izq, tabla: false, clasica: false }
+    }
+    pub const fn negrita(mut self) -> Estilo {
+        self.peso = 600;
+        self
+    }
+    pub const fn centro(mut self) -> Estilo {
+        self.alin = Alineacion::Centro;
+        self
+    }
+    pub const fn der(mut self) -> Estilo {
+        self.alin = Alineacion::Der;
+        self
+    }
+    pub const fn tabla(mut self) -> Estilo {
+        self.tabla = true;
+        self
+    }
+    /// Segoe UI clásica con suavizado normal (cabeceras de tabla).
+    pub const fn clasica(mut self) -> Estilo {
+        self.clasica = true;
+        self
+    }
+}
+
+/// Mapa de bits ya cargado en el dispositivo.
+#[derive(Clone)]
+pub struct Imagen(ID2D1Bitmap1);
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Familia {
+    Variable,
+    Clasica,
+    Iconos,
+}
+
+type ClaveFormato = (u32, i32, Alineacion, Familia);
+
+pub struct Lienzo {
+    cadena: IDXGISwapChain1,
+    dc: ID2D1DeviceContext,
+    _dcomp: (IDCompositionDevice, IDCompositionTarget, IDCompositionVisual),
+    dw: IDWriteFactory,
+    pincel: ID2D1SolidColorBrush,
+    formatos: RefCell<HashMap<ClaveFormato, IDWriteTextFormat>>,
+    pixeles: (u32, u32),
+    ppp: f32,
+}
+
+impl Lienzo {
+    /// `gpu = false` usa el renderizador por software: no carga el controlador de vídeo y ocupa mucha menos memoria.
+    pub fn nuevo(ventana: HWND, ancho: u32, alto: u32, ppp: f32, gpu: bool) -> Result<Lienzo> {
+        unsafe {
+            let tipo = if gpu { D3D_DRIVER_TYPE_HARDWARE } else { D3D_DRIVER_TYPE_WARP };
+            let mut d3d = None;
+            // Sin hilos internos: la interfaz se redibuja una vez por segundo y no los necesita.
+            let banderas = D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_SINGLETHREADED | D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS;
+            D3D11CreateDevice(None, tipo, HMODULE::default(), banderas, None, D3D11_SDK_VERSION, Some(&mut d3d), None, None)?;
+            let dxgi: IDXGIDevice = d3d.ok_or_else(Error::empty)?.cast()?;
+            let fabrica: IDXGIFactory2 = dxgi.GetAdapter()?.GetParent()?;
+            let desc = DXGI_SWAP_CHAIN_DESC1 {
+                Width: ancho.max(1),
+                Height: alto.max(1),
+                Format: DXGI_FORMAT_B8G8R8A8_UNORM,
+                SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+                BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
+                BufferCount: 2,
+                SwapEffect: DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL,
+                AlphaMode: DXGI_ALPHA_MODE_PREMULTIPLIED,
+                ..Default::default()
+            };
+            let cadena = fabrica.CreateSwapChainForComposition(&dxgi, &desc, None)?;
+            let d2d: ID2D1Factory1 = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
+            let dc = d2d.CreateDevice(&dxgi)?.CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE)?;
+            let comp: IDCompositionDevice = DCompositionCreateDevice(&dxgi)?;
+            let objetivo = comp.CreateTargetForHwnd(ventana, true)?;
+            let visual = comp.CreateVisual()?;
+            visual.SetContent(&cadena)?;
+            objetivo.SetRoot(&visual)?;
+            comp.Commit()?;
+            let dw: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
+            let pincel = dc.CreateSolidColorBrush(&Color::rgb(0).d2d(), None)?;
+            let lienzo = Lienzo {
+                cadena,
+                dc,
+                _dcomp: (comp, objetivo, visual),
+                dw,
+                pincel,
+                formatos: RefCell::default(),
+                pixeles: (ancho.max(1), alto.max(1)),
+                ppp,
+            };
+            lienzo.enlazar()?;
+            Ok(lienzo)
+        }
+    }
+
+    unsafe fn enlazar(&self) -> Result<()> {
+        unsafe {
+            let superficie: IDXGISurface = self.cadena.GetBuffer(0)?;
+            let props = D2D1_BITMAP_PROPERTIES1 {
+                pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED },
+                dpiX: self.ppp,
+                dpiY: self.ppp,
+                bitmapOptions: D2D1_BITMAP_OPTIONS_TARGET | D2D1_BITMAP_OPTIONS_CANNOT_DRAW,
+                ..Default::default()
+            };
+            let mapa = self.dc.CreateBitmapFromDxgiSurface(&superficie, Some(&props))?;
+            self.dc.SetTarget(&mapa);
+            self.dc.SetDpi(self.ppp, self.ppp);
+            Ok(())
+        }
+    }
+
+    pub fn redimensionar(&mut self, ancho: u32, alto: u32, ppp: f32) -> Result<()> {
+        if (ancho, alto) == self.pixeles && ppp == self.ppp {
+            return Ok(());
+        }
+        unsafe {
+            self.dc.SetTarget(None);
+            self.cadena.ResizeBuffers(0, ancho.max(1), alto.max(1), DXGI_FORMAT_UNKNOWN, DXGI_SWAP_CHAIN_FLAG(0))?;
+            self.pixeles = (ancho.max(1), alto.max(1));
+            self.ppp = ppp;
+            self.enlazar()
+        }
+    }
+
+    pub fn empezar(&self) {
+        unsafe {
+            self.dc.BeginDraw();
+            self.dc.Clear(Some(&Color::alfa(0, 0.0).d2d()));
+        }
+    }
+
+    pub fn terminar(&self) -> Result<()> {
+        unsafe {
+            self.dc.EndDraw(None, None)?;
+            self.cadena.Present(1, DXGI_PRESENT(0)).ok()
+        }
+    }
+
+    fn pincel(&self, c: Color) -> &ID2D1SolidColorBrush {
+        unsafe { self.pincel.SetColor(&c.d2d()) };
+        &self.pincel
+    }
+
+    pub fn rellenar(&self, r: Rect, c: Color) {
+        unsafe { self.dc.FillRectangle(&r.d2d(), self.pincel(c)) }
+    }
+
+    pub fn redondo(&self, r: Rect, radio: f32, c: Color) {
+        let rr = D2D1_ROUNDED_RECT { rect: r.d2d(), radiusX: radio, radiusY: radio };
+        unsafe { self.dc.FillRoundedRectangle(&rr, self.pincel(c)) }
+    }
+
+    /// Contorno de 1 DIP por dentro del rectángulo.
+    pub fn contorno(&self, r: Rect, radio: f32, c: Color) {
+        let rr = D2D1_ROUNDED_RECT { rect: r.encoger(0.5).d2d(), radiusX: radio, radiusY: radio };
+        unsafe { self.dc.DrawRoundedRectangle(&rr, self.pincel(c), 1.0, None) }
+    }
+
+    pub fn linea(&self, x1: f32, y1: f32, x2: f32, y2: f32, c: Color, grosor: f32) {
+        unsafe { self.dc.DrawLine(Vector2 { X: x1, Y: y1 }, Vector2 { X: x2, Y: y2 }, self.pincel(c), grosor, None) }
+    }
+
+    pub fn circulo(&self, x: f32, y: f32, radio: f32, c: Color, grosor: Option<f32>) {
+        let e = D2D1_ELLIPSE { point: Vector2 { X: x, Y: y }, radiusX: radio, radiusY: radio };
+        unsafe {
+            match grosor {
+                Some(g) => self.dc.DrawEllipse(&e, self.pincel(c), g, None),
+                None => self.dc.FillEllipse(&e, self.pincel(c)),
+            }
+        }
+    }
+
+    pub fn recortar(&self, r: Rect) {
+        unsafe { self.dc.PushAxisAlignedClip(&r.d2d(), D2D1_ANTIALIAS_MODE_ALIASED) }
+    }
+
+    pub fn fin_recorte(&self) {
+        unsafe { self.dc.PopAxisAlignedClip() }
+    }
+
+    fn formato(&self, tam: f32, peso: i32, alin: Alineacion, familia: Familia) -> Result<IDWriteTextFormat> {
+        let clave = (tam.to_bits(), peso, alin, familia);
+        if let Some(f) = self.formatos.borrow().get(&clave) {
+            return Ok(f.clone());
+        }
+        let iconos = familia == Familia::Iconos;
+        let nombre = match familia {
+            Familia::Iconos => w!("Segoe Fluent Icons"),
+            Familia::Clasica => w!("Segoe UI"),
+            // La variante óptica que usa Windows 11 para cada tamaño.
+            Familia::Variable if tam > 12.5 => w!("Segoe UI Variable Text"),
+            Familia::Variable => w!("Segoe UI Variable Small"),
+        };
+        unsafe {
+            let f = self.dw.CreateTextFormat(nombre, None, DWRITE_FONT_WEIGHT(peso), DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, tam, w!("es-es"))?;
+            f.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
+            f.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
+            f.SetTextAlignment(match alin {
+                Alineacion::Izq => DWRITE_TEXT_ALIGNMENT_LEADING,
+                Alineacion::Centro => DWRITE_TEXT_ALIGNMENT_CENTER,
+                Alineacion::Der => DWRITE_TEXT_ALIGNMENT_TRAILING,
+            })?;
+            if !iconos {
+                let puntos = self.dw.CreateEllipsisTrimmingSign(&f)?;
+                let recorte = DWRITE_TRIMMING { granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER, delimiter: 0, delimiterCount: 0 };
+                f.SetTrimming(&recorte, &puntos)?;
+            }
+            self.formatos.borrow_mut().insert(clave, f.clone());
+            Ok(f)
+        }
+    }
+
+    pub fn texto(&self, s: &str, r: Rect, e: Estilo, c: Color) {
+        let familia = if e.tabla || e.clasica { Familia::Clasica } else { Familia::Variable };
+        let Ok(f) = self.formato(e.tam, e.peso, e.alin, familia) else { return };
+        let w: Vec<u16> = s.encode_utf16().collect();
+        unsafe {
+            let (suavizado, medida) = if e.tabla {
+                (D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE, DWRITE_MEASURING_MODE_GDI_NATURAL)
+            } else {
+                (D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE, DWRITE_MEASURING_MODE_NATURAL)
+            };
+            self.dc.SetTextAntialiasMode(suavizado);
+            self.dc.DrawText(&w, &f, &r.d2d(), self.pincel(c), D2D1_DRAW_TEXT_OPTIONS_CLIP, medida);
+        }
+    }
+
+    pub fn ancho_texto(&self, s: &str, e: Estilo) -> f32 {
+        let familia = if e.tabla || e.clasica { Familia::Clasica } else { Familia::Variable };
+        let Ok(f) = self.formato(e.tam, e.peso, Alineacion::Izq, familia) else { return 0.0 };
+        let w: Vec<u16> = s.encode_utf16().collect();
+        unsafe {
+            let Ok(d) = self.dw.CreateTextLayout(&w, &f, 4000.0, 100.0) else { return 0.0 };
+            let mut m = DWRITE_TEXT_METRICS::default();
+            if d.GetMetrics(&mut m).is_err() {
+                return 0.0;
+            }
+            m.widthIncludingTrailingWhitespace
+        }
+    }
+
+    /// Glifo de Segoe Fluent Icons centrado en el rectángulo.
+    pub fn icono(&self, glifo: char, r: Rect, tam: f32, c: Color) {
+        let Ok(f) = self.formato(tam, 400, Alineacion::Centro, Familia::Iconos) else { return };
+        let mut buf = [0u16; 2];
+        let w = glifo.encode_utf16(&mut buf);
+        unsafe {
+            self.dc.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+            self.dc.DrawText(w, &f, &r.d2d(), self.pincel(c), D2D1_DRAW_TEXT_OPTIONS_NONE, DWRITE_MEASURING_MODE_NATURAL);
+        }
+    }
+
+    /// Imagen desde píxeles BGRA con alfa premultiplicado.
+    pub fn crear_imagen(&self, ancho: u32, alto: u32, datos: &[u8]) -> Option<Imagen> {
+        if datos.len() < (ancho * alto * 4) as usize || ancho == 0 {
+            return None;
+        }
+        let props = D2D1_BITMAP_PROPERTIES1 {
+            pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED },
+            dpiX: 96.0,
+            dpiY: 96.0,
+            ..Default::default()
+        };
+        let tam = D2D_SIZE_U { width: ancho, height: alto };
+        unsafe { self.dc.CreateBitmap(tam, Some(datos.as_ptr().cast()), ancho * 4, &props).ok().map(Imagen) }
+    }
+
+    pub fn imagen(&self, img: &Imagen, r: Rect, opacidad: f32) {
+        unsafe { self.dc.DrawBitmap(&img.0, Some(&r.d2d()), opacidad, D2D1_INTERPOLATION_MODE_LINEAR, None, None) }
+    }
+}

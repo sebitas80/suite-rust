@@ -1,0 +1,6 @@
+target/
+# Las capturas y medidas muestran los programas y archivos del PC
+fase0/capturas/
+fase0/medidas.json
+# Copias de un fondo y un sonido de Microsoft: no se publican
+fase0/muestras/

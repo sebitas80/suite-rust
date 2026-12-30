@@ -1,0 +1,9 @@
+//! Kit común de la suite: ventana con marco propio, dibujo con Direct2D/DirectWrite y controles.
+pub mod campo;
+pub mod lienzo;
+pub mod menu;
+pub mod tema;
+pub mod ventana;
+
+pub use lienzo::{Alineacion, Color, Estilo, Imagen, Lienzo, Rect};
+pub use ventana::{App, Evento, Respuesta, Ventana};

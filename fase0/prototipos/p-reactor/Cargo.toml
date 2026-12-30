@@ -1,0 +1,8 @@
+[package]
+name = "p-reactor"
+version = "0.0.0"
+edition = "2024"
+
+[dependencies]
+datos = { path = "../datos" }
+windows-reactor = "0.101"

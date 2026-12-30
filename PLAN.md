@@ -1,0 +1,75 @@
+# Suite Rust para Windows 11 (nombre pendiente)
+
+## Qué es
+Explorador de archivos, visor de fotos y vídeos, reproductor de música y administrador de tareas,
+escritos en Rust, con la estética de Windows 11 y todas las funciones de los originales.
+Código propio (no se copia de WinRust), nombre y logo propios, público en GitHub.
+
+## Instalador
+- Escrito en Python (.py), interfaz de cristal al estilo de Apple. Para el público se entrega como .exe
+  generado de ese .py, porque sin Python instalado un .py no arranca.
+- Elegir: todas las piezas, una sola o las que se quieran.
+- Comparativa original contra versión Rust. Solo cifras medidas; lo no medido se muestra como "sin medir".
+- Por cada pieza, dos modos: instalar como app aparte, o reemplazar la original.
+- Siempre se puede volver a la original.
+
+## Cómo se reemplaza (reversible, guardando el valor anterior)
+| Pieza | Mecanismo | Permisos |
+|---|---|---|
+| Administrador de tareas | clave IFEO `Debugger` de taskmgr.exe | administrador |
+| Explorador | apertura de carpetas y Win+E (HKCU); escritorio y barra siguen siendo de Windows | usuario |
+| Fotos / Música | registrar la app; Windows exige que el usuario la elija como predeterminada en Configuración | usuario |
+
+## Fases
+0. Medir apps de Windows, inventario de funciones, tres prototipos y elegir interfaz. **Hecha**
+1. Administrador de tareas (crea el kit de diseño común).
+2. Visor de fotos y vídeos (códecs de Windows / Media Foundation).
+3. Reproductor de música (mismo motor).
+4. Explorador (copiar/borrar/mover con IFileOperation de Windows).
+5. Instalador, reemplazo y publicación.
+
+## Criterio de "terminado"
+- Diseño 100% igual al original: cada pantalla se compara superpuesta con una captura de la original.
+- Todas las funciones de `fase0/INVENTARIO.md`, muy optimizado, en Rust.
+
+## Fase 0: resultados (2026-12-29)
+Memoria privada, mediana de 3, prototipos de UNA pantalla con lista de procesos:
+
+| Interfaz | MB |
+|---|---|
+| Direct2D propio, por software | 5,5 |
+| Slint, por software | 6,9 |
+| Direct2D propio, GPU | 14 |
+| WinUI 3 (windows-reactor) | 34,7 |
+| Slint, GPU | 46,5 |
+| Administrador de tareas de Windows (completo, 1 medida) | 114,6 (otra vez: 84) |
+
+No es comparable todavía: el original tiene muchas más funciones.
+**Elegido:** dibujo propio con Direct2D (control de cada píxel y menos memoria). Slint no se ve igual.
+### Capturas de referencia (`fase0/capturas/originales`, solo locales)
+Hechas (94): Administrador (40 numeradas + 8 del usuario), Explorador (21), Fotos (11), Reproductor (14).
+Cada una tiene un `.json` con posición y tamaño de cada control, salvo las 8 del usuario, el menú
+clásico (no incluye sus elementos) y el minirreproductor.
+Para repetirlas: `fase0/repetir.ps1` (más `-App explorador-menu` para los menús contextual y clásico) y
+`fase0/capturar-admin.ps1` como administrador (pedir permiso al usuario; el Administrador de tareas
+siempre corre elevado).
+Pendiente: el tema contrario (claro/oscuro) de cada app (cambiar el tema de Windows: preguntar antes).
+
+## Fase 1: administrador de tareas (en curso)
+Código: `kit/` (ventana con Mica, dibujo, menú, cuadro de texto) y `tareas/` (la app). `cargo build --release`.
+Se compara superpuesto contra `capturas/originales/administrador`. Para capturar: `tareas.exe --max`.
+
+- **Procesos: hecho.** Grupos, árbol, iconos y nombres, mapa de calor, orden, búsqueda (nombre, editor, PID),
+  menú contextual, finalizar, modo de eficiencia, volcado, abrir ubicación, buscar, propiedades, ejecutar tarea.
+- Falta en Procesos: red por proceso (pide administrador; muestra "—"), submenú "Valores del recurso",
+  columnas opcionales (clic derecho en la cabecera), "Ir a detalles", "Vista" en "...", tema oscuro.
+- Falta: Rendimiento, Detalles, Servicios, Usuarios, Arranque, Historial, Configuración.
+
+Medido (2026-12-30, maximizada 1920x1080, dibujo por software): 16-17 MB de memoria privada contra
+84-115 MB del original; unos 13 ms de CPU por segundo en reposo; ejecutable de 460 KB.
+`TAREAS_GPU=1` dibuja con la tarjeta: más memoria (21 MB medidos antes de quitar hilos) y algo menos de CPU.
+
+## Reglas
+- Git: el autor de los commits es el usuario, sin coautores ni firmas de herramientas.
+- No incluir iconos ni fuentes de Microsoft en el repositorio: usar los del PC en tiempo de ejecución.
+- Sin actualizaciones silenciosas como SYSTEM. Sin tocar Defender.
