@@ -1,8 +1,9 @@
 //! Pestaña "Procesos": tabla agrupada, como la del Administrador de tareas de Windows.
 use crate::formato::Formato;
 use crate::modelo::{Categoria, Entrada, Estado, Modelo, Tipo, Valores};
-use crate::{Zona, Zonas};
-use kit::{Color, Estilo, Imagen, Lienzo, Rect, tema};
+use crate::tabla::{CALOR, ELEGIDA, ELEGIDA_CALOR, Marca};
+use crate::{Zona, Zonas, tabla};
+use kit::{Estilo, Imagen, Lienzo, Rect, tema};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -12,13 +13,6 @@ const GRUPO: f32 = 38.0;
 const CABECERA: f32 = 48.0;
 /// Posición de las líneas verticales, desde el borde de la tarjeta.
 const CORTES: [f32; 6] = [235.0, 355.0, 428.0, 501.0, 574.0, 647.0];
-const BARRA: f32 = 17.0;
-
-const CALOR: [Color; 3] = [Color::rgb(0xD6F1FF), Color::rgb(0x9CDDFF), Color::rgb(0x6CC8FA)];
-const ELEGIDA: Color = Color::rgb(0xE5F3FF);
-const ELEGIDA_CALOR: Color = Color::rgb(0xCFEAF8);
-const HOJA: Color = Color::rgb(0x107C10);
-const PAUSA: Color = Color::rgb(0xC27400);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Columna {
@@ -186,11 +180,7 @@ impl Tabla {
 
     /// Arrastre de la barra: `dy` en píxeles de la barra.
     pub fn arrastrar(&mut self, dy: f32) {
-        let pista = self.visible - 2.0 * BARRA;
-        let pulgar = (pista * self.visible / self.total.max(1.0)).max(30.0);
-        if pista > pulgar {
-            self.desplazar(dy * (self.total - self.visible) / (pista - pulgar));
-        }
+        tabla::arrastrar_barra(&mut self.desplazamiento, self.total, self.visible, dy);
     }
 
     /// Flechas: elige la fila anterior o siguiente.
@@ -255,7 +245,7 @@ impl Tabla {
             l.rellenar(Rect::new(x0 + c, cuerpo.y, 1.0, cuerpo.h), tema::DIVISOR);
         }
         l.fin_recorte();
-        self.pintar_barra(l, area, cuerpo, r.sobre, zonas);
+        tabla::barra(l, area, cuerpo, (self.total, self.visible, self.desplazamiento), r.sobre, zonas);
     }
 
     fn pintar_cabecera(&self, l: &Lienzo, area: Rect, r: &Recursos, zonas: &mut Zonas) {
@@ -361,42 +351,17 @@ impl Tabla {
         }
         l.texto(nombre, Rect::new(x0 + 60.0 + sangria, y, CORTES[0] - 66.0 - sangria, caja.h), letra, tinta);
 
-        let (cx, cy) = (x0 + 337.0, y + caja.h / 2.0);
-        match estado {
+        let marca = match estado {
             Estado::Eficiencia => {
                 if sangria > 0.0 {
                     l.texto("Modo de eficiencia", Rect::new(x0 + CORTES[0] + 7.0, y, 76.0, caja.h), Estilo::new(12.0), tema::TINTA_SUAVE);
                 }
-                l.icono('\u{EC0A}', Rect::new(cx - 10.0, y, 20.0, caja.h), 16.0, HOJA);
+                Marca::Eficiencia
             }
-            Estado::Suspendido => {
-                l.circulo(cx, cy, 7.0, PAUSA, Some(1.2));
-                l.rellenar(Rect::new(cx - 2.5, cy - 3.0, 1.5, 6.0), PAUSA);
-                l.rellenar(Rect::new(cx + 1.0, cy - 3.0, 1.5, 6.0), PAUSA);
-            }
-            Estado::Normal => {}
-        }
-    }
-
-    fn pintar_barra(&self, l: &Lienzo, area: Rect, cuerpo: Rect, sobre: Option<Zona>, zonas: &mut Zonas) {
-        if self.total <= self.visible {
-            return;
-        }
-        // Como la de Windows: deja libre el hueco de las flechas arriba y abajo.
-        let pista = Rect::new(area.derecha() - BARRA, cuerpo.y + BARRA, BARRA, cuerpo.h - 2.0 * BARRA);
-        let alto = (pista.h * self.visible / self.total).max(30.0);
-        let y = pista.y + (pista.h - alto) * self.desplazamiento / (self.total - self.visible);
-        zonas.push((pista, Zona::Pista));
-        let pulgar = Rect::new(pista.x, y, BARRA, alto);
-        zonas.push((pulgar, Zona::Pulgar));
-        let activa = matches!(sobre, Some(Zona::Pista | Zona::Pulgar));
-        let gris = Color::rgb(0x8A8A8A);
-        if activa {
-            l.redondo(Rect::new(pista.x + 2.0, pista.y, BARRA - 4.0, pista.h), 6.0, tema::EMERGENTE);
-            l.redondo(Rect::new(pista.x + 5.0, y, 6.0, alto), 3.0, gris);
-        } else {
-            l.redondo(Rect::new(pista.x + 7.0, y, 2.0, alto), 1.0, gris);
-        }
+            Estado::Suspendido => Marca::Suspendido,
+            Estado::Normal => Marca::Ninguna,
+        };
+        tabla::marca(l, marca, x0 + 337.0, y, caja.h);
     }
 
     /// Borde superior de la fila n, para abrir el menú desde el teclado.

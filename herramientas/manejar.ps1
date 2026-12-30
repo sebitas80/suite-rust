@@ -4,6 +4,7 @@
 # Pasos: 'clic x y' | 'derecho x y' | 'doble x y' | 'mover x y' | 'tecla vk' | 'ctrl vk' | 'mayus vk' | 'alt vk' | 'texto abc' |
 #        'rueda x y n' | 'espera s' | 'foto nombre' | 'medir' | 'arrastrar x y x2 y2'
 #        'menu' (textos del menú clásico abierto) | 'dialogo nombre' (foto del cuadro de diálogo abierto) | 'boton id' (lo pulsa; 2 = Cancelar, 1 = Aceptar)
+#        'minimizar' | 'bandeja' (clic en el icono junto al reloj) | 'estado' (visible, minimizada, en primer plano)
 #        'cpu s' (procesador usado durante s segundos) | 'preguntar id' (botón de un cuadro de confirmación) | 'casilla n' (marca o desmarca la casilla n de la lista del cuadro)
 # Las coordenadas son del área cliente (las de la captura menos 8 con la ventana maximizada).
 # Las fotos quedan en fase0\capturas\pruebas (no se suben a git).
@@ -17,6 +18,11 @@ public static class U {
     [DllImport("user32.dll")] static extern bool EnumWindows(Ver v, IntPtr l);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr GetWindowLongPtrW(IntPtr h, int i);
+    public static string Estado(IntPtr h) {
+        return "visible=" + IsWindowVisible(h) + " minimizada=" + IsIconic(h) + " primer_plano=" + ((GetWindowLongPtrW(h, -20).ToInt64() & 8) != 0);
+    }
     [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint que);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowExW(IntPtr padre, IntPtr despues, string clase, string titulo);
     [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool unir);
@@ -98,6 +104,9 @@ try {
             'mayus'   { [U]::Atajo($h, 16, [int]$a[1]) }
             'rueda'   { Enviar 0x20A ([int]$a[3] * 120 * 65536) (Punto $a[1] $a[2]) }
             'espera'  { Start-Sleep -Seconds ([double]$a[1]) }
+            'minimizar' { Enviar 0x112 0xF020 0; Start-Sleep -Milliseconds 400 }
+            'bandeja' { Enviar 0x8001 0 0x202; Start-Sleep -Milliseconds 400 }
+            'estado'  { [U]::Estado($h) }
             'foto'    { Start-Sleep -Milliseconds 400; & (Join-Path $raiz 'fase0\capturar.ps1') -Ventana $h -Salida (Join-Path $fotos "$($a[1]).png") | Out-Null; "foto $($a[1])" }
             'menu'    { [U]::Textos([U]::Dialogo($p.Id)) }
             'dialogo' {
@@ -118,5 +127,8 @@ try {
     }
     if (-not $p.HasExited) { "sigue en pie" }
 } finally {
+    # Primero un cierre normal, para que quite su icono de junto al reloj.
+    if (-not $p.HasExited) { Enviar 0x10 0 0; $p.WaitForExit(2000) | Out-Null }
+    $p.Refresh()
     if (-not $p.HasExited) { Stop-Process -Id $p.Id }
 }

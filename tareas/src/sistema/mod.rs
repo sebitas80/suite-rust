@@ -1,10 +1,14 @@
+pub mod arranque;
 pub mod detalle;
 pub mod equipo;
 pub mod espera;
 pub mod gpu;
+pub mod historial;
 pub mod info;
 pub mod nt;
+pub mod paquetes;
 pub mod recursos;
 pub mod servicios;
+pub mod sesiones;
 pub mod trafico;
 pub mod ventanas;

@@ -49,6 +49,8 @@ pub enum Tipo {
 }
 
 pub struct Hijo {
+    /// La ventana (HWND), si la fila es una ventana; si no, 0.
+    pub ventana: isize,
     pub pid: u32,
     pub tipo: Tipo,
     pub nombre: String,
@@ -218,6 +220,18 @@ impl Modelo {
         let descripcion = self.infos.get(&k).and_then(|i| i.0.clone()).unwrap_or_default();
         let icono = if self.iconos.get(&k).is_some_and(|i| i.is_some()) { k } else { Rc::from(GENERICO) };
         (descripcion, icono)
+    }
+
+    /// Icono de una app de la tienda, el mismo del menú Inicio.
+    pub fn icono_de_aplicacion(&mut self, aumid: &str) -> Rc<str> {
+        let k: Rc<str> = Rc::from(format!("app:{aumid}"));
+        if !self.infos.contains_key(&k)
+            && let Some(i) = info::de_aplicacion(aumid, self.lado_icono)
+        {
+            self.infos.insert(k.clone(), (i.nombre, i.editor));
+            self.iconos.insert(k.clone(), i.icono.and_then(para_tema_claro));
+        }
+        if self.iconos.get(&k).is_some_and(|i| i.is_some()) { k } else { Rc::from(GENERICO) }
     }
 
     /// El icono genérico de programa.
@@ -394,6 +408,7 @@ impl Modelo {
             };
             let nombre = nombre_de(r);
             let simple = |tipo: Tipo, nombre: String| Hijo {
+                ventana: 0,
                 pid: pid_raiz,
                 tipo,
                 nombre,
@@ -407,6 +422,7 @@ impl Modelo {
                 miembros
                     .iter()
                     .map(|m| Hijo {
+                        ventana: 0,
                         pid: m.pid,
                         tipo: Tipo::Proceso,
                         nombre: nombre_de(m),
@@ -418,7 +434,7 @@ impl Modelo {
                     })
                     .collect()
             } else if let Some(t) = titulos.get(&pid_raiz) {
-                t.iter().map(|t| simple(Tipo::Ventana, t.clone())).collect()
+                t.iter().map(|(ventana, t)| Hijo { ventana: *ventana, ..simple(Tipo::Ventana, t.clone()) }).collect()
             } else {
                 servicios.get(&pid_raiz).map(|s| s.iter().map(|s| simple(Tipo::Servicio, s.clone())).collect()).unwrap_or_default()
             };

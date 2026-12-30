@@ -2,9 +2,12 @@
 #![windows_subsystem = "windows"]
 
 mod acciones;
+mod arranque;
+mod configuracion;
 mod detalles;
 mod dialogos;
 mod formato;
+mod historial;
 mod lista;
 mod logo;
 mod modelo;
@@ -14,7 +17,10 @@ mod registro;
 mod rendimiento;
 mod servicios;
 mod sistema;
+mod tabla;
+mod usuarios;
 
+use configuracion::{Ajustes, Control};
 use kit::campo::Campo;
 use kit::menu::{Clic, Elemento, Menu};
 use kit::ventana::{self, Cursor, Opciones};
@@ -26,7 +32,7 @@ use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError, HWND};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_SHIFT};
-use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, IsIconic, SW_RESTORE, SetForegroundWindow, ShowWindow};
+use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, IsIconic, SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE, SetForegroundWindow, ShowWindow};
 use windows::core::w;
 
 const TITULO: f32 = 44.0;
@@ -82,6 +88,15 @@ pub enum Zona {
     PulgarLateral,
     /// Entrada de la lista de Rendimiento.
     Recurso(usize),
+    Habilitar,
+    Deshabilitar,
+    Propiedades,
+    Desconectar,
+    Cuentas,
+    /// "Eliminar historial de uso".
+    Enlace,
+    /// Un control de "Configuración".
+    Ajuste(Control),
 }
 
 pub type Zonas = Vec<(Rect, Zona)>;
@@ -100,6 +115,17 @@ const CMD_ACTUALIZAR: u32 = 10;
 const CMD_COPIAR: u32 = 11;
 const CMD_MONITOR: u32 = 12;
 const CMD_A_DETALLES: u32 = 13;
+const CMD_CAMBIAR: u32 = 14;
+const CMD_TRAER: u32 = 15;
+const CMD_MINIMIZAR: u32 = 16;
+const CMD_MAXIMIZAR: u32 = 17;
+const CMD_DESCONECTAR: u32 = 300;
+const CMD_CERRAR: u32 = 301;
+const CMD_CUENTAS: u32 = 302;
+const CMD_HABILITAR: u32 = 310;
+const CMD_DESHABILITAR: u32 = 311;
+const CMD_ABRIR_APP: u32 = 320;
+const AVISO_PRIMER_PLANO: u32 = 2;
 
 /// Sobre qué actúan los botones y el menú de "Procesos".
 #[derive(Clone)]
@@ -113,6 +139,27 @@ struct Objetivo {
     abierta: bool,
     de_windows: bool,
     eficiencia: bool,
+    /// La ventana, si la fila es una ventana de un programa.
+    ventana: isize,
+}
+
+impl Objetivo {
+    /// Una fila que es un archivo y no un proceso abierto (arranque e historial).
+    fn archivo(nombre: String, ruta: Option<String>) -> Objetivo {
+        let exe = ruta.as_deref().and_then(|r| std::path::Path::new(r).file_name()).map_or_else(|| nombre.clone(), |n| n.to_string_lossy().into_owned());
+        Objetivo { pids: Vec::new(), exe, nombre, ruta, clave: 0, expandible: false, abierta: false, de_windows: false, eficiencia: false, ventana: 0 }
+    }
+}
+
+/// El icono de una fila, cargado al dibujarla.
+fn imagen_de(l: &Lienzo, icono: &tabla::Icono, m: &mut Modelo, imagenes: &mut HashMap<Rc<str>, Option<Imagen>>) -> Option<Imagen> {
+    let clave = match icono {
+        tabla::Icono::Programa(k) => k.clone(),
+        tabla::Icono::Archivo(ruta) => m.archivo(ruta).1,
+        tabla::Icono::Aplicacion(id) => m.icono_de_aplicacion(id),
+        tabla::Icono::Glifo(_) => return None,
+    };
+    imagenes.entry(clave.clone()).or_insert_with(|| m.iconos.get(&clave).and_then(Option::as_ref).and_then(|p| l.crear_imagen(p.lado, p.lado, &p.datos))).clone()
 }
 
 /// Lo que se está arrastrando con el ratón.
@@ -132,6 +179,12 @@ struct Aplicacion {
     rendimiento: rendimiento::Rendimiento,
     detalles: detalles::Detalles,
     servicios: servicios::Servicios,
+    usuarios: usuarios::Usuarios,
+    arranque: arranque::Arranque,
+    historial: historial::Historial,
+    pagina_ajustes: configuracion::Pagina,
+    ajustes: Ajustes,
+    hwnd: HWND,
     pagina: Pagina,
     nav_chica: bool,
     buscador: Campo,
@@ -147,18 +200,27 @@ struct Aplicacion {
 }
 
 impl Aplicacion {
-    fn nueva(lado_icono: u32) -> Aplicacion {
+    fn nueva(lado_icono: u32, hwnd: HWND) -> Aplicacion {
         let mut modelo = Modelo::nuevo(lado_icono);
         modelo.actualizar();
         let mut rendimiento = rendimiento::Rendimiento::default();
         rendimiento.muestrear(&modelo, false);
-        Aplicacion {
+        let mut historial = historial::Historial::nuevo();
+        historial.registrar(&modelo);
+        let ajustes = Ajustes::leer();
+        let mut app = Aplicacion {
             modelo,
             formato: formato::Formato::del_sistema(),
             tabla: Default::default(),
             rendimiento,
             detalles: detalles::Detalles::nuevo(),
             servicios: Default::default(),
+            usuarios: Default::default(),
+            arranque: Default::default(),
+            historial,
+            pagina_ajustes: Default::default(),
+            ajustes,
+            hwnd,
             pagina: Pagina::Procesos,
             nav_chica: false,
             buscador: Campo::default(),
@@ -171,6 +233,57 @@ impl Aplicacion {
             imagenes: HashMap::new(),
             logo: None,
             acento: tema::acento(),
+        };
+        app.ir_a(PAGINAS.get(usize::from(ajustes.inicio)).map_or(Pagina::Procesos, |p| p.0));
+        app.aplicar_tema();
+        // Antes de que la ventana se vea Windows lo ignora: se pide por mensaje.
+        if ajustes.primer_plano {
+            ventana::avisar(hwnd.0 as isize, AVISO_PRIMER_PLANO);
+        }
+        ventana::ocultar_al_minimizar(ajustes.ocultar_minimizado);
+        app
+    }
+
+    fn aplicar_tema(&mut self) {
+        let oscuro = match self.ajustes.tema {
+            1 => false,
+            2 => true,
+            _ => ventana::sistema_usa_oscuro(),
+        };
+        if oscuro != tema::oscuro() {
+            tema::poner_oscuro(oscuro);
+            ventana::modo_oscuro(self.hwnd, oscuro);
+        }
+    }
+
+    /// Guarda los ajustes y hace lo que cambia en la ventana.
+    fn ajustes_cambiados(&mut self) -> Respuesta {
+        self.ajustes.guardar();
+        self.aplicar_tema();
+        ventana::ocultar_al_minimizar(self.ajustes.ocultar_minimizado);
+        let delante = self.ajustes.primer_plano;
+        Respuesta::luego(move |v| ventana::primer_plano(v, delante))
+    }
+
+    /// La tabla de la pestaña actual, si es de las nuevas.
+    fn tabla_de_pagina(&mut self) -> Option<&mut tabla::Tabla> {
+        match self.pagina {
+            Pagina::Usuarios => Some(&mut self.usuarios.tabla),
+            Pagina::Arranque => Some(&mut self.arranque.tabla),
+            Pagina::Historial => Some(&mut self.historial.tabla),
+            _ => None,
+        }
+    }
+
+    fn desplazar(&mut self, d: f32) {
+        if let Some(t) = self.tabla_de_pagina() {
+            t.desplazar(d);
+        } else if let Some(l) = self.lista() {
+            l.desplazar(d);
+        } else if self.pagina == Pagina::Configuracion {
+            self.pagina_ajustes.desplazar(d);
+        } else {
+            self.tabla.desplazar(d);
         }
     }
 
@@ -192,20 +305,55 @@ impl Aplicacion {
         match p {
             Pagina::Rendimiento => self.rendimiento.abrir(&self.modelo),
             Pagina::Servicios => self.servicios.actualizar(),
+            Pagina::Usuarios => self.usuarios.actualizar(),
+            Pagina::Arranque => self.arranque.actualizar(),
+            Pagina::Historial => self.historial.refrescar(self.hwnd),
             _ => {}
         }
     }
 
     fn actualizar(&mut self) {
         self.modelo.actualizar();
-        if self.pagina == Pagina::Servicios {
-            self.servicios.actualizar();
+        self.historial.registrar(&self.modelo);
+        match self.pagina {
+            Pagina::Servicios => self.servicios.actualizar(),
+            Pagina::Usuarios => self.usuarios.actualizar(),
+            Pagina::Historial => self.historial.refrescar(self.hwnd),
+            _ => {}
+        }
+        if self.ajustes.tema == 0 {
+            self.aplicar_tema();
         }
     }
 
     fn objetivo(&self) -> Option<Objetivo> {
+        match self.pagina {
+            Pagina::Usuarios => {
+                let (clave, hijo) = self.usuarios.programa_elegido()?;
+                let abierta = self.usuarios.tabla.abiertas.contains(&clave);
+                return self.objetivo_de_entrada(clave, hijo).map(|o| Objetivo { abierta, ..o });
+            }
+            Pagina::Arranque => {
+                if let Some(e) = self.arranque.elegida() {
+                    return Some(Objetivo::archivo(e.nombre.clone(), e.ruta.clone()));
+                }
+                let pid = self.arranque.proceso_elegido(&self.modelo)?;
+                let p = self.modelo.muestras.iter().find(|p| p.pid == pid)?;
+                let ruta = self.modelo.datos_de(p.pid, p.creado).0.map(str::to_string);
+                return Some(Objetivo { pids: vec![pid], ..Objetivo::archivo(p.exe.clone(), ruta) });
+            }
+            Pagina::Historial => {
+                let (nombre, ruta, _) = self.historial.elegido()?;
+                return Some(Objetivo::archivo(nombre, ruta));
+            }
+            _ => {}
+        }
         let e = self.tabla.eleccion?;
-        let en = self.modelo.entradas.iter().find(|x| x.clave == e.clave)?;
+        self.objetivo_de_entrada(e.clave, e.hijo)
+    }
+
+    fn objetivo_de_entrada(&self, clave: u64, hijo: Option<(u32, usize)>) -> Option<Objetivo> {
+        let en = self.modelo.entradas.iter().find(|x| x.clave == clave)?;
         let base = Objetivo {
             pids: en.pids.clone(),
             exe: en.exe.clone(),
@@ -216,8 +364,9 @@ impl Aplicacion {
             abierta: self.tabla.abiertas.contains(&en.clave),
             de_windows: en.categoria == Categoria::Windows,
             eficiencia: en.estado == modelo::Estado::Eficiencia,
+            ventana: 0,
         };
-        match e.hijo {
+        match hijo {
             Some((pid, _)) if pid != 0 => {
                 let h = en.hijos.iter().find(|h| h.pid == pid && h.tipo == Tipo::Proceso)?;
                 Some(Objetivo {
@@ -230,7 +379,11 @@ impl Aplicacion {
                     ..base
                 })
             }
-            _ => Some(base),
+            Some((_, n)) => {
+                let ventana = n.checked_sub(1).and_then(|n| en.hijos.get(n)).map_or(0, |h| h.ventana);
+                Some(Objetivo { ventana, expandible: false, ..base })
+            }
+            None => Some(base),
         }
     }
 
@@ -238,6 +391,15 @@ impl Aplicacion {
         let real = !o.pids.is_empty();
         let reinicia = o.exe.eq_ignore_ascii_case("explorer.exe");
         let mut m = Vec::new();
+        if o.ventana != 0 {
+            m.extend([
+                Elemento::item(CMD_CAMBIAR, "Cambiar a").destacado(),
+                Elemento::item(CMD_TRAER, "Traer al frente"),
+                Elemento::item(CMD_MINIMIZAR, "Minimizar"),
+                Elemento::item(CMD_MAXIMIZAR, "Maximizar"),
+                Elemento::Separador,
+            ]);
+        }
         if o.expandible {
             m.push(Elemento::item(CMD_ALTERNAR, if o.abierta { "Contraer" } else { "Expandir" }).destacado());
         }
@@ -266,6 +428,38 @@ impl Aplicacion {
                 self.detalles.menu(&self.modelo, x, y, servicios)
             }
             Pagina::Servicios => self.servicios.elegido().is_some().then(|| self.servicios.menu(x, y)),
+            Pagina::Usuarios => match self.usuarios.sesion_elegida() {
+                Some(s) => {
+                    let abierta = self.usuarios.tabla.eleccion.is_some_and(|e| self.usuarios.tabla.abiertas.contains(&e));
+                    let mut m = vec![
+                        Elemento::item(CMD_ALTERNAR, if abierta { "Contraer" } else { "Expandir" }).destacado(),
+                        Elemento::item(CMD_DESCONECTAR, "Desconectar"),
+                    ];
+                    // Como Windows: cerrar la sesión solo se ofrece para las de otros.
+                    if s.id != sistema::sesiones::propia() {
+                        m.push(Elemento::item(CMD_CERRAR, "Cerrar sesión"));
+                    }
+                    m.extend([Elemento::Separador, Elemento::item(CMD_CUENTAS, "Administrar cuentas de usuario")]);
+                    Some(Menu::nuevo(x, y, m))
+                }
+                None => self.objetivo().map(|o| Self::menu_de_proceso(&o, x, y)),
+            },
+            Pagina::Arranque => self.objetivo().map(|o| {
+                let mut m = Vec::new();
+                if let Some(e) = self.arranque.elegida() {
+                    let (cmd, texto) = if e.habilitada { (CMD_DESHABILITAR, "Deshabilitar") } else { (CMD_HABILITAR, "Habilitar") };
+                    m.extend([Elemento::item(cmd, texto), Elemento::Separador]);
+                }
+                m.extend([
+                    Elemento::item(CMD_UBICACION, "Abrir ubicación del archivo").si(o.ruta.is_some()),
+                    Elemento::item(CMD_BUSCAR, "Buscar en línea"),
+                    Elemento::item(CMD_PROPIEDADES, "Propiedades").si(o.ruta.is_some()),
+                ]);
+                Menu::nuevo(x, y, m)
+            }),
+            Pagina::Historial => self.objetivo().map(|o| {
+                Menu::nuevo(x, y, vec![Elemento::item(CMD_BUSCAR, "Buscar en línea"), Elemento::item(CMD_PROPIEDADES, "Propiedades").si(o.ruta.is_some())])
+            }),
             _ => None,
         };
     }
@@ -289,6 +483,43 @@ impl Aplicacion {
                 return Respuesta::luego(move |v| kit::campo::copiar(&texto, v));
             }
             CMD_MONITOR => return Respuesta::luego(|_| acciones::lanzar("resmon.exe")),
+            CMD_DESCONECTAR | CMD_CERRAR => {
+                let Some(s) = self.usuarios.sesion_elegida() else { return Respuesta::pintar() };
+                let (id, nombre) = (s.id, s.nombre(self.ajustes.nombre_completo));
+                return Respuesta::luego(move |v| salir_de_sesion(v, id, &nombre, cmd == CMD_CERRAR));
+            }
+            CMD_CUENTAS => {
+                return Respuesta::luego(|v| {
+                    acciones::como_usuario("control.exe", "/name Microsoft.UserAccounts", v);
+                });
+            }
+            CMD_HABILITAR | CMD_DESHABILITAR => {
+                let Some(origen) = self.arranque.elegida().map(|e| e.origen.clone()) else { return Respuesta::pintar() };
+                let r = sistema::arranque::habilitar(&origen, cmd == CMD_HABILITAR);
+                self.arranque.actualizar();
+                return match r {
+                    Ok(()) => Respuesta::pintar(),
+                    Err(e) => Respuesta::luego(move |v| acciones::aviso(v, "Aplicaciones de arranque", &format!("No se pudo cambiar.\n\n{}", e.message()))),
+                };
+            }
+            CMD_ABRIR_APP => {
+                let Some((_, _, Some(id))) = self.historial.elegido() else { return Respuesta::pintar() };
+                return Respuesta::luego(move |v| {
+                    acciones::como_usuario("explorer.exe", &format!(r"shell:AppsFolder\{id}"), v);
+                });
+            }
+            configuracion::CMD_OPCION..=429 => {
+                self.ajustes.elegir(cmd);
+                return self.ajustes_cambiados();
+            }
+            CMD_ALTERNAR if self.pagina == Pagina::Usuarios || self.pagina == Pagina::Arranque => {
+                if let Some(t) = self.tabla_de_pagina()
+                    && let Some(e) = t.eleccion
+                {
+                    t.alternar(e);
+                }
+                return Respuesta::pintar();
+            }
             detalles::CMD_FINALIZAR..=detalles::CMD_OCULTAR => return self.ejecutar_en_detalles(cmd),
             servicios::CMD_INICIAR..=servicios::CMD_DETALLES => return self.ejecutar_en_servicios(cmd),
             _ => {}
@@ -300,7 +531,14 @@ impl Aplicacion {
                 Respuesta::pintar()
             }
             CMD_FINALIZAR if !o.pids.is_empty() => Respuesta::luego(move |v| finalizar(v, &o.pids, &o.exe, &o.nombre)),
-            CMD_EFICIENCIA if !o.pids.is_empty() && !o.de_windows => Respuesta::luego(move |v| cambiar_eficiencia(v, &o.pids, &o.nombre, !o.eficiencia)),
+            CMD_EFICIENCIA if !o.pids.is_empty() && !o.de_windows => {
+                let preguntar = self.ajustes.preguntar_eficiencia;
+                Respuesta::luego(move |v| cambiar_eficiencia(v, &o.pids, &o.nombre, !o.eficiencia, preguntar))
+            }
+            CMD_CAMBIAR | CMD_TRAER | CMD_MINIMIZAR | CMD_MAXIMIZAR if o.ventana != 0 => {
+                let apartarse = cmd == CMD_CAMBIAR && self.ajustes.minimizar_al_usar;
+                Respuesta::luego(move |v| usar_ventana(v, o.ventana, cmd, apartarse))
+            }
             CMD_A_DETALLES if !o.pids.is_empty() => {
                 self.ir_a(Pagina::Detalles);
                 self.buscador.vaciar();
@@ -348,7 +586,10 @@ impl Aplicacion {
                     }
                 })
             }
-            CMD_EFICIENCIA if !o.de_windows => Respuesta::luego(move |v| cambiar_eficiencia(v, &[o.pid], &o.nombre, !o.eficiencia)),
+            CMD_EFICIENCIA if !o.de_windows => {
+                let preguntar = self.ajustes.preguntar_eficiencia;
+                Respuesta::luego(move |v| cambiar_eficiencia(v, &[o.pid], &o.nombre, !o.eficiencia, preguntar))
+            }
             CMD_AFINIDAD => Respuesta::luego(move |v| {
                 if let Some((propia, sistema)) = acciones::afinidad(o.pid)
                     && let Some(mascara) = dialogos::afinidad(v, &o.exe, propia, sistema)
@@ -435,9 +676,42 @@ impl Aplicacion {
             Zona::Detener => return self.ejecutar(servicios::CMD_DETENER),
             Zona::Reiniciar => return self.ejecutar(servicios::CMD_REINICIAR),
             Zona::AbrirServicios => return self.ejecutar(servicios::CMD_ABRIR),
+            Zona::Desconectar => return self.ejecutar(CMD_DESCONECTAR),
+            Zona::Cuentas => return self.ejecutar(CMD_CUENTAS),
+            Zona::Habilitar => return self.ejecutar(CMD_HABILITAR),
+            Zona::Deshabilitar => return self.ejecutar(CMD_DESHABILITAR),
+            Zona::Propiedades => return self.ejecutar(CMD_PROPIEDADES),
+            Zona::Enlace => self.historial.borrar(self.hwnd),
+            Zona::Ajuste(c) => match c {
+                Control::Tema | Control::Inicio | Control::Velocidad => self.menu = self.pagina_ajustes.menu(c, &self.ajustes),
+                Control::Grupo(i) => self.pagina_ajustes.alternar(i),
+                Control::Casilla(i) => {
+                    let casilla = self.ajustes.casilla(i);
+                    *casilla = !*casilla;
+                    return self.ajustes_cambiados();
+                }
+                Control::Restablecer => {
+                    self.ajustes = Ajustes::default();
+                    return self.ajustes_cambiados();
+                }
+            },
             Zona::Mas => {
                 let (x, y) = (v.ancho - 200.0, TITULO + BARRA_COMANDOS - 4.0);
                 self.menu = Some(match self.pagina {
+                    Pagina::Usuarios | Pagina::Arranque => {
+                        let o = self.objetivo();
+                        let con_ruta = o.as_ref().is_some_and(|o| o.ruta.is_some());
+                        let elementos = vec![
+                            Elemento::item(CMD_UBICACION, "Abrir ubicación de archivo").con_icono('\u{E838}').si(con_ruta),
+                            Elemento::item(CMD_BUSCAR, "Buscar en línea").con_icono('\u{E721}').si(o.is_some()),
+                        ];
+                        Menu::de_barra(v.ancho - 159.0, y + 2.0, elementos)
+                    }
+                    Pagina::Historial => {
+                        let abrible = self.historial.elegido().is_some_and(|e| e.2.is_some());
+                        let abrir = Elemento::item(CMD_ABRIR_APP, "Abrir la aplicación").con_icono('\u{E8A7}').si(abrible);
+                        Menu::de_barra(v.ancho - 159.0, y + 2.0, vec![abrir])
+                    }
                     Pagina::Rendimiento => Self::menu_de_rendimiento(x - 60.0, y),
                     Pagina::Detalles => {
                         let con_ruta = self.detalles.elegido(&self.modelo).is_some_and(|o| o.ruta.is_some());
@@ -499,6 +773,20 @@ impl Aplicacion {
         if vk == 0x5D || (vk == 0x79 && mayus) {
             return self.menu_desde_teclado();
         }
+        if matches!(self.pagina, Pagina::Usuarios | Pagina::Arranque | Pagina::Historial) {
+            if vk == 0x2E && self.pagina == Pagina::Usuarios {
+                return self.ejecutar(CMD_FINALIZAR);
+            }
+            let Some(t) = self.tabla_de_pagina() else { return Respuesta::nada() };
+            // Derecha abre la fila, izquierda la cierra.
+            if let (0x25 | 0x27, Some(e)) = (vk, t.eleccion) {
+                if t.abiertas.contains(&e) != (vk == 0x27) {
+                    t.alternar(e);
+                }
+                return Respuesta::pintar();
+            }
+            return Respuesta::si(t.mover(vk));
+        }
         match self.pagina {
             Pagina::Rendimiento => {
                 match vk {
@@ -542,6 +830,14 @@ impl Aplicacion {
                 }
                 Respuesta::pintar()
             }
+            Pagina::Configuracion => {
+                match vk {
+                    0x26 => self.pagina_ajustes.desplazar(-66.0),
+                    0x28 => self.pagina_ajustes.desplazar(66.0),
+                    _ => return Respuesta::nada(),
+                }
+                Respuesta::pintar()
+            }
             _ => Respuesta::nada(),
         }
     }
@@ -549,6 +845,7 @@ impl Aplicacion {
     fn menu_desde_teclado(&mut self) -> Respuesta {
         let y = match self.pagina {
             Pagina::Procesos => self.tabla.eleccion.and_then(|e| self.tabla.y_de(e, &self.modelo)),
+            Pagina::Usuarios | Pagina::Arranque | Pagina::Historial => self.tabla_de_pagina().and_then(|t| t.y_elegida()),
             _ => self.lista().and_then(|l| l.y_elegida()),
         };
         if let Some(y) = y {
@@ -646,6 +943,11 @@ impl Aplicacion {
             Zona::Detener => l.icono('\u{E71A}', icono, 16.0, c),
             Zona::Reiniciar => l.icono('\u{E777}', icono, 16.0, c),
             Zona::AbrirServicios => icono_de_servicios(l, icono, c),
+            Zona::Habilitar => l.icono('\u{E73E}', icono, 16.0, c),
+            Zona::Deshabilitar => l.icono('\u{E733}', icono, 16.0, c),
+            Zona::Propiedades => l.icono('\u{E9A4}', icono, 16.0, c),
+            Zona::Desconectar => l.icono('\u{E8F8}', icono, 16.0, c),
+            Zona::Cuentas => l.icono('\u{E716}', icono, 16.0, c),
             _ => l.icono('\u{E712}', Rect::new(caja.x, icono.y, caja.w, 16.0), 16.0, c),
         }
         if !texto.is_empty() {
@@ -682,11 +984,17 @@ impl Aplicacion {
 
     fn pintar_contenido(&mut self, l: &Lienzo, v: &Ventana) {
         let x0 = if self.nav_chica { NAV_CHICA } else { NAV };
+        // "Configuración" no tiene tarjeta blanca ni barra de comandos.
+        if self.pagina == Pagina::Configuracion {
+            let area = Rect::new(x0, TITULO, v.ancho - x0, v.alto - TITULO);
+            self.pagina_ajustes.pintar(l, area, &self.ajustes, self.acento, self.sobre, &mut self.zonas);
+            return;
+        }
         let tarjeta = Rect::new(x0, TITULO, v.ancho - x0 + 16.0, v.alto - TITULO + 16.0);
         l.redondo(tarjeta, 8.0, tema::TARJETA);
         l.contorno(tarjeta, 8.0, tema::BORDE_TARJETA);
 
-        let titulo = PAGINAS.iter().find(|p| p.0 == self.pagina).map_or("Configuración", |p| p.1);
+        let titulo = PAGINAS.iter().find(|p| p.0 == self.pagina).map_or("", |p| p.1);
         l.texto(titulo, Rect::new(x0 + 17.0, TITULO, 300.0, BARRA_COMANDOS), Estilo::new(14.0).negrita(), tema::TINTA);
         l.rellenar(Rect::new(x0 + 1.0, TITULO + BARRA_COMANDOS, v.ancho, 1.0), tema::DIVISOR);
 
@@ -742,10 +1050,62 @@ impl Aplicacion {
                 );
                 self.servicios.pintar(l, lista, v.escala, &busqueda, self.sobre, &mut self.zonas);
             }
-            _ => {
-                let r = Rect::new(x0, TITULO + BARRA_COMANDOS, v.ancho - x0, v.alto - TITULO - BARRA_COMANDOS);
-                l.texto("Esta página todavía no está hecha.", r, Estilo::new(14.0).centro(), tema::TINTA_SUAVE);
+            Pagina::Usuarios => {
+                let desconectar = self.usuarios.sesion_elegida().is_some();
+                self.barra_de_comandos(
+                    l,
+                    v,
+                    &[Some((Zona::Cuentas, "Administrar cuentas de usuario", 217.0, true)), Some((Zona::Desconectar, "Desconectar", 115.0, desconectar)), None, nueva],
+                );
+                let area = Rect::new(x0, TITULO + BARRA_COMANDOS + 1.0, v.ancho - x0, v.alto - TITULO - BARRA_COMANDOS - 1.0);
+                let imagenes = &mut self.imagenes;
+                self.usuarios.pintar(
+                    l,
+                    area,
+                    &mut self.modelo,
+                    &self.formato,
+                    self.ajustes.nombre_completo,
+                    &busqueda,
+                    &mut |l, i, m| imagen_de(l, i, m, imagenes),
+                    self.sobre,
+                    &mut self.zonas,
+                );
             }
+            Pagina::Arranque => {
+                let habilitada = self.arranque.elegida().map(|e| e.habilitada);
+                let propiedades = self.objetivo().is_some_and(|o| o.ruta.is_some());
+                self.barra_de_comandos(
+                    l,
+                    v,
+                    &[
+                        Some((Zona::Propiedades, "Propiedades", 116.0, propiedades)),
+                        Some((Zona::Deshabilitar, "Deshabilitar", 113.0, habilitada == Some(true))),
+                        Some((Zona::Habilitar, "Habilitar", 94.0, habilitada == Some(false))),
+                        None,
+                        nueva,
+                    ],
+                );
+                let area = Rect::new(x0, TITULO + BARRA_COMANDOS + 1.0, v.ancho - x0, v.alto - TITULO - BARRA_COMANDOS - 1.0);
+                let imagenes = &mut self.imagenes;
+                self.arranque.pintar(l, area, &mut self.modelo, &busqueda, &mut |l, i, m| imagen_de(l, i, m, imagenes), self.sobre, &mut self.zonas);
+            }
+            Pagina::Historial => {
+                self.barra_de_comandos(l, v, &[None, nueva]);
+                let area = Rect::new(x0, TITULO + BARRA_COMANDOS + 1.0, v.ancho - x0, v.alto - TITULO - BARRA_COMANDOS - 1.0);
+                let imagenes = &mut self.imagenes;
+                self.historial.pintar(
+                    l,
+                    area,
+                    &mut self.modelo,
+                    &self.formato,
+                    self.ajustes.historial_todos,
+                    &busqueda,
+                    &mut |l, i, m| imagen_de(l, i, m, imagenes),
+                    self.sobre,
+                    &mut self.zonas,
+                );
+            }
+            Pagina::Configuracion => {}
         }
     }
 
@@ -754,9 +1114,15 @@ impl Aplicacion {
             match a {
                 Arrastre::Barra(antes) => {
                     self.arrastre = Some(Arrastre::Barra(y));
-                    match self.lista() {
-                        Some(l) => l.arrastrar(y - antes),
-                        None => self.tabla.arrastrar(y - antes),
+                    let d = y - antes;
+                    if let Some(t) = self.tabla_de_pagina() {
+                        t.arrastrar(d);
+                    } else if let Some(l) = self.lista() {
+                        l.arrastrar(d);
+                    } else if self.pagina == Pagina::Configuracion {
+                        self.pagina_ajustes.arrastrar(d);
+                    } else {
+                        self.tabla.arrastrar(d);
                     }
                 }
                 Arrastre::Lateral(antes) => {
@@ -804,14 +1170,27 @@ impl Aplicacion {
                 if self.pagina == Pagina::Procesos {
                     self.tabla.eleccion = self.tabla.en_fila(n, &self.modelo);
                     if doble {
-                        return self.ejecutar(CMD_ALTERNAR);
+                        // Doble clic en una ventana cambia a ella; en un grupo, lo abre.
+                        let ventana = self.objetivo().is_some_and(|o| o.ventana != 0);
+                        return self.ejecutar(if ventana { CMD_CAMBIAR } else { CMD_ALTERNAR });
+                    }
+                } else if let Some(t) = self.tabla_de_pagina() {
+                    t.eleccion = t.en_fila(n);
+                    if doble
+                        && let Some(e) = t.eleccion
+                    {
+                        t.alternar(e);
                     }
                 } else if let Some(l) = self.lista() {
                     l.elegida = l.en_fila(n);
                 }
             }
             Some(Zona::Flecha(n)) => {
-                if let Some(elegida) = self.tabla.en_fila(n, &self.modelo) {
+                if let Some(t) = self.tabla_de_pagina() {
+                    if let Some(e) = t.en_fila(n) {
+                        t.alternar(e);
+                    }
+                } else if let Some(elegida) = self.tabla.en_fila(n, &self.modelo) {
                     self.tabla.alternar(elegida.clave);
                 }
             }
@@ -819,6 +1198,9 @@ impl Aplicacion {
                 Pagina::Procesos => self.tabla.ordenar_por(procesos::COLUMNAS[i]),
                 Pagina::Detalles => self.detalles.ordenar(i),
                 Pagina::Servicios => self.servicios.ordenar(i),
+                Pagina::Usuarios => self.usuarios.ordenar(i),
+                Pagina::Arranque => self.arranque.ordenar(i),
+                Pagina::Historial => self.historial.ordenar(i),
                 _ => {}
             },
             Some(Zona::Borde(i)) => {
@@ -842,8 +1224,7 @@ impl Aplicacion {
                 let d = if (if lateral { x } else { y }) < pulgar { -pagina } else { pagina };
                 match self.lista() {
                     Some(l) if lateral => l.desplazar_lateral(d),
-                    Some(l) => l.desplazar(d),
-                    None => self.tabla.desplazar(d),
+                    _ => self.desplazar(d),
                 }
             }
             _ => {}
@@ -859,6 +1240,8 @@ impl Aplicacion {
             Some(Zona::Fila(n) | Zona::Flecha(n)) => {
                 if self.pagina == Pagina::Procesos {
                     self.tabla.eleccion = self.tabla.en_fila(n, &self.modelo);
+                } else if let Some(t) = self.tabla_de_pagina() {
+                    t.eleccion = t.en_fila(n);
                 } else if let Some(l) = self.lista() {
                     l.elegida = l.en_fila(n);
                 }
@@ -911,10 +1294,49 @@ fn finalizar(v: HWND, pids: &[u32], exe: &str, nombre: &str) {
     }
 }
 
-fn cambiar_eficiencia(v: HWND, pids: &[u32], nombre: &str, activar: bool) {
+fn salir_de_sesion(v: HWND, id: u32, nombre: &str, cerrar: bool) {
+    let (accion, detalle) = if cerrar {
+        ("Cerrar sesión", "Se cerrarán sus programas y se perderá lo que no esté guardado.")
+    } else {
+        ("Desconectar", "La sesión queda abierta con sus programas; se vuelve a ella iniciando sesión.")
+    };
+    let pregunta = format!("¿{accion} a \"{nombre}\"?");
+    if !acciones::preguntar(v, &pregunta, detalle, accion) {
+        return;
+    }
+    let r = if cerrar { sistema::sesiones::cerrar(id) } else { sistema::sesiones::desconectar(id) };
+    if let Err(e) = r {
+        acciones::aviso(v, "Usuarios", &e.message());
+    }
+}
+
+fn usar_ventana(propia: HWND, ventana: isize, cmd: u32, apartarse: bool) {
+    let otra = HWND(ventana as *mut _);
+    unsafe {
+        match cmd {
+            CMD_MINIMIZAR => {
+                let _ = ShowWindow(otra, SW_MINIMIZE);
+            }
+            CMD_MAXIMIZAR => {
+                let _ = ShowWindow(otra, SW_MAXIMIZE);
+            }
+            _ => {
+                if IsIconic(otra).as_bool() {
+                    let _ = ShowWindow(otra, SW_RESTORE);
+                }
+                let _ = SetForegroundWindow(otra);
+                if apartarse {
+                    let _ = ShowWindow(propia, SW_MINIMIZE);
+                }
+            }
+        }
+    }
+}
+
+fn cambiar_eficiencia(v: HWND, pids: &[u32], nombre: &str, activar: bool, preguntar: bool) {
     let pregunta = format!("¿Quiere activar el modo de eficiencia para \"{nombre}\"?");
     let detalle = "Reduce su prioridad y su consumo; en algunos programas puede causar inestabilidad.";
-    if activar && !acciones::preguntar(v, &pregunta, detalle, "Activar el modo de eficiencia") {
+    if activar && preguntar && !acciones::preguntar(v, &pregunta, detalle, "Activar el modo de eficiencia") {
         return;
     }
     let fallos = pids.iter().filter(|&&p| acciones::eficiencia(p, activar).is_err()).count();
@@ -1019,6 +1441,13 @@ impl App for Aplicacion {
                         | Zona::Detener
                         | Zona::Reiniciar
                         | Zona::AbrirServicios
+                        | Zona::Habilitar
+                        | Zona::Deshabilitar
+                        | Zona::Propiedades
+                        | Zona::Desconectar
+                        | Zona::Cuentas
+                        | Zona::Enlace
+                        | Zona::Ajuste(_)
                         | Zona::Mas),
                     ) if pulsada == Some(z) => self.activar(z, v),
                     _ => Respuesta::pintar(),
@@ -1030,7 +1459,8 @@ impl App for Aplicacion {
                 // Con Mayús la rueda mueve las columnas.
                 let lateral = unsafe { GetKeyState(VK_SHIFT.0 as i32) } < 0;
                 match self.pagina {
-                    Pagina::Procesos => self.tabla.desplazar(-pasos * 84.0),
+                    Pagina::Procesos | Pagina::Usuarios | Pagina::Arranque | Pagina::Historial => self.desplazar(-pasos * 84.0),
+                    Pagina::Configuracion => self.desplazar(-pasos * 66.0),
                     Pagina::Rendimiento => self.rendimiento.desplazar(-pasos * 66.0),
                     _ => {
                         if let Some(l) = self.lista() {
@@ -1071,9 +1501,17 @@ impl App for Aplicacion {
             Evento::Refrescar => {
                 self.detalles.aplicar_columnas();
                 self.actualizar();
+                if self.pagina == Pagina::Arranque {
+                    self.arranque.actualizar();
+                }
                 Respuesta::pintar()
             }
             Evento::Activada(_) => Respuesta::pintar(),
+            Evento::Aviso(AVISO_PRIMER_PLANO) => Respuesta::luego(|v| ventana::primer_plano(v, true)),
+            Evento::Aviso(historial::AVISO) => {
+                self.historial.recibir();
+                Respuesta::si(self.pagina == Pagina::Historial)
+            }
             Evento::Aviso(_) | Evento::TeclaAlt(_) | Evento::Central { .. } => Respuesta::nada(),
             Evento::Desactivada => {
                 self.menu = None;
@@ -1087,7 +1525,7 @@ impl App for Aplicacion {
     }
 
     fn intervalo(&self) -> u32 {
-        1000
+        self.ajustes.intervalo()
     }
 
     fn cursor(&self, x: f32, y: f32) -> Cursor {
@@ -1143,8 +1581,12 @@ fn main() -> windows::core::Result<()> {
         icono: logo::icono(32),
         ..Default::default()
     };
-    ventana::ejecutar(op, |v| {
+    let icono = logo::icono(32);
+    ventana::ejecutar(op, move |v| {
         let escala = unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(v) } as f32 / 96.0;
-        Box::new(Aplicacion::nueva((16.0 * escala).round() as u32))
+        if let Some(icono) = icono {
+            ventana::bandeja(v, icono, "Administrador de tareas");
+        }
+        Box::new(Aplicacion::nueva((16.0 * escala).round() as u32, v))
     })
 }

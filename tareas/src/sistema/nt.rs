@@ -242,7 +242,15 @@ pub fn ruta_de(pid: u32, unidades: &[(String, String)]) -> Option<String> {
         return None;
     }
     let nt = String::from_utf16_lossy(&texto[..info.nombre.largo as usize / 2]);
-    unidades.iter().find_map(|(dispositivo, letra)| nt.strip_prefix(dispositivo.as_str()).filter(|r| r.starts_with('\\')).map(|r| format!("{letra}{r}")))
+    sin_dispositivo(&nt, unidades)
+}
+
+/// "\Device\HarddiskVolume4\x" → "C:\x".
+pub fn sin_dispositivo(nt: &str, unidades: &[(String, String)]) -> Option<String> {
+    unidades.iter().find_map(|(dispositivo, letra)| {
+        let resto = nt.get(dispositivo.len()..).filter(|r| r.starts_with('\\'))?;
+        nt[..dispositivo.len()].eq_ignore_ascii_case(dispositivo).then(|| format!("{letra}{resto}"))
+    })
 }
 
 /// Pares (\Device\HarddiskVolumeN, C:).

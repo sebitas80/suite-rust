@@ -280,6 +280,7 @@ impl Lienzo {
     }
 
     fn pincel(&self, c: Color) -> &ID2D1SolidColorBrush {
+        let c = if crate::tema::oscuro() { crate::tema::de_noche(c) } else { c };
         unsafe { self.pincel.SetColor(&c.d2d()) };
         &self.pincel
     }

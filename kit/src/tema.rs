@@ -1,5 +1,6 @@
 //! Colores del tema claro, medidos sobre las capturas de las apps originales.
 use crate::lienzo::Color;
+use std::sync::atomic::{AtomicBool, Ordering};
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_BINARY, RegGetValueW};
 use windows::core::w;
 
@@ -47,6 +48,77 @@ pub const OSCURO: Paleta = Paleta {
     divisor: Color::rgb(0x3D3D3D),
     resalte: Color::alfa(0xFFFFFF, 0.061),
 };
+
+static DE_NOCHE: AtomicBool = AtomicBool::new(false);
+
+/// Con el tema oscuro puesto, todo lo que se dibuja pasa por `de_noche`.
+pub fn poner_oscuro(si: bool) {
+    DE_NOCHE.store(si, Ordering::Relaxed);
+}
+
+pub fn oscuro() -> bool {
+    DE_NOCHE.load(Ordering::Relaxed)
+}
+
+/// Luminosidad de un gris claro → la del mismo gris en oscuro.
+const GRISES: [(f32, f32); 10] =
+    [(0.0, 1.0), (0.10, 1.0), (0.36, 0.77), (0.54, 0.62), (0.63, 0.45), (0.89, 0.22), (0.91, 0.20), (0.953, 0.125), (0.976, 0.17), (1.0, 0.153)];
+
+/// El mismo color en el tema oscuro: los grises se dan vuelta, los velos negros pasan a blancos y
+/// los colores se oscurecen (fondos) o se aclaran (tinta y bordes) sin cambiar de tono.
+pub(crate) fn de_noche(c: Color) -> Color {
+    let (maximo, minimo) = (c.r.max(c.g).max(c.b), c.r.min(c.g).min(c.b));
+    let l = (maximo + minimo) / 2.0;
+    let de_color = maximo - minimo >= 0.06;
+    let mover = |nueva: f32, k: f32| {
+        let canal = |v: f32| (nueva + (v - l) * k).clamp(0.0, 1.0);
+        Color { r: canal(c.r), g: canal(c.g), b: canal(c.b), a: c.a }
+    };
+    if de_color && l >= 0.6 {
+        return mover(0.22 + (1.0 - l) * 0.6, 1.2);
+    }
+    if c.a < 1.0 {
+        return match (de_color, l < 0.5) {
+            (true, _) => c,
+            // Las sombras muy tenues de los menús siguen siendo sombras.
+            (false, true) if c.a < 0.02 => c,
+            (false, true) => Color { r: 1.0, g: 1.0, b: 1.0, a: (c.a * 1.7).min(1.0) },
+            (false, false) => Color { r: 0.125, g: 0.125, b: 0.125, a: c.a },
+        };
+    }
+    if de_color {
+        return mover((1.0 - 0.9 * l).clamp(l.min(0.85), 0.85), 1.0);
+    }
+    let v = GRISES
+        .windows(2)
+        .find(|t| l <= t[1].0)
+        .map_or(GRISES[9].1, |t| t[0].1 + (t[1].1 - t[0].1) * ((l - t[0].0) / (t[1].0 - t[0].0)).clamp(0.0, 1.0));
+    Color { r: v, g: v, b: v, a: c.a }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    fn bytes(c: Color) -> [u8; 3] {
+        [c.r, c.g, c.b].map(|v| (v * 255.0).round() as u8)
+    }
+
+    #[test]
+    fn colores_de_noche() {
+        assert_eq!(bytes(de_noche(TINTA)), [255, 255, 255]);
+        assert_eq!(bytes(de_noche(TARJETA)), [39, 39, 39]);
+        assert_eq!(bytes(de_noche(FONDO)), [32, 32, 32]);
+        // El acento se aclara y sigue siendo azul.
+        let [r, g, b] = bytes(de_noche(Color::rgb(0x005FB8)));
+        assert!(r < g && g < b && b == 255, "{r} {g} {b}");
+        // Los fondos de color se oscurecen sin perder el tono.
+        let [r, g, b] = bytes(de_noche(Color::rgb(0xD6F1FF)));
+        assert!(r < g && g < b && b < 130, "{r} {g} {b}");
+        assert_eq!(de_noche(RESALTE).r, 1.0);
+        assert_eq!(de_noche(Color::alfa(0, 0.01)).r, 0.0);
+    }
+}
 
 /// Color de acento de Windows (la variante oscura, la que usa el tema claro).
 pub fn acento() -> Color {

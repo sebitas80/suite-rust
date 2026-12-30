@@ -28,7 +28,7 @@ unsafe extern "system" fn buscar_nucleo(v: HWND, l: LPARAM) -> BOOL {
 
 unsafe extern "system" fn una(v: HWND, l: LPARAM) -> BOOL {
     unsafe {
-        let lista = &mut *(l.0 as *mut HashMap<u32, Vec<String>>);
+        let lista = &mut *(l.0 as *mut HashMap<u32, Vec<(isize, String)>>);
         if !IsWindowVisible(v).as_bool() {
             return true.into();
         }
@@ -59,14 +59,14 @@ unsafe extern "system" fn una(v: HWND, l: LPARAM) -> BOOL {
                 pid = real;
             }
         }
-        lista.entry(pid).or_default().push(String::from_utf16_lossy(&t[..n as usize]));
+        lista.entry(pid).or_default().push((v.0 as isize, String::from_utf16_lossy(&t[..n as usize])));
         true.into()
     }
 }
 
-/// pid → títulos de sus ventanas.
-pub fn listar() -> HashMap<u32, Vec<String>> {
-    let mut lista: HashMap<u32, Vec<String>> = HashMap::new();
+/// pid → sus ventanas: manejador y título.
+pub fn listar() -> HashMap<u32, Vec<(isize, String)>> {
+    let mut lista: HashMap<u32, Vec<(isize, String)>> = HashMap::new();
     unsafe {
         let _ = EnumWindows(Some(una), LPARAM((&raw mut lista) as isize));
     }

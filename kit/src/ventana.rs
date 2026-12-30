@@ -7,7 +7,8 @@ use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Direct3D11::ID3D11Device;
 use windows::Win32::Graphics::Dwm::*;
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, InvalidateRect, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow, ScreenToClient, UpdateWindow, ValidateRect};
-use windows::Win32::UI::Shell::{DragAcceptFiles, DragFinish, DragQueryFileW, HDROP};
+use windows::Win32::UI::Shell::{DragAcceptFiles, DragFinish, DragQueryFileW, HDROP, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW, Shell_NotifyIconW};
+use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Controls::{MARGINS, WM_MOUSELEAVE};
 use windows::Win32::UI::HiDpi::*;
@@ -352,6 +353,105 @@ pub fn ventanita(v: HWND, si: bool, ancho: f32, alto: f32) {
     }
 }
 
+/// Deja la ventana por encima de las demás, o la devuelve a su sitio.
+pub fn primer_plano(v: HWND, si: bool) {
+    unsafe {
+        let _ = SetWindowPos(v, Some(if si { HWND_TOPMOST } else { HWND_NOTOPMOST }), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+}
+
+/// Marco y Mica en oscuro.
+pub fn modo_oscuro(v: HWND, si: bool) {
+    unsafe {
+        let si = BOOL::from(si);
+        let _ = DwmSetWindowAttribute(v, DWMWA_USE_IMMERSIVE_DARK_MODE, &si as *const _ as _, size_of_val(&si) as u32);
+    }
+}
+
+/// ¿Windows tiene puesto el tema oscuro para las aplicaciones?
+pub fn sistema_usa_oscuro() -> bool {
+    let (mut claro, mut largo) = (1u32, 4u32);
+    let r = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"),
+            w!("AppsUseLightTheme"),
+            RRF_RT_REG_DWORD,
+            None,
+            Some((&raw mut claro).cast()),
+            Some(&mut largo),
+        )
+    };
+    r.is_ok() && claro == 0
+}
+
+/// Mensaje que manda el icono junto al reloj.
+const BANDEJA: u32 = WM_APP + 1;
+
+thread_local! {
+    static EN_BANDEJA: Cell<Option<NOTIFYICONDATAW>> = const { Cell::new(None) };
+    static OCULTAR_MINIMIZADA: Cell<bool> = const { Cell::new(false) };
+    /// Mensaje con el que el Explorador avisa que rehizo la barra de tareas.
+    static BARRA_NUEVA: Cell<u32> = const { Cell::new(0) };
+}
+
+/// Pone un icono junto al reloj: con un clic vuelve la ventana. Se quita al cerrarla.
+pub fn bandeja(v: HWND, icono: HICON, texto: &str) {
+    let mut d = NOTIFYICONDATAW {
+        cbSize: size_of::<NOTIFYICONDATAW>() as u32,
+        hWnd: v,
+        uID: 1,
+        uFlags: NIF_MESSAGE | NIF_ICON | NIF_TIP,
+        uCallbackMessage: BANDEJA,
+        hIcon: icono,
+        ..Default::default()
+    };
+    for (destino, c) in d.szTip.iter_mut().zip(texto.encode_utf16().take(127)) {
+        *destino = c;
+    }
+    unsafe {
+        BARRA_NUEVA.set(RegisterWindowMessageW(w!("TaskbarCreated")));
+        let _ = Shell_NotifyIconW(NIM_ADD, &d);
+    }
+    EN_BANDEJA.set(Some(d));
+}
+
+/// Al minimizar, la ventana se va de la barra de tareas y queda solo el icono.
+pub fn ocultar_al_minimizar(si: bool) {
+    OCULTAR_MINIMIZADA.set(si);
+}
+
+fn mostrar(v: HWND) {
+    unsafe {
+        let _ = ShowWindow(v, SW_SHOW);
+        if IsIconic(v).as_bool() {
+            let _ = ShowWindow(v, SW_RESTORE);
+        }
+        let _ = SetForegroundWindow(v);
+    }
+}
+
+/// Menú del botón derecho sobre el icono.
+fn menu_de_bandeja(v: HWND) {
+    unsafe {
+        let Ok(menu) = CreatePopupMenu() else { return };
+        let _ = AppendMenuW(menu, MF_STRING, 1, w!("Abrir"));
+        let _ = AppendMenuW(menu, MF_STRING, 2, w!("Cerrar"));
+        let mut p = POINT::default();
+        let _ = GetCursorPos(&mut p);
+        let _ = SetForegroundWindow(v);
+        let elegido = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY, p.x, p.y, None, v, None);
+        let _ = DestroyMenu(menu);
+        match elegido.0 {
+            1 => mostrar(v),
+            2 => {
+                let _ = PostMessageW(Some(v), WM_CLOSE, WPARAM(0), LPARAM(0));
+            }
+            _ => {}
+        }
+    }
+}
+
 /// El icono puesto en los recursos del ejecutable (número 1).
 pub fn icono_propio() -> Option<HICON> {
     unsafe { LoadIconW(Some(GetModuleHandleW(None).ok()?.into()), PCWSTR(std::ptr::without_provenance(1))).ok() }
@@ -437,6 +537,23 @@ extern "system" fn procedimiento(v: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESU
             WM_SIZE => {
                 if w.0 != SIZE_MINIMIZED as usize {
                     pintar(v, &estado);
+                } else if OCULTAR_MINIMIZADA.get() && EN_BANDEJA.get().is_some() {
+                    let _ = ShowWindow(v, SW_HIDE);
+                }
+                LRESULT(0)
+            }
+            BANDEJA => {
+                // Sin versión nueva de la bandeja, `l` es el mensaje del ratón.
+                match l.0 as u32 {
+                    WM_LBUTTONUP | WM_LBUTTONDBLCLK => mostrar(v),
+                    WM_RBUTTONUP => menu_de_bandeja(v),
+                    _ => {}
+                }
+                LRESULT(0)
+            }
+            _ if m != 0 && m == BARRA_NUEVA.get() => {
+                if let Some(d) = EN_BANDEJA.get() {
+                    let _ = Shell_NotifyIconW(NIM_ADD, &d);
                 }
                 LRESULT(0)
             }
@@ -576,6 +693,9 @@ extern "system" fn procedimiento(v: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESU
                 LRESULT(0)
             }
             WM_DESTROY => {
+                if let Some(d) = EN_BANDEJA.take() {
+                    let _ = Shell_NotifyIconW(NIM_DELETE, &d);
+                }
                 PostQuitMessage(0);
                 LRESULT(0)
             }

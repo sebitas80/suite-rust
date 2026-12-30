@@ -60,7 +60,7 @@ Para repetirlas: `fase0/repetir.ps1` (más `-App explorador-menu` para los menú
 siempre corre elevado).
 Pendiente: el tema contrario (claro/oscuro) de cada app (cambiar el tema de Windows: preguntar antes).
 
-## Fase 1: administrador de tareas (en curso)
+## Fase 1: administrador de tareas (primera versión completa, 2026-12-30)
 Código: `kit/` (ventana con Mica, dibujo, menú, cuadro de texto) y `tareas/` (la app). `cargo build --release`.
 Se compara superpuesto contra `capturas/originales/administrador`. Para probar y capturar sin tocar el ratón:
 `herramientas/manejar.ps1` (con `tareas.exe --max`); para superponer: `herramientas/superponer.py`.
@@ -68,8 +68,9 @@ Se compara superpuesto contra `capturas/originales/administrador`. Para probar y
 - **Procesos: hecho.** Grupos, árbol, iconos y nombres, mapa de calor, orden, búsqueda (nombre, editor, PID),
   menú contextual, finalizar, modo de eficiencia, volcado, abrir ubicación, buscar, propiedades, red por
   proceso y cuadro "Crear nueva tarea" propio (`nueva.rs` y `app.rc`, con la casilla de administrador).
+  En las filas de ventana: cambiar a, traer al frente, minimizar y maximizar (probado minimizar).
 - Falta en Procesos: submenú "Valores del recurso", columnas opcionales (clic derecho en la cabecera),
-  "Vista" en "...", tema oscuro.
+  "Vista" en "...".
 - **Permisos como el original** (decidido por el usuario): pide administrador al abrirse
   (`highestAvailable`) y activa SeDebugPrivilege. La red por proceso sale de ETW (sin contar 127.x ni
   ::1). Lo que se abre sin la casilla se le pide a Explorer para que no herede los permisos; con
@@ -108,12 +109,32 @@ Se compara superpuesto contra `capturas/originales/administrador`. Para probar y
   trabado y, en Servicios, "Abrir servicios" y "Buscar en línea".
 - Sin elevar, "Nombre de usuario" y "Arquitectura" salen vacíos en procesos del sistema; como
   administrador se ven completos, y reiniciar un servicio (Cola de impresión) funciona (2026-12-30).
-- Falta: Usuarios, Arranque, Historial, Configuración.
+- **Usuarios: hecho.** Sesiones con sus programas y, dentro, los procesos de cada uno; desconectar y
+  cerrar sesión (con confirmación), administrar cuentas, ordenar y buscar. Sin probar: desconectar,
+  cerrar la sesión de otro, varias sesiones a la vez y el nombre de cuenta completo.
+- **Aplicaciones de arranque: hecho.** Registro (usuario y máquina), carpeta de Inicio y apps de la
+  tienda: las 29 entradas que muestra la original en este PC. Habilitar y deshabilitar como Windows
+  (`StartupApproved` y `State`), propiedades, ubicación, buscar, tiempo de BIOS y procesos abiertos. El
+  editor queda vacío en programas Win32, como en la original. Sin probar: cambiar una entrada real (solo
+  sobre una clave de prueba), las de máquina (piden administrador) y el impacto de inicio, que sale de un
+  informe que solo lee un administrador (sin elevar: "No medido").
+- **Historial: hecho, con diferencias.** La red es la que registra Windows (hasta 30 días). El tiempo de
+  CPU es solo el de los procesos abiertos, más los que se cierran con la app abierta: el histórico de
+  Windows está en la base SRUM, sin interfaz documentada. "Notificaciones" queda en "—". "Eliminar
+  historial de uso" empieza la cuenta de nuevo sin tocar los datos de Windows.
+- **Configuración: hecho.** Tema, página de inicio, velocidad (alta, normal, baja, pausada), primer
+  plano, minimizar al usar, ocultar al minimizar (icono junto al reloj), nombre completo, historial de
+  todos, preguntar antes de Eficiencia y restablecer. El tema oscuro está en todas las pestañas; los
+  cuadros clásicos siguen claros. Falta: las opciones de volcado del kernel (se ven deshabilitadas),
+  "Enviar comentarios" y el medidor de CPU en el icono junto al reloj.
 
 Medido (2026-12-30, maximizada 1920x1080, dibujo por software, sin elevar, 20 s por pestaña): memoria
 privada de 17,3 MB en Procesos, 21,9 en Rendimiento, 22,2 en Detalles y 18,1 en Servicios (el original:
 84-115 MB); 9-11 ms de CPU por segundo (Detalles, 14). Ejecutable de 766 KB. La CPU de Procesos,
 alternada con la compilación anterior: 8,8 contra 9,9 ms (mediana de 3).
+Con las cuatro pestañas nuevas (2026-12-30, maximizada, sin elevar, 10 s por pestaña): memoria privada
+de 16,8 MB en Procesos, 17,8 en Usuarios, 19,2 en Arranque, 19,6 en Historial y 19,9 en Configuración;
+9-20 ms de CPU por segundo, 0 en pausa. Ejecutable de 984 KB.
 `TAREAS_GPU=1` dibuja con la tarjeta: más memoria (21 MB medidos antes de quitar hilos) y algo menos de CPU.
 
 ## Fase 2: visor de fotos y vídeos (primera versión, 2026-12-30)
