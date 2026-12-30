@@ -30,6 +30,9 @@ Código propio (no se copia de WinRust), nombre y logo propios, público en GitH
 4. Explorador (copiar/borrar/mover con IFileOperation de Windows).
 5. Instalador, reemplazo y publicación.
 
+**Orden desde 2026-12-30 (pedido del usuario):** primero que existan todas las apps, después el detalle.
+Visor, reproductor, explorador, pestañas que faltan del Administrador e instalador.
+
 ## Criterio de "terminado"
 - Diseño 100% igual al original: cada pantalla se compara superpuesta con una captura de la original.
 - Todas las funciones de `fase0/INVENTARIO.md`, muy optimizado, en Rust.
@@ -102,10 +105,9 @@ Se compara superpuesto contra `capturas/originales/administrador`. Para probar y
   comentarios" queda deshabilitado.
 - Probado sin elevar, sobre un proceso propio: cambiar prioridad y afinidad, y finalizar. Sin probar:
   árbol, eficiencia desde Detalles, cambiar la virtualización, volcado, la cadena de espera de un proceso
-  trabado y, en Servicios, iniciar, detener, reiniciar (piden administrador), "Abrir servicios" y
-  "Buscar en línea".
+  trabado y, en Servicios, "Abrir servicios" y "Buscar en línea".
 - Sin elevar, "Nombre de usuario" y "Arquitectura" salen vacíos en procesos del sistema; como
-  administrador no se comprobó.
+  administrador se ven completos, y reiniciar un servicio (Cola de impresión) funciona (2026-12-30).
 - Falta: Usuarios, Arranque, Historial, Configuración.
 
 Medido (2026-12-30, maximizada 1920x1080, dibujo por software, sin elevar, 20 s por pestaña): memoria
