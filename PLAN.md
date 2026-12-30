@@ -71,9 +71,17 @@ Se compara superpuesto contra `capturas/originales/administrador`. Para probar y
   (`highestAvailable`) y activa SeDebugPrivilege. La red por proceso sale de ETW (sin contar 127.x ni
   ::1). Lo que se abre sin la casilla se le pide a Explorer para que no herede los permisos; con
   Explorer cerrado solo se puede abrir `explorer` sin ellos. Una sola instancia abierta.
-- Sin probar como administrador: la red por proceso, el cuadro sin y con la casilla, y finalizar
-  procesos del sistema. `herramientas/manejar.ps1` abre la app sin elevar; para probar como
-  administrador hay que correrlo desde un PowerShell elevado (pedir permiso al usuario).
+- Probado como administrador (2026-12-30): una descarga a 1 MB/s marca 8,3-8,7 Mbps; sin la casilla
+  abre como usuario normal y con ella como administrador; un nombre inexistente avisa; al cerrar no
+  queda la sesión ETW y, si la app se mata, la siguiente la recupera. Sin probar: finalizar procesos
+  del sistema, el cuadro con Explorer cerrado, "Buscar en línea" y "Abrir ubicación" con permisos.
+  `herramientas/manejar.ps1` abre la app sin elevar; para probar como administrador hay que correrlo
+  desde un PowerShell elevado (pedir permiso al usuario en cada prueba).
+- **Pendiente, columna Disco:** suma toda la entrada y salida (la descarga, sin guardar nada, marcó
+  1,0 MB/s). Se probó `NtQuerySystemInformation` 148 (contadores de disco) y se quitó: los nombres
+  llegan como rutas `\Device\...` y el disco daba 0 hasta escribiendo. Antes de tocarlo, comparar qué
+  marca el original en el mismo caso.
+- Con permisos gasta 12-20 ms de CPU por segundo en Procesos (sin ellos, 7,8) y 19 MB; sin investigar.
 - **Rendimiento: hecho.** CPU, memoria, discos, red y las dos GPU, gráficas de 60 s, lista con
   desplazamiento, flechas, "Copiar" y "Abrir el Monitor de recursos". Capturas superpuestas: marcos y
   textos fijos en el mismo sitio (diferencias de 1-2 px en el ancho de algunos textos).
