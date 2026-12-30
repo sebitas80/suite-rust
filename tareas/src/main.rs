@@ -1074,6 +1074,7 @@ impl App for Aplicacion {
                 Respuesta::pintar()
             }
             Evento::Activada(_) => Respuesta::pintar(),
+            Evento::Aviso(_) => Respuesta::nada(),
             Evento::Desactivada => {
                 self.menu = None;
                 Respuesta::pintar()
@@ -1140,6 +1141,7 @@ fn main() -> windows::core::Result<()> {
         maximizada: std::env::args().any(|a| a == "--max"),
         gpu: std::env::var_os("TAREAS_GPU").is_some(),
         icono: logo::icono(32),
+        ..Default::default()
     };
     ventana::ejecutar(op, |v| {
         let escala = unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(v) } as f32 / 96.0;

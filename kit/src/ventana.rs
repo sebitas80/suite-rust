@@ -1,10 +1,13 @@
 //! Ventana con Mica y barra de título propia; los botones minimizar/maximizar/cerrar los dibuja Windows.
 use crate::lienzo::Lienzo;
 use std::cell::{Cell, RefCell};
+use std::path::PathBuf;
 use std::rc::Rc;
 use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Direct3D11::ID3D11Device;
 use windows::Win32::Graphics::Dwm::*;
-use windows::Win32::Graphics::Gdi::{InvalidateRect, ScreenToClient, UpdateWindow, ValidateRect};
+use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, InvalidateRect, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow, ScreenToClient, UpdateWindow, ValidateRect};
+use windows::Win32::UI::Shell::{DragAcceptFiles, DragFinish, DragQueryFileW, HDROP};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Controls::{MARGINS, WM_MOUSELEAVE};
 use windows::Win32::UI::HiDpi::*;
@@ -41,6 +44,8 @@ pub enum Evento {
     Refrescar,
     /// El menú de una aplicación dejó de estar activo (se cambió de ventana).
     Desactivada,
+    /// Lo que mandó otro hilo con `avisar`.
+    Aviso(u32),
 }
 
 /// Forma del puntero sobre la ventana.
@@ -86,6 +91,10 @@ pub trait App {
     fn cursor(&self, _x: f32, _y: f32) -> Cursor {
         Cursor::Flecha
     }
+    /// Archivos arrastrados sobre la ventana.
+    fn soltar_archivos(&mut self, _rutas: Vec<PathBuf>) -> Respuesta {
+        Respuesta::nada()
+    }
 }
 
 pub struct Opciones<'a> {
@@ -96,6 +105,16 @@ pub struct Opciones<'a> {
     pub maximizada: bool,
     pub gpu: bool,
     pub icono: Option<HICON>,
+    /// Botones de la ventana en blanco, para las apps de fondo oscuro.
+    pub oscura: bool,
+    /// Dispositivo compartido con la reproducción de video.
+    pub dispositivo: Option<ID3D11Device>,
+}
+
+impl Default for Opciones<'_> {
+    fn default() -> Self {
+        Opciones { titulo: "", ancho: 1000.0, alto: 680.0, alto_titulo: 48.0, maximizada: false, gpu: false, icono: None, oscura: false, dispositivo: None }
+    }
 }
 
 struct Estado {
@@ -107,6 +126,7 @@ struct Estado {
     alto_titulo: f32,
     gpu: bool,
     mica: bool,
+    dispositivo: Option<ID3D11Device>,
 }
 
 pub fn ejecutar(op: Opciones, crear: impl FnOnce(HWND) -> Box<dyn App>) -> Result<()> {
@@ -146,6 +166,11 @@ pub fn ejecutar(op: Opciones, crear: impl FnOnce(HWND) -> Box<dyn App>) -> Resul
         // En Windows 10 no existe Mica: falla y la app pinta un fondo liso.
         let hay_mica = DwmSetWindowAttribute(ventana, DWMWA_SYSTEMBACKDROP_TYPE, &mica as *const _ as _, size_of_val(&mica) as u32).is_ok();
         DwmExtendFrameIntoClientArea(ventana, &MARGINS { cxLeftWidth: -1, cxRightWidth: -1, cyTopHeight: -1, cyBottomHeight: -1 })?;
+        if op.oscura {
+            let si = BOOL::from(true);
+            let _ = DwmSetWindowAttribute(ventana, DWMWA_USE_IMMERSIVE_DARK_MODE, &si as *const _ as _, size_of_val(&si) as u32);
+        }
+        DragAcceptFiles(ventana, true);
 
         let estado = Rc::new(Estado {
             app: RefCell::new(crear(ventana)),
@@ -156,6 +181,7 @@ pub fn ejecutar(op: Opciones, crear: impl FnOnce(HWND) -> Box<dyn App>) -> Resul
             alto_titulo: op.alto_titulo,
             gpu: op.gpu,
             mica: hay_mica,
+            dispositivo: op.dispositivo,
         });
         SetWindowLongPtrW(ventana, GWLP_USERDATA, Rc::into_raw(estado.clone()) as isize);
         ajustar_temporizador(ventana, &estado);
@@ -240,13 +266,68 @@ fn pintar(v: HWND, estado: &Estado) {
     };
     if !listo {
         *lienzo = None;
-        *lienzo = Lienzo::nuevo(v, ancho, alto, ppp, estado.gpu).ok();
+        *lienzo = Lienzo::nuevo(v, ancho, alto, ppp, estado.gpu, estado.dispositivo.as_ref()).ok();
     }
     let Some(l) = lienzo.as_ref() else { return };
     l.empezar();
     app.pintar(l, &ventana);
     if l.terminar().is_err() {
         *lienzo = None;
+    }
+}
+
+thread_local! {
+    static ANTES_DE_COMPLETA: Cell<Option<WINDOWPLACEMENT>> = const { Cell::new(None) };
+}
+
+/// Sin marco es que está en pantalla completa.
+pub fn es_pantalla_completa(v: HWND) -> bool {
+    unsafe { GetWindowLongPtrW(v, GWL_STYLE) as u32 & WS_THICKFRAME.0 == 0 }
+}
+
+/// Conviene llamarlo desde una acción diferida (`Respuesta::luego`).
+pub fn pantalla_completa(v: HWND, si: bool) {
+    unsafe {
+        if es_pantalla_completa(v) == si {
+            return;
+        }
+        let estilo = GetWindowLongPtrW(v, GWL_STYLE) as u32;
+        if si {
+            let mut antes = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
+            let _ = GetWindowPlacement(v, &mut antes);
+            ANTES_DE_COMPLETA.set(Some(antes));
+            let mut m = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+            let _ = GetMonitorInfoW(MonitorFromWindow(v, MONITOR_DEFAULTTONEAREST), &mut m);
+            let r = m.rcMonitor;
+            SetWindowLongPtrW(v, GWL_STYLE, (estilo & !WS_OVERLAPPEDWINDOW.0) as isize);
+            let _ = SetWindowPos(v, Some(HWND_TOP), r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
+        } else {
+            SetWindowLongPtrW(v, GWL_STYLE, (estilo | WS_OVERLAPPEDWINDOW.0) as isize);
+            if let Some(antes) = ANTES_DE_COMPLETA.take() {
+                let _ = SetWindowPlacement(v, &antes);
+            }
+            let _ = SetWindowPos(v, None, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+        }
+    }
+}
+
+/// El icono puesto en los recursos del ejecutable (número 1).
+pub fn icono_propio() -> Option<HICON> {
+    unsafe { LoadIconW(Some(GetModuleHandleW(None).ok()?.into()), PCWSTR(std::ptr::without_provenance(1))).ok() }
+}
+
+pub fn ctrl_pulsado() -> bool {
+    unsafe { GetKeyState(VK_CONTROL.0 as i32) < 0 }
+}
+
+pub fn mayus_pulsado() -> bool {
+    unsafe { GetKeyState(VK_SHIFT.0 as i32) < 0 }
+}
+
+/// Manda un `Evento::Aviso` a la ventana; se puede llamar desde cualquier hilo.
+pub fn avisar(ventana: isize, n: u32) {
+    unsafe {
+        let _ = PostMessageW(Some(HWND(ventana as *mut _)), WM_APP, WPARAM(n as usize), LPARAM(0));
     }
 }
 
@@ -263,6 +344,9 @@ extern "system" fn procedimiento(v: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESU
         let puntero = GetWindowLongPtrW(v, GWLP_USERDATA) as *const Estado;
         if m == WM_NCCALCSIZE && w.0 != 0 {
             // Se conservan los bordes para cambiar el tamaño y se quita solo la barra de título.
+            if es_pantalla_completa(v) {
+                return LRESULT(0);
+            }
             let p = &mut *(l.0 as *mut NCCALCSIZE_PARAMS);
             let arriba = p.rgrc[0].top;
             let r = DefWindowProcW(v, m, w, l);
@@ -290,6 +374,9 @@ extern "system" fn procedimiento(v: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESU
                 let mut p = POINT { x: (l.0 & 0xffff) as i16 as i32, y: ((l.0 >> 16) & 0xffff) as i16 as i32 };
                 let _ = ScreenToClient(v, &mut p);
                 let (x, y) = (p.x as f32 / escala, p.y as f32 / escala);
+                if es_pantalla_completa(v) {
+                    return r;
+                }
                 if !IsZoomed(v).as_bool() && y < 6.0 {
                     let mut rc = RECT::default();
                     let _ = GetClientRect(v, &mut rc);
@@ -398,6 +485,37 @@ extern "system" fn procedimiento(v: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESU
                     despachar(v, &estado, Evento::Desactivada);
                 }
                 DefWindowProcW(v, m, w, l)
+            }
+            WM_APP => {
+                despachar(v, &estado, Evento::Aviso(w.0 as u32));
+                LRESULT(0)
+            }
+            WM_XBUTTONUP => {
+                // Los botones "atrás" y "adelante" del ratón, como sus teclas.
+                let vk = if (w.0 >> 16) & 0xffff == 1 { VK_BROWSER_BACK } else { VK_BROWSER_FORWARD };
+                despachar(v, &estado, Evento::Tecla { vk: vk.0, ctrl: false, mayus: false });
+                LRESULT(1)
+            }
+            WM_DROPFILES => {
+                let soltado = HDROP(w.0 as *mut _);
+                let rutas: Vec<PathBuf> = (0..DragQueryFileW(soltado, u32::MAX, None))
+                    .map(|i| {
+                        let mut texto = vec![0u16; DragQueryFileW(soltado, i, None) as usize + 1];
+                        let n = DragQueryFileW(soltado, i, Some(&mut texto)) as usize;
+                        PathBuf::from(String::from_utf16_lossy(&texto[..n]))
+                    })
+                    .collect();
+                DragFinish(soltado);
+                let respuesta = estado.app.try_borrow_mut().map(|mut a| a.soltar_archivos(rutas));
+                if let Ok(respuesta) = respuesta {
+                    ajustar_temporizador(v, &estado);
+                    let _ = InvalidateRect(Some(v), None, false);
+                    if let Some(f) = respuesta.despues {
+                        f(v);
+                        despachar(v, &estado, Evento::Refrescar);
+                    }
+                }
+                LRESULT(0)
             }
             WM_DESTROY => {
                 PostQuitMessage(0);

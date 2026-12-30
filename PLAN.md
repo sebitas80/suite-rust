@@ -116,6 +116,25 @@ privada de 17,3 MB en Procesos, 21,9 en Rendimiento, 22,2 en Detalles y 18,1 en 
 alternada con la compilación anterior: 8,8 contra 9,9 ms (mediana de 3).
 `TAREAS_GPU=1` dibuja con la tarjeta: más memoria (21 MB medidos antes de quitar hilos) y algo menos de CPU.
 
+## Fase 2: visor de fotos y vídeos (primera versión, 2026-12-30)
+Código: `fotos/` (y en `kit/`: imágenes, medios, controles, archivos de Windows). Se abre con `fotos.exe [--max] archivo`.
+
+- **Hecho:** abrir los formatos de los códecs de Windows (GIF animado, orientación EXIF), recorrer la
+  carpeta (flechas, teclado, tira de miniaturas, botones laterales del ratón), zoom y arrastre, pantalla
+  completa, presentación, soltar archivos, información con histograma, renombrar, girar, borrar a la
+  Papelera, cambiar tamaño, guardar como, copiar, fondo de pantalla, abrir con, imprimir, compartir.
+- **Editar:** recortar con proporciones, enderezar, girar y voltear, luz y color, mejorar solo, filtros,
+  quitar manchas, pincel, deshacer/rehacer/revertir/comparar, guardar y guardar como copia.
+- **Vídeo:** reproducir, barra, -10/+30 s, volumen, velocidad, repetir, capturar fotograma, pantalla completa.
+- **Falta:** recortar vídeo, subtítulos, favoritos, galería y búsqueda, pantalla de configuración, OCR,
+  SVG; borrado generativo y desenfoque con IA no se hacen (modelos de Microsoft). "Quitar manchas" es un
+  relleno simple, muy por debajo del original.
+- **Sin probar:** compartir, imprimir, fondo de pantalla, abrir con, cuadros de abrir y guardar como,
+  capturar fotograma, HEIC/RAW.
+- Probado en pantalla (maximizada): ver, zoom, tira, información, renombrar, presentación, guardar un
+  giro, los arrastres del editor y un vídeo de prueba. Medido: 0 ms de CPU por segundo en reposo,
+  69-123 MB de memoria privada con una foto de 3840x2400, ejecutable de 524 KB. El original sin medir.
+
 ## Reglas
 - Git: el autor de los commits es el usuario, sin coautores ni firmas de herramientas.
 - No incluir iconos ni fuentes de Microsoft en el repositorio: usar los del PC en tiempo de ejecución.

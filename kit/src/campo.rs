@@ -35,6 +35,13 @@ impl Campo {
         self.ancla = self.cursor;
     }
 
+    /// Pone un texto y lo deja seleccionado hasta `hasta` letras.
+    pub fn poner(&mut self, texto: &str, hasta: usize) {
+        self.texto = texto.chars().collect();
+        self.ancla = 0;
+        self.cursor = hasta.min(self.texto.len());
+    }
+
     pub fn vaciar(&mut self) {
         self.texto.clear();
         self.cursor = 0;
@@ -99,6 +106,11 @@ impl Campo {
 
     /// `r` es la zona de escritura; `ayuda` se ve cuando está vacío.
     pub fn pintar(&mut self, l: &Lienzo, r: Rect, ayuda: &str, acento: Color) {
+        self.pintar_en(l, r, ayuda, acento, tema::CLARO);
+    }
+
+    /// Con los colores de un tema.
+    pub fn pintar_en(&mut self, l: &Lienzo, r: Rect, ayuda: &str, acento: Color, p: tema::Paleta) {
         let e = Estilo::new(14.0);
         self.cortes = (0..=self.texto.len()).map(|i| l.ancho_texto(&self.texto[..i].iter().collect::<String>(), e)).collect();
         let cur = self.cortes[self.cursor.min(self.texto.len())];
@@ -106,16 +118,16 @@ impl Campo {
         l.recortar(r);
         let x0 = r.x - self.desplazado;
         if self.texto.is_empty() {
-            l.texto(ayuda, r, e, tema::TINTA_SUAVE);
+            l.texto(ayuda, r, e, p.tinta_suave);
         }
         let (a, b) = self.seleccion();
         if self.enfocado && a != b {
             l.rellenar(Rect::new(x0 + self.cortes[a], r.y + 6.0, self.cortes[b] - self.cortes[a], r.h - 12.0), Color { a: 0.35, ..acento });
         }
-        l.texto(&self.cadena(), Rect::new(x0, r.y, r.w + self.desplazado + 4000.0, r.h), e, tema::TINTA);
+        l.texto(&self.cadena(), Rect::new(x0, r.y, r.w + self.desplazado + 4000.0, r.h), e, p.tinta);
         if self.enfocado {
             let x = (x0 + cur).floor() + 0.5;
-            l.linea(x, r.y + 7.0, x, r.abajo() - 7.0, tema::TINTA, 1.0);
+            l.linea(x, r.y + 7.0, x, r.abajo() - 7.0, p.tinta, 1.0);
         }
         l.fin_recorte();
     }

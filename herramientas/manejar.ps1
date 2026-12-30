@@ -1,4 +1,5 @@
-# Abre tareas.exe y le manda eventos SOLO a su ventana (no mueve el ratón del usuario).
+# Abre una app de la suite y le manda eventos SOLO a su ventana (no mueve el ratón del usuario).
+# -App elige cuál (tareas, fotos, reproductor, explorador); -Argumentos se le pasan tal cual.
 # Uso (desde PowerShell): herramientas\manejar.ps1 -Pasos 'clic 100 148','espera 3','foto rendimiento'
 # Pasos: 'clic x y' | 'derecho x y' | 'doble x y' | 'mover x y' | 'tecla vk' | 'texto abc' |
 #        'rueda x y n' | 'espera s' | 'foto nombre' | 'medir' | 'arrastrar x y x2 y2'
@@ -6,7 +7,7 @@
 #        'preguntar id' (botón de un cuadro de confirmación) | 'casilla n' (marca o desmarca la casilla n de la lista del cuadro)
 # Las coordenadas son del área cliente (las de la captura menos 8 con la ventana maximizada).
 # Las fotos quedan en fase0\capturas\pruebas (no se suben a git).
-param([string[]]$Pasos, [string]$Argumentos = '--max')
+param([string[]]$Pasos, [string]$Argumentos = '--max', [string]$App = 'tareas')
 Add-Type @'
 using System;
 using System.Runtime.InteropServices;
@@ -36,7 +37,7 @@ New-Item -ItemType Directory -Force $fotos | Out-Null
 # La app pide administrador, y así Windows no dejaría mandarle eventos: se abre sin elevar.
 # Para probarla como administrador, correr este script desde un PowerShell de administrador.
 $env:__COMPAT_LAYER = 'RunAsInvoker'
-$p = Start-Process (Join-Path $raiz 'target\release\tareas.exe') -ArgumentList $Argumentos -PassThru
+$p = Start-Process (Join-Path $raiz "target\release\$App.exe") -ArgumentList $Argumentos -PassThru
 Start-Sleep -Seconds 3
 $p.Refresh()
 $h = $p.MainWindowHandle
@@ -56,7 +57,7 @@ try {
             'texto'   { foreach ($c in $a[1].ToCharArray()) { Enviar 0x102 ([int]$c) 1 } }
             'rueda'   { Enviar 0x20A ([int]$a[3] * 120 * 65536) (Punto $a[1] $a[2]) }
             'espera'  { Start-Sleep -Seconds ([double]$a[1]) }
-            'foto'    { Start-Sleep -Milliseconds 400; & (Join-Path $raiz 'fase0\capturar.ps1') -Proceso tareas -Salida (Join-Path $fotos "$($a[1]).png") | Out-Null; "foto $($a[1])" }
+            'foto'    { Start-Sleep -Milliseconds 400; & (Join-Path $raiz 'fase0\capturar.ps1') -Ventana $h -Salida (Join-Path $fotos "$($a[1]).png") | Out-Null; "foto $($a[1])" }
             'dialogo' {
                 Start-Sleep -Milliseconds 400
                 $d = [U]::Dialogo($p.Id)

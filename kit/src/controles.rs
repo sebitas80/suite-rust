@@ -1,0 +1,165 @@
+//! Piezas comunes: zonas sensibles, botones, deslizadores y barra de desplazamiento.
+use crate::lienzo::{Color, Lienzo, Rect};
+use crate::tema::Paleta;
+
+/// Rectángulos que responden al puntero, anotados mientras se pinta.
+pub struct Zonas<Z> {
+    lista: Vec<(Rect, Z)>,
+    pub sobre: Option<Z>,
+}
+
+impl<Z: Copy + PartialEq> Default for Zonas<Z> {
+    fn default() -> Self {
+        Zonas { lista: Vec::new(), sobre: None }
+    }
+}
+
+impl<Z: Copy + PartialEq> Zonas<Z> {
+    pub fn limpiar(&mut self) {
+        self.lista.clear();
+    }
+    pub fn poner(&mut self, r: Rect, z: Z) {
+        self.lista.push((r, z));
+    }
+    /// La última anotada es la que está encima.
+    pub fn en(&self, x: f32, y: f32) -> Option<Z> {
+        self.lista.iter().rev().find(|(r, _)| r.contiene(x, y)).map(|p| p.1)
+    }
+    pub fn rect(&self, z: Z) -> Option<Rect> {
+        self.lista.iter().rev().find(|p| p.1 == z).map(|p| p.0)
+    }
+    /// Devuelve si cambió lo que está bajo el puntero.
+    pub fn mover(&mut self, x: f32, y: f32) -> bool {
+        let z = self.en(x, y);
+        let cambio = z != self.sobre;
+        self.sobre = z;
+        cambio
+    }
+    pub fn encima(&self, z: Z) -> bool {
+        self.sobre == Some(z)
+    }
+    /// Anota la zona y pinta su resalte si tiene el puntero encima.
+    pub fn boton(&mut self, l: &Lienzo, r: Rect, z: Z, habilitado: bool, p: Paleta) {
+        if habilitado {
+            if self.encima(z) {
+                l.redondo(r, 4.0, p.resalte);
+            }
+            self.poner(r, z);
+        }
+    }
+}
+
+/// Deslizador horizontal de Windows 11; `v` de 0 a 1.
+pub fn deslizador(l: &Lienzo, r: Rect, v: f32, acento: Color, aro: Color, resto: Color, sobre: bool) {
+    let v = v.clamp(0.0, 1.0);
+    let y = (r.y + r.h / 2.0).floor();
+    let (x0, ancho) = (r.x + 10.0, r.w - 20.0);
+    l.redondo(Rect::new(x0 - 8.0, y - 2.0, ancho + 16.0, 4.0), 2.0, resto);
+    l.redondo(Rect::new(x0 - 8.0, y - 2.0, 8.0 + ancho * v, 4.0), 2.0, acento);
+    let x = x0 + ancho * v;
+    l.circulo(x, y, 10.0, aro, None);
+    l.circulo(x, y, if sobre { 7.0 } else { 6.0 }, acento, None);
+}
+
+/// Deslizador de valores con signo: se llena desde el centro.
+pub fn deslizador_centrado(l: &Lienzo, r: Rect, v: f32, acento: Color, aro: Color, resto: Color, sobre: bool) {
+    let v = v.clamp(0.0, 1.0);
+    let y = (r.y + r.h / 2.0).floor();
+    let (x0, ancho) = (r.x + 10.0, r.w - 20.0);
+    l.redondo(Rect::new(x0 - 8.0, y - 2.0, ancho + 16.0, 4.0), 2.0, resto);
+    let (centro, x) = (x0 + ancho / 2.0, x0 + ancho * v);
+    l.rellenar(Rect::new(centro.min(x), y - 2.0, (x - centro).abs(), 4.0), acento);
+    l.circulo(x, y, 10.0, aro, None);
+    l.circulo(x, y, if sobre { 7.0 } else { 6.0 }, acento, None);
+}
+
+/// El valor (0 a 1) que corresponde a una posición del puntero.
+pub fn valor_en(r: Rect, x: f32) -> f32 {
+    ((x - r.x - 10.0) / (r.w - 20.0).max(1.0)).clamp(0.0, 1.0)
+}
+
+/// Barra de desplazamiento vertical: fina, y ancha con flechas al acercarse.
+#[derive(Default, Clone, Copy)]
+pub struct Desplazamiento {
+    pub pos: f32,
+    contenido: f32,
+    vista: Rect,
+    /// Dónde se agarró el control mientras se arrastra.
+    agarre: Option<f32>,
+    pub sobre: bool,
+}
+
+impl Desplazamiento {
+    pub fn ajustar(&mut self, vista: Rect, contenido: f32) {
+        self.vista = vista;
+        self.contenido = contenido;
+        self.pos = self.pos.clamp(0.0, self.maximo());
+    }
+    pub fn maximo(&self) -> f32 {
+        (self.contenido - self.vista.h).max(0.0)
+    }
+    pub fn ir(&mut self, pos: f32) -> bool {
+        let nuevo = pos.clamp(0.0, self.maximo()).round();
+        let cambio = nuevo != self.pos;
+        self.pos = nuevo;
+        cambio
+    }
+    pub fn rueda(&mut self, pasos: f32) -> bool {
+        self.ir(self.pos - pasos * 100.0)
+    }
+    /// Desplaza lo justo para que se vea la franja `y..y+h` (en coordenadas del contenido).
+    pub fn mostrar(&mut self, y: f32, h: f32) {
+        if y < self.pos {
+            self.ir(y);
+        } else if y + h > self.pos + self.vista.h {
+            self.ir(y + h - self.vista.h);
+        }
+    }
+    fn pista(&self) -> Rect {
+        Rect::new(self.vista.derecha() - 14.0, self.vista.y + 2.0, 14.0, self.vista.h - 4.0)
+    }
+    fn pulgar(&self) -> Rect {
+        let p = self.pista();
+        let h = (p.h * self.vista.h / self.contenido.max(1.0)).clamp(24.0_f32.min(p.h), p.h);
+        let y = p.y + (p.h - h) * self.pos / self.maximo().max(1.0);
+        Rect::new(p.x, y, p.w, h)
+    }
+    pub fn pintar(&self, l: &Lienzo, c: Color) {
+        if self.maximo() <= 0.0 {
+            return;
+        }
+        let t = self.pulgar();
+        let ancho = if self.sobre || self.agarre.is_some() { 6.0 } else { 2.0 };
+        l.redondo(Rect::new(t.derecha() - 4.0 - ancho, t.y, ancho, t.h), ancho / 2.0, c);
+    }
+    /// ¿El clic fue en la barra? Entonces se arrastra o salta una página.
+    pub fn pulsar(&mut self, x: f32, y: f32) -> bool {
+        if self.maximo() <= 0.0 || !self.pista().contiene(x, y) {
+            return false;
+        }
+        let t = self.pulgar();
+        if t.contiene(x, y) {
+            self.agarre = Some(y - t.y);
+        } else {
+            self.ir(self.pos + if y < t.y { -self.vista.h } else { self.vista.h });
+        }
+        true
+    }
+    pub fn mover(&mut self, x: f32, y: f32) -> bool {
+        if let Some(a) = self.agarre {
+            let (p, t) = (self.pista(), self.pulgar());
+            let k = (y - a - p.y) / (p.h - t.h).max(1.0);
+            self.ir(k * self.maximo());
+            return true;
+        }
+        let antes = self.sobre;
+        self.sobre = self.maximo() > 0.0 && self.pista().contiene(x, y);
+        antes != self.sobre
+    }
+    pub fn soltar(&mut self) {
+        self.agarre = None;
+    }
+    pub fn arrastrando(&self) -> bool {
+        self.agarre.is_some()
+    }
+}

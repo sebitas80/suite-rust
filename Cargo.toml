@@ -1,9 +1,12 @@
 [workspace]
 resolver = "3"
-members = ["kit", "tareas"]
+members = ["kit", "tareas", "fotos", "reproductor", "explorador"]
+default-members = ["kit", "tareas", "fotos"]
 exclude = ["fase0"]
 
 [workspace.dependencies]
+windows-collections = "0.3"
+windows-core = "0.62"
 windows-numerics = "0.3"
 
 [workspace.dependencies.windows]

@@ -81,11 +81,13 @@ pub struct Estilo {
     pub entera: bool,
     /// La variante "Text" aunque la letra sea chica (menús).
     pub estrecha: bool,
+    /// Varias líneas, empezando arriba del rectángulo.
+    pub envolver: bool,
 }
 
 impl Estilo {
     pub const fn new(tam: f32) -> Estilo {
-        Estilo { tam, peso: 400, alin: Alineacion::Izq, tabla: false, clasica: false, entera: false, estrecha: false }
+        Estilo { tam, peso: 400, alin: Alineacion::Izq, tabla: false, clasica: false, entera: false, estrecha: false, envolver: false }
     }
     pub const fn negrita(mut self) -> Estilo {
         self.peso = 600;
@@ -101,6 +103,10 @@ impl Estilo {
     }
     pub const fn tabla(mut self) -> Estilo {
         self.tabla = true;
+        self
+    }
+    pub const fn envuelto(mut self) -> Estilo {
+        self.envolver = true;
         self
     }
     pub const fn estrecha(mut self) -> Estilo {
@@ -141,7 +147,9 @@ fn familia_de(e: Estilo) -> Familia {
     }
 }
 
-type ClaveFormato = (u32, i32, Alineacion, Familia);
+type ClaveFormato = (u32, i32, Alineacion, Familia, bool);
+
+static GENERACION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
 pub struct Lienzo {
     cadena: IDXGISwapChain1,
@@ -154,18 +162,27 @@ pub struct Lienzo {
     ppp: f32,
     fabrica: ID2D1Factory1,
     guiones: ID2D1StrokeStyle,
+    redondeado: ID2D1StrokeStyle,
+    d3d: ID3D11Device,
+    generacion: u64,
 }
 
 impl Lienzo {
     /// `gpu = false` usa el renderizador por software: no carga el controlador de vídeo y ocupa mucha menos memoria.
-    pub fn nuevo(ventana: HWND, ancho: u32, alto: u32, ppp: f32, gpu: bool) -> Result<Lienzo> {
+    pub fn nuevo(ventana: HWND, ancho: u32, alto: u32, ppp: f32, gpu: bool, compartido: Option<&ID3D11Device>) -> Result<Lienzo> {
         unsafe {
-            let tipo = if gpu { D3D_DRIVER_TYPE_HARDWARE } else { D3D_DRIVER_TYPE_WARP };
-            let mut d3d = None;
-            // Sin hilos internos: la interfaz se redibuja una vez por segundo y no los necesita.
-            let banderas = D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_SINGLETHREADED | D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS;
-            D3D11CreateDevice(None, tipo, HMODULE::default(), banderas, None, D3D11_SDK_VERSION, Some(&mut d3d), None, None)?;
-            let dxgi: IDXGIDevice = d3d.ok_or_else(Error::empty)?.cast()?;
+            let d3d = match compartido {
+                Some(d) => d.clone(),
+                None => {
+                    let tipo = if gpu { D3D_DRIVER_TYPE_HARDWARE } else { D3D_DRIVER_TYPE_WARP };
+                    let mut d3d = None;
+                    // Sin hilos internos: la interfaz se redibuja poco y no los necesita.
+                    let banderas = D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_SINGLETHREADED | D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS;
+                    D3D11CreateDevice(None, tipo, HMODULE::default(), banderas, None, D3D11_SDK_VERSION, Some(&mut d3d), None, None)?;
+                    d3d.ok_or_else(Error::empty)?
+                }
+            };
+            let dxgi: IDXGIDevice = d3d.cast()?;
             let fabrica: IDXGIFactory2 = dxgi.GetAdapter()?.GetParent()?;
             let desc = DXGI_SWAP_CHAIN_DESC1 {
                 Width: ancho.max(1),
@@ -191,9 +208,14 @@ impl Lienzo {
             let pincel = dc.CreateSolidColorBrush(&Color::rgb(0).d2d(), None)?;
             let trazo = D2D1_STROKE_STYLE_PROPERTIES1 { dashStyle: D2D1_DASH_STYLE_CUSTOM, ..Default::default() };
             let guiones = d2d.CreateStrokeStyle(&trazo, Some(&[3.0, 1.0]))?.into();
+            let puntas = D2D1_STROKE_STYLE_PROPERTIES1 { startCap: D2D1_CAP_STYLE_ROUND, endCap: D2D1_CAP_STYLE_ROUND, lineJoin: D2D1_LINE_JOIN_ROUND, ..Default::default() };
+            let redondeado = d2d.CreateStrokeStyle(&puntas, None)?.into();
             let lienzo = Lienzo {
                 fabrica: d2d,
                 guiones,
+                redondeado,
+                d3d,
+                generacion: GENERACION.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
                 cadena,
                 dc,
                 _dcomp: (comp, objetivo, visual),
@@ -236,6 +258,11 @@ impl Lienzo {
             self.ppp = ppp;
             self.enlazar()
         }
+    }
+
+    /// Cambia si el lienzo se vuelve a crear: las imágenes anteriores ya no sirven.
+    pub fn generacion(&self) -> u64 {
+        self.generacion
     }
 
     pub fn empezar(&self) {
@@ -340,7 +367,11 @@ impl Lienzo {
     }
 
     fn formato(&self, tam: f32, peso: i32, alin: Alineacion, familia: Familia) -> Result<IDWriteTextFormat> {
-        let clave = (tam.to_bits(), peso, alin, familia);
+        self.formato_de(tam, peso, alin, familia, false)
+    }
+
+    fn formato_de(&self, tam: f32, peso: i32, alin: Alineacion, familia: Familia, envolver: bool) -> Result<IDWriteTextFormat> {
+        let clave = (tam.to_bits(), peso, alin, familia, envolver);
         if let Some(f) = self.formatos.borrow().get(&clave) {
             return Ok(f.clone());
         }
@@ -356,8 +387,8 @@ impl Lienzo {
         };
         unsafe {
             let f = self.dw.CreateTextFormat(nombre, None, DWRITE_FONT_WEIGHT(peso), DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, tam, w!("es-es"))?;
-            f.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
-            f.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
+            f.SetWordWrapping(if envolver { DWRITE_WORD_WRAPPING_EMERGENCY_BREAK } else { DWRITE_WORD_WRAPPING_NO_WRAP })?;
+            f.SetParagraphAlignment(if envolver { DWRITE_PARAGRAPH_ALIGNMENT_NEAR } else { DWRITE_PARAGRAPH_ALIGNMENT_CENTER })?;
             f.SetTextAlignment(match alin {
                 Alineacion::Izq => DWRITE_TEXT_ALIGNMENT_LEADING,
                 Alineacion::Centro => DWRITE_TEXT_ALIGNMENT_CENTER,
@@ -374,7 +405,7 @@ impl Lienzo {
     }
 
     pub fn texto(&self, s: &str, r: Rect, e: Estilo, c: Color) {
-        let Ok(f) = self.formato(e.tam, e.peso, e.alin, familia_de(e)) else { return };
+        let Ok(f) = self.formato_de(e.tam, e.peso, e.alin, familia_de(e), e.envolver) else { return };
         let w: Vec<u16> = s.encode_utf16().collect();
         unsafe {
             let (suavizado, medida) = if e.entera {
@@ -430,5 +461,88 @@ impl Lienzo {
 
     pub fn imagen(&self, img: &Imagen, r: Rect, opacidad: f32) {
         unsafe { self.dc.DrawBitmap(&img.0, Some(&r.d2d()), opacidad, D2D1_INTERPOLATION_MODE_LINEAR, None, None) }
+    }
+
+    /// Para fotos: parte `origen` (en píxeles) con suavizado de calidad; `nitida` deja los píxeles cuadrados.
+    pub fn foto(&self, img: &Imagen, destino: Rect, origen: Option<Rect>, nitida: bool) {
+        let modo = if nitida { D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR } else { D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC };
+        let origen = origen.map(|o| o.d2d());
+        unsafe { self.dc.DrawBitmap(&img.0, Some(&destino.d2d()), 1.0, modo, origen.as_ref().map(|o| o as *const _), None) }
+    }
+
+    /// Imagen recortada con esquinas redondeadas (portadas y miniaturas).
+    pub fn imagen_redonda(&self, img: &Imagen, r: Rect, radio: f32) {
+        unsafe {
+            let rr = D2D1_ROUNDED_RECT { rect: r.d2d(), radiusX: radio, radiusY: radio };
+            let Ok(g) = self.fabrica.CreateRoundedRectangleGeometry(&rr) else { return };
+            let capa = D2D1_LAYER_PARAMETERS1 {
+                contentBounds: r.d2d(),
+                geometricMask: std::mem::ManuallyDrop::new(Some(g.into())),
+                maskAntialiasMode: D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
+                maskTransform: windows_numerics::Matrix3x2::identity(),
+                opacity: 1.0,
+                ..Default::default()
+            };
+            self.dc.PushLayer(&capa, None);
+            self.imagen(img, r, 1.0);
+            self.dc.PopLayer();
+            drop(std::mem::ManuallyDrop::into_inner(capa.geometricMask));
+        }
+    }
+
+    /// Gira todo lo que se dibuje después, `grados` alrededor de (x, y). 0 lo deja normal.
+    pub fn girar(&self, grados: f32, x: f32, y: f32) {
+        let (s, c) = grados.to_radians().sin_cos();
+        let m = windows_numerics::Matrix3x2 { M11: c, M12: s, M21: -s, M22: c, M31: x - c * x + s * y, M32: y - s * x - c * y };
+        unsafe { self.dc.SetTransform(&m) }
+    }
+
+    /// Trazo continuo de puntas redondas (dibujar sobre una foto).
+    pub fn trazo(&self, puntos: &[(f32, f32)], c: Color, grosor: f32) {
+        if puntos.len() == 1 {
+            return self.circulo(puntos[0].0, puntos[0].1, grosor / 2.0, c, None);
+        }
+        unsafe {
+            let Ok(g) = self.fabrica.CreatePathGeometry() else { return };
+            let Ok(s) = g.Open() else { return };
+            let Some(&(x, y)) = puntos.first() else { return };
+            s.BeginFigure(Vector2 { X: x, Y: y }, D2D1_FIGURE_BEGIN_HOLLOW);
+            for &(x, y) in &puntos[1..] {
+                s.AddLine(Vector2 { X: x, Y: y });
+            }
+            s.EndFigure(D2D1_FIGURE_END_OPEN);
+            if s.Close().is_ok() {
+                self.dc.DrawGeometry(&g, self.pincel(c), grosor, Some(&self.redondeado));
+            }
+        }
+    }
+
+    /// Textura donde la reproducción de video deja cada cuadro, y la imagen que la dibuja.
+    pub fn textura_de_video(&self, ancho: u32, alto: u32) -> Option<(ID3D11Texture2D, Imagen)> {
+        unsafe {
+            let desc = D3D11_TEXTURE2D_DESC {
+                Width: ancho.max(1),
+                Height: alto.max(1),
+                MipLevels: 1,
+                ArraySize: 1,
+                Format: DXGI_FORMAT_B8G8R8A8_UNORM,
+                SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+                Usage: D3D11_USAGE_DEFAULT,
+                BindFlags: (D3D11_BIND_RENDER_TARGET.0 | D3D11_BIND_SHADER_RESOURCE.0) as u32,
+                ..Default::default()
+            };
+            let mut textura = None;
+            self.d3d.CreateTexture2D(&desc, None, Some(&mut textura)).ok()?;
+            let textura = textura?;
+            let superficie: IDXGISurface = textura.cast().ok()?;
+            let props = D2D1_BITMAP_PROPERTIES1 {
+                pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_IGNORE },
+                dpiX: 96.0,
+                dpiY: 96.0,
+                ..Default::default()
+            };
+            let imagen = self.dc.CreateBitmapFromDxgiSurface(&superficie, Some(&props)).ok()?;
+            Some((textura, Imagen(imagen)))
+        }
     }
 }
