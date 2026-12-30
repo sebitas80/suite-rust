@@ -57,7 +57,8 @@ Pendiente: el tema contrario (claro/oscuro) de cada app (cambiar el tema de Wind
 
 ## Fase 1: administrador de tareas (en curso)
 Código: `kit/` (ventana con Mica, dibujo, menú, cuadro de texto) y `tareas/` (la app). `cargo build --release`.
-Se compara superpuesto contra `capturas/originales/administrador`. Para capturar: `tareas.exe --max`.
+Se compara superpuesto contra `capturas/originales/administrador`. Para probar y capturar sin tocar el ratón:
+`herramientas/manejar.ps1` (con `tareas.exe --max`); para superponer: `herramientas/superponer.py`.
 
 - **Procesos: hecho.** Grupos, árbol, iconos y nombres, mapa de calor, orden, búsqueda (nombre, editor, PID),
   menú contextual, finalizar, modo de eficiencia, volcado, abrir ubicación, buscar, propiedades, ejecutar tarea.
