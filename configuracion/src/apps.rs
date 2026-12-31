@@ -219,3 +219,14 @@ fn instaladas() -> Vec<Fila> {
     f.push(boton('\u{E72C}', "Actualizar la lista", "", "Actualizar", || INSTALADAS.olvidar()));
     f
 }
+
+// ---------- predeterminadas ----------
+
+/// Qué app abre una extensión o un protocolo.
+fn abre(que: &str) -> String {
+    let que = HSTRING::from(que);
+    let mut t = vec![0u16; 512];
+    let mut n = t.len() as u32;
+    let r = unsafe { AssocQueryStringW(ASSOCF_NONE, ASSOCSTR_FRIENDLYAPPNAME, &que, PCWSTR::null(), Some(PWSTR(t.as_mut_ptr())), &mut n) };
+    if r.is_ok() { de_ancho(&t) } else { "Ninguna".into() }
+}
