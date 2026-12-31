@@ -907,4 +907,22 @@ impl Calc {
         }
     }
 
+    /// M+ y M-: sobre la posición `i` de la memoria (si está vacía, se crea).
+    pub fn memoria_sumar(&mut self, i: usize, signo: i64) {
+        if self.error.is_some() {
+            return;
+        }
+        let v = self.actual();
+        let v = if signo < 0 { v.negado() } else { v };
+        match self.memoria.get(i) {
+            Some(m) => match m.sumar(&v) {
+                Ok(r) => self.memoria[i] = r,
+                Err(e) => self.fallar(e),
+            },
+            None => self.memoria.push(v),
+        }
+        self.valor = self.actual();
+        self.entrada = None;
+    }
+
 }
