@@ -96,3 +96,28 @@ fn del_registro() -> Vec<Instalada> {
     }
     v
 }
+
+fn de_la_tienda() -> windows::core::Result<Vec<Instalada>> {
+    let gestor = PackageManager::new()?;
+    let mut v = Vec::new();
+    for p in gestor.FindPackagesByUserSecurityId(&HSTRING::new())? {
+        if p.IsFramework()? || p.IsResourcePackage()? || p.SignatureKind()? == PackageSignatureKind::System {
+            continue;
+        }
+        let Ok(nombre) = p.DisplayName() else { continue };
+        let id = p.Id()?;
+        let ver = id.Version()?;
+        if nombre.is_empty() {
+            continue;
+        }
+        v.push(Instalada {
+            nombre: nombre.to_string(),
+            editor: p.PublisherDisplayName().map(|s| s.to_string()).unwrap_or_default(),
+            version: format!("{}.{}.{}.{}", ver.Major, ver.Minor, ver.Build, ver.Revision),
+            tamano: 0,
+            fecha: String::new(),
+            quitar: Quitar::Paquete(id.FullName()?.to_string()),
+        });
+    }
+    Ok(v)
+}
