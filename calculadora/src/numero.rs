@@ -70,3 +70,14 @@ fn restar_cifras(a: &[u8], b: &[u8]) -> Vec<u8> {
     }
     salida
 }
+
+fn comparar_cifras(a: &[u8], b: &[u8]) -> Ordering {
+    a.len().cmp(&b.len()).then_with(|| a.iter().rev().cmp(b.iter().rev()))
+}
+
+impl Num {
+    pub fn cero() -> Num {
+        Num::default()
+    }
+
+}
