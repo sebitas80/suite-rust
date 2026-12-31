@@ -77,7 +77,7 @@ def principal():
     import webview  # solo la interfaz lo necesita
 
     webview.create_window("Instalador de Suite Rust", html=(RECURSOS / "ui.html").read_text(encoding="utf-8"),
-                          js_api=Api("--desinstalar" in args), width=1040, height=800, min_size=(760, 600), background_color="#eceef5")
+                          js_api=Api("--desinstalar" in args), width=1180, height=800, min_size=(760, 600), background_color="#eceef5")
     webview.start()
     acciones.al_salir()
     return 0
