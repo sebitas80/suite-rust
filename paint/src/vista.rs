@@ -115,4 +115,40 @@ impl Paint {
         }
     }
 
+    /// La forma, la selección y el cuadro de texto todavía sueltos.
+    fn dibujar_sueltos(&mut self, l: &Lienzo) {
+        if let Some(f) = &self.forma_viva {
+            let c = f.caja();
+            let esquinas = [(c.x0, c.y0), (c.x1 - 1, c.y0), (c.x1 - 1, c.y1 - 1), (c.x0, c.y1 - 1)].map(|p| self.a_pantalla((p.0 as f32, p.1 as f32)));
+            contorno_punteado(l, &esquinas);
+            for p in f.asas() {
+                asa(l, self.a_pantalla(p));
+            }
+        }
+        if let Some(s) = &self.seleccion {
+            let puntos: Vec<(f32, f32)> = s.puntos().into_iter().map(|p| self.a_pantalla(p)).collect();
+            contorno_punteado(l, &puntos);
+            let c = s.caja;
+            for p in [(c.x0, c.y0), (c.x1, c.y0), (c.x1, c.y1), (c.x0, c.y1)] {
+                asa(l, self.a_pantalla((p.0 as f32, p.1 as f32)));
+            }
+        }
+        if let Accion::Marcando { camino, .. } = &self.accion
+            && self.herramienta == Herramienta::Libre
+        {
+            let puntos: Vec<(f32, f32)> = camino.iter().map(|&p| self.a_pantalla(p)).collect();
+            for par in puntos.windows(2) {
+                punteada(l, par[0], par[1]);
+            }
+        }
+        if let Some(c) = &self.cuadro {
+            let (x, y) = (c.x as f32, c.y as f32);
+            let (w, h) = (c.ancho as f32, c.alto as f32);
+            let esquinas = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)].map(|p| self.a_pantalla(p));
+            contorno_punteado(l, &esquinas);
+            let arriba = self.a_pantalla((x + c.lugar.0 as f32, y + c.lugar.1 as f32));
+            sin_noche(|| l.linea(arriba.0, arriba.1, arriba.0, arriba.1 + c.lugar.2 as f32 * self.k(), Color::rgb(self.color1), 1.5));
+        }
+    }
+
 }
