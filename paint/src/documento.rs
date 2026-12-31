@@ -65,4 +65,16 @@ impl Documento {
         d
     }
 
+    pub fn ancho(&self) -> i32 {
+        self.capas[0].mapa.ancho
+    }
+
+    pub fn alto(&self) -> i32 {
+        self.capas[0].mapa.alto
+    }
+
+    pub fn entera(&self) -> Zona {
+        self.capas[0].mapa.entera()
+    }
+
 }
