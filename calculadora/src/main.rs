@@ -503,4 +503,14 @@ impl Calculadora {
         false
     }
 
+    fn menu_del_visor(&mut self, x: f32, y: f32) {
+        let hay = self.texto_para_copiar().is_some();
+        let m = Menu::contextual(
+            x,
+            y,
+            vec![Elemento::item(1, "Copiar").con_icono('\u{E8C8}').atajo("Ctrl+C").si(hay), Elemento::item(2, "Pegar").con_icono('\u{E77F}').atajo("Ctrl+V")],
+        );
+        self.menu = Some(if self.oscuro { m.oscuro() } else { m });
+    }
+
 }
