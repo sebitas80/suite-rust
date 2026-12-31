@@ -438,4 +438,110 @@ impl Calculadora {
         }
     }
 
+    fn programador(&mut self, l: &Lienzo, r: Rect, c: Colores) {
+        let visor = Self::alto_visor(r, 0.16);
+        self.visor(l, Rect::new(r.x, r.y, r.w, visor), c);
+        let mut y = r.y + visor + 2.0;
+        let fila_base = (r.h * 0.045).clamp(20.0, 28.0).floor();
+        let actual = self.calc.actual();
+        for (base, nombre) in [(16, "HEX"), (10, "DEC"), (8, "OCT"), (2, "BIN")] {
+            let f = Rect::new(r.x + 4.0, y, r.w - 8.0, fila_base);
+            let z = Z::Base(base);
+            if self.zonas.encima(z) {
+                l.redondo(f, 4.0, c.resalte);
+            }
+            let elegida = self.calc.base == base;
+            if elegida {
+                l.redondo(Rect::new(f.x, f.y + 4.0, 3.0, f.h - 8.0), 1.5, c.acento);
+            }
+            let estilo = if elegida { Estilo::new(13.0).negrita() } else { Estilo::new(13.0) };
+            l.texto(nombre, Rect::new(f.x + 12.0, f.y, 40.0, f.h), estilo, c.tinta);
+            let valor = self.calc.en_base(&actual, base);
+            let caja = Rect::new(f.x + 56.0, f.y, f.w - 64.0, f.h);
+            l.texto(&valor, caja, ajustar(l, &valor, estilo, 9.0, 13.0, caja.w), c.tinta);
+            self.zonas.poner(f, z);
+            y += fila_base;
+        }
+        y += 4.0;
+        // Teclado completo o de bits, tamaño de palabra y memoria.
+        for (i, (si, glifo)) in [(false, '\u{E75F}'), (true, '\u{E950}')].into_iter().enumerate() {
+            let b = Rect::new(r.x + 4.0 + i as f32 * 44.0, y, 40.0, 30.0);
+            self.icono_boton(l, b, Z::TecladoBits(si), glifo, 14.0, c);
+            if self.bits == si {
+                l.rellenar(Rect::new(b.x + 12.0, b.abajo() - 3.0, 16.0, 3.0), c.acento);
+            }
+        }
+        let palabra = match self.calc.bits {
+            64 => "QWORD",
+            32 => "DWORD",
+            16 => "WORD",
+            _ => "BYTE",
+        };
+        self.texto_boton(l, Rect::new(r.x + 100.0, y, 72.0, 30.0), Z::Palabra, palabra, true, Estilo::new(12.0).negrita(), c);
+        self.memoria(l, Rect::new(r.derecha() - 130.0, y, 126.0, 30.0), c);
+        y += 34.0;
+        let bit_a_bit = Rect::new(r.x + 4.0, y, 110.0, 30.0);
+        let desplazar = Rect::new(r.x + 118.0, y, 150.0, 30.0);
+        self.texto_boton(l, bit_a_bit, Z::Desplegar(Flotante::Bits), "⚙ Bit a bit ⌄", true, Estilo::new(12.0), c);
+        self.texto_boton(l, desplazar, Z::Desplegar(Flotante::Desplazamiento), "⇆ Desplazamiento ⌄", true, Estilo::new(12.0), c);
+        y += 34.0;
+        let area = Rect::new(r.x + 4.0, y, r.w - 8.0, r.abajo() - y - 4.0);
+        if self.bits {
+            self.teclado_de_bits(l, area, c);
+        } else {
+            let k = |col, fila| celda(area, 5, 6, col, fila);
+            use Clase::{Funcion, Igual, Numero};
+            use Tecla::{Digito, Operador};
+            let base = self.calc.base;
+            for (fila, d) in (10..16u8).enumerate() {
+                self.boton(l, k(0, fila), Z::Tecla(Digito(d)), &format!("{d:X}"), Numero, u32::from(d) < base, c);
+            }
+            let (borrar, texto_borrar) = self.borrar_todo_o_entrada();
+            for (col, fila, t, texto) in [
+                (1, 0, Operador(Op::Izquierda), "≪"),
+                (2, 0, Operador(Op::Derecha), "≫"),
+                (3, 0, borrar, texto_borrar),
+                (4, 0, Tecla::Borrar, "\u{E94F}"),
+                (1, 1, Tecla::Abrir, "("),
+                (2, 1, Tecla::Cerrar, ")"),
+                (3, 1, Operador(Op::Mod), "%"),
+                (4, 1, Operador(Op::Dividir), "\u{E94A}"),
+                (4, 2, Operador(Op::Multiplicar), "\u{E947}"),
+                (4, 3, Operador(Op::Restar), "\u{E949}"),
+                (4, 4, Operador(Op::Sumar), "\u{E948}"),
+            ] {
+                self.tecla_en(l, k(col, fila), t, texto, Funcion, c);
+            }
+            for d in 1..=9u8 {
+                let i = (d - 1) as usize;
+                self.boton(l, k(1 + i % 3, 4 - i / 3), Z::Tecla(Digito(d)), &d.to_string(), Numero, u32::from(d) < base, c);
+            }
+            self.tecla_en(l, k(1, 5), Tecla::Signo, "⁺∕₋", Numero, c);
+            self.tecla_en(l, k(2, 5), Digito(0), "0", Numero, c);
+            self.boton(l, k(3, 5), Z::Tecla(Tecla::Coma), ",", Numero, false, c);
+            self.tecla_en(l, k(4, 5), Tecla::Igual, "\u{E94E}", Igual, c);
+        }
+        match self.flotante {
+            Some(Flotante::Bits) => {
+                let botones = [
+                    (Tecla::Operador(Op::Y), "AND"),
+                    (Tecla::Operador(Op::O), "OR"),
+                    (Tecla::Unaria(Unaria::No), "NOT"),
+                    (Tecla::Operador(Op::Noy), "NAND"),
+                    (Tecla::Operador(Op::Noo), "NOR"),
+                    (Tecla::Operador(Op::Oex), "XOR"),
+                ];
+                self.flotante_de_teclas(l, Rect::new(bit_a_bit.x, bit_a_bit.abajo() + 2.0, 240.0, 92.0), 3, &botones, c);
+            }
+            Some(Flotante::Desplazamiento) => {
+                let botones = [(Tecla::Operador(Op::Izquierda), "Lsh ≪"), (Tecla::Operador(Op::Derecha), "Rsh ≫")];
+                self.flotante_de_teclas(l, Rect::new(desplazar.x, desplazar.abajo() + 2.0, 200.0, 52.0), 2, &botones, c);
+            }
+            _ => {}
+        }
+        if self.panel {
+            self.panel_encima(l, Rect::new(r.x, r.y + visor, r.w, r.h - visor), c);
+        }
+    }
+
 }
