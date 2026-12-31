@@ -259,7 +259,8 @@ suite. Ya están en el instalador y en el README.
   real en Windows (todo se probó en modo de prueba), incluidos los que piden permiso de administrador.
 - Pruebas sin tocar Windows: `SUITE_DATOS` (datos aparte), `SUITE_DISCRETO` (ventana detrás, sin foco),
   `SUITE_OSCURO` (tema oscuro), `SUITE_CAPTURA` (imagen que Recortes usa como pantalla), `SUITE_PRUEBA`
-  (Configuración solo anota los cambios, sin aplicarlos).
+  (Configuración solo anota los cambios, sin aplicarlos), `SUITE_FOTO` (sin el cartel de prueba, para las
+  capturas).
 
 ## Reglas
 - No incluir iconos ni fuentes de Microsoft en el repositorio: usar los del PC en tiempo de ejecución.
