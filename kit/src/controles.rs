@@ -87,6 +87,17 @@ pub fn interruptor(l: &Lienzo, r: Rect, si: bool, sobre: bool, acento: Color) {
     }
 }
 
+/// Botón de opción redondo, centrado en (x, y).
+pub fn radio(l: &Lienzo, x: f32, y: f32, si: bool, sobre: bool, acento: Color) {
+    if si {
+        l.circulo(x, y, 10.0, acento, None);
+        l.circulo(x, y, if sobre { 6.0 } else { 5.0 }, tema::TARJETA, None);
+    } else {
+        l.circulo(x, y, 9.5, if sobre { tema::RESALTE } else { tema::TARJETA }, None);
+        l.circulo(x, y, 9.5, tema::TINTA_APAGADA, Some(1.0));
+    }
+}
+
 /// El valor (0 a 1) que corresponde a una posición del puntero.
 pub fn valor_en(r: Rect, x: f32) -> f32 {
     ((x - r.x - 10.0) / (r.w - 20.0).max(1.0)).clamp(0.0, 1.0)
