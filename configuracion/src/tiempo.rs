@@ -94,3 +94,12 @@ pub fn diferencia(nombre: &str) -> i32 {
     let minutos: i32 = resto.get(4..6).and_then(|m| m.parse().ok()).unwrap_or(0);
     signo * (horas * 60 + minutos)
 }
+
+fn zona_actual() -> String {
+    if let Some(z) = cambios::falso("zona_horaria") {
+        return z;
+    }
+    let mut z = DYNAMIC_TIME_ZONE_INFORMATION::default();
+    unsafe { GetDynamicTimeZoneInformation(&mut z) };
+    de_ancho(&z.TimeZoneKeyName)
+}
