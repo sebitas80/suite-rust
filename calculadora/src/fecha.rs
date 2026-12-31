@@ -60,4 +60,13 @@ impl Fecha {
         Fecha::nueva(anio, mes, self.dia.min(dias_del_mes(anio, mes)))
     }
 
+    pub fn mas_dias(self, n: i64) -> Fecha {
+        Fecha::de_numero(self.numero() + n)
+    }
+
+    /// "miércoles, 30 de diciembre de 2026"
+    pub fn larga(self) -> String {
+        format!("{}, {} de {} de {}", SEMANA[self.dia_de_semana()], self.dia, MESES[self.mes as usize - 1], self.anio)
+    }
+
 }
