@@ -1488,4 +1488,15 @@ impl App for Bloc {
         self.abrir_varios(rutas)
     }
 
+    fn al_cerrar(&mut self) -> Option<Respuesta> {
+        self.anotar();
+        if self.persistir || !self.pestanas.iter().any(Pestana::sin_guardar) {
+            return None;
+        }
+        Some(self.cerrar_ventana())
+    }
+
+    fn recibir(&mut self, ruta: String) -> Respuesta {
+        self.abrir_varios(vec![PathBuf::from(ruta)])
+    }
 }
