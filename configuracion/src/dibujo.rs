@@ -44,4 +44,15 @@ impl Config {
         }
     }
 
+    fn barra_de_titulo(&mut self, l: &Lienzo, v: &Ventana) {
+        let tinta = if v.activa { tema::TINTA } else { tema::TINTA_APAGADA };
+        let atras = Rect::new(6.0, 4.0, 40.0, 32.0);
+        let puede = !self.historial.is_empty();
+        if puede {
+            self.zonas.boton(l, atras, Z::Atras, true, tema::CLARO);
+        }
+        l.icono('\u{E72B}', atras, 12.0, if puede { tinta } else { tema::TINTA_APAGADA });
+        l.texto("Configuración", Rect::new(56.0, 4.0, 200.0, 32.0), Estilo::new(12.0), tinta);
+    }
+
 }
