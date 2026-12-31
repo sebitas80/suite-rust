@@ -64,3 +64,20 @@ pub fn pagina(id: &str) -> Vec<Fila> {
         _ => Vec::new(),
     }
 }
+
+// ---------- fecha y hora ----------
+
+/// (clave, nombre, diferencia con UTC en minutos) de cada zona horaria, de oeste a este.
+fn zonas() -> Vec<(String, String)> {
+    let mut v: Vec<(String, String, i32)> = cambios::subclaves(Raiz::Equipo, ZONAS)
+        .into_iter()
+        .map(|clave| {
+            let ruta = format!(r"{ZONAS}\{clave}");
+            let nombre = cambios::leer_texto(Raiz::Equipo, &ruta, "Display").unwrap_or_else(|| clave.clone());
+            let diferencia = diferencia(&nombre);
+            (clave, nombre, diferencia)
+        })
+        .collect();
+    v.sort_by(|a, b| a.2.cmp(&b.2).then_with(|| a.1.cmp(&b.1)));
+    v.into_iter().map(|z| (z.0, z.1)).collect()
+}
