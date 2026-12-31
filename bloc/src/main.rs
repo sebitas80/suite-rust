@@ -158,3 +158,15 @@ enum Pendiente {
     Descartar { id: u64, seguir: Seguir },
     Margenes(imprimir::Margenes),
 }
+
+struct Busqueda {
+    buscado: Campo,
+    reemplazo: Campo,
+    con_reemplazo: bool,
+}
+
+#[derive(Clone, Copy)]
+enum Arrastre {
+    Texto,
+    Barra,
+}
