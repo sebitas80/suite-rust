@@ -510,3 +510,34 @@ fn vpns_conectadas() -> Vec<String> {
         }).collect()
     }
 }
+
+fn vpn() -> Vec<Fila> {
+    let mut f = vec![boton('\u{E710}', "Agregar una VPN", "Con el asistente de Windows", "Agregar", || {
+        cambios::abrir_programa("ms-settings:network-vpn", "");
+    })];
+    let conectadas = vpns_conectadas();
+    for n in vpns() {
+        let conectada = conectadas.contains(&n);
+        f.push(grupo(n.clone()));
+        let m = n.clone();
+        f.push(if conectada {
+            boton('\u{E705}', "Conectada", "", "Desconectar", move || {
+                cambios::consola("rasdial.exe", &[&m, "/disconnect"]);
+            })
+        } else {
+            boton('\u{E705}', "Sin conectar", "", "Conectar", move || {
+                cambios::abrir_programa("rasphone.exe", &format!("-d \"{m}\""));
+            })
+        });
+        let m = n.clone();
+        f.push(boton('\u{E713}', "Propiedades", "Servidor, tipo y seguridad", "Abrir", move || {
+            cambios::abrir_programa("rasphone.exe", &format!("-e \"{m}\""));
+        }));
+        f.push(boton('\u{E74D}', "Quitar", "", "Quitar", move || {
+            if shell::preguntar(crate::hwnd(), "Configuración", &format!("¿Quitar la VPN \"{n}\"?"), "", "Quitar") {
+                cambios::consola("rasphone.exe", &["-r", &n]);
+            }
+        }));
+    }
+    f
+}
