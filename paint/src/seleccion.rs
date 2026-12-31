@@ -275,4 +275,21 @@ impl Paint {
 
     // ---------- cambios a toda la imagen ----------
 
+    /// Recorta o agranda el lienzo (lo nuevo va del color 2 en la capa de abajo).
+    pub fn cambiar_lienzo(&mut self, ancho: i32, alto: i32) {
+        if (ancho, alto) == (self.doc.ancho(), self.doc.alto()) {
+            return;
+        }
+        let fondo = opaco(self.color2);
+        self.doc.cambiar(|capas, _| {
+            for (i, c) in capas.iter_mut().enumerate() {
+                let mut nuevo = Mapa::nuevo(ancho, alto, if i == 0 { fondo } else { TRANSPARENTE });
+                nuevo.pegar(&c.mapa, 0, 0, false);
+                c.mapa = nuevo;
+            }
+        });
+        self.miniaturas.clear();
+        self.limitar_desplazamiento();
+    }
+
 }
