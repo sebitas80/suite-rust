@@ -113,6 +113,14 @@ pub fn boton(l: &Lienzo, r: Rect, texto: &str, sobre: bool, acento: Option<Color
     }
 }
 
+/// Lista desplegable cerrada: el valor elegido y la flechita.
+pub fn desplegable(l: &Lienzo, r: Rect, texto: &str, sobre: bool) {
+    l.redondo(r, 4.0, if sobre { tema::FONDO } else { tema::TARJETA });
+    l.contorno(r, 4.0, tema::BORDE_TARJETA);
+    l.texto(texto, Rect::new(r.x + 11.0, r.y, r.w - 40.0, r.h), Estilo::new(14.0), tema::TINTA);
+    l.icono('\u{E70D}', Rect::new(r.derecha() - 30.0, r.y, 22.0, r.h), 12.0, tema::TINTA_SUAVE);
+}
+
 /// El valor (0 a 1) que corresponde a una posición del puntero.
 pub fn valor_en(r: Rect, x: f32) -> f32 {
     ((x - r.x - 10.0) / (r.w - 20.0).max(1.0)).clamp(0.0, 1.0)
