@@ -422,4 +422,20 @@ impl Calculadora {
         }
     }
 
+    fn fondo_flotante(&mut self, l: &Lienzo, r: Rect, c: Colores) {
+        sombra(l, r);
+        l.redondo(r, 8.0, c.panel);
+        l.contorno(r, 8.0, c.borde);
+        self.zonas.poner(r, Z::Fondo);
+    }
+
+    fn flotante_de_teclas(&mut self, l: &Lienzo, r: Rect, columnas: usize, botones: &[(Tecla, &str)], c: Colores) {
+        self.fondo_flotante(l, r, c);
+        let area = r.encoger(6.0);
+        let filas = botones.len().div_ceil(columnas);
+        for (i, &(t, texto)) in botones.iter().enumerate() {
+            self.tecla_en(l, celda(area, columnas, filas, i % columnas, i / columnas), t, texto, Clase::Funcion, c);
+        }
+    }
+
 }
