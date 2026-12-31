@@ -62,3 +62,16 @@ fn colores(oscuro: bool) -> Colores {
         }
     }
 }
+
+#[derive(Clone, Copy, PartialEq)]
+enum Clase {
+    Numero,
+    Funcion,
+    Igual,
+}
+
+/// Celda (columna, fila) de una rejilla de botones con 2 px de separación.
+fn celda(area: Rect, columnas: usize, filas: usize, c: usize, f: usize) -> Rect {
+    let (w, h) = ((area.w - 2.0 * (columnas - 1) as f32) / columnas as f32, (area.h - 2.0 * (filas - 1) as f32) / filas as f32);
+    Rect::new(area.x + c as f32 * (w + 2.0), area.y + f as f32 * (h + 2.0), w, h)
+}
