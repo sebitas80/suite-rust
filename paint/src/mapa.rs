@@ -106,4 +106,14 @@ impl Mapa {
         Mapa { ancho, alto, px: vec![color; ancho as usize * alto as usize] }
     }
 
+    pub fn de_pixeles(p: &Pixeles) -> Mapa {
+        let px = p.datos.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+        Mapa { ancho: p.ancho as i32, alto: p.alto as i32, px }
+    }
+
+    pub fn a_pixeles(&self) -> Pixeles {
+        let datos = self.px.iter().flat_map(|c| c.to_le_bytes()).collect();
+        Pixeles { ancho: self.ancho as u32, alto: self.alto as u32, datos }
+    }
+
 }
