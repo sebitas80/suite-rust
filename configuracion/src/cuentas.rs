@@ -52,3 +52,16 @@ pub fn resumen() -> (String, String) {
     let nombre = if completo.is_empty() { cuenta } else { completo };
     (nombre, correo().unwrap_or_else(|| "Cuenta local".into()))
 }
+
+pub fn pagina(id: &str) -> Vec<Fila> {
+    match id {
+        "cuentas" => vec![original('\u{E716}', "Tu familia", "Control parental y tiempo de pantalla", "ms-settings:family-group")],
+        "cuentas/informacion" => informacion(),
+        "cuentas/sesion" => sesion(),
+        "cuentas/correo" => vec![original('\u{E715}', "Cuentas de correo, calendario y contactos", "Agregar o quitar cuentas", "ms-settings:emailandaccounts")],
+        "cuentas/otros" => otros(),
+        "cuentas/copia" => vec![original('\u{E896}', "Copia de seguridad de Windows", "Carpetas, aplicaciones y preferencias en la nube", "ms-settings:backup")],
+        "cuentas/trabajo" => vec![original('\u{E821}', "Conectar con el trabajo o la escuela", "", "ms-settings:workplace")],
+        _ => Vec::new(),
+    }
+}
