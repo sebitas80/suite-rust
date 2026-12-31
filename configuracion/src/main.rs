@@ -122,4 +122,22 @@ impl Config {
         c
     }
 
+    fn aplicar_tema(&self) {
+        let oscuro = ventana::sistema_usa_oscuro();
+        tema::poner_oscuro(oscuro);
+        ventana::modo_oscuro(hwnd(), oscuro);
+    }
+
+    fn mostrar(&mut self, id: &str) {
+        let id = if paginas::existe(id) { id } else { "inicio" };
+        self.pagina = id.to_string();
+        self.filas = paginas::cargar(id);
+        self.desp.pos = 0.0;
+        self.emergente = None;
+        self.editando = None;
+        self.busqueda.enfocado = false;
+        self.busqueda.vaciar();
+        self.resultados.clear();
+    }
+
 }
