@@ -170,4 +170,44 @@ impl Mapa {
         }
     }
 
+    /// El balde: cambia la mancha del mismo color que contiene a (x, y). Devuelve lo que tocó.
+    pub fn inundar(&mut self, x: i32, y: i32, color: Color) -> Zona {
+        let Some(viejo) = self.en(x, y) else { return Zona::default() };
+        let mut tocado = Zona::default();
+        if viejo == color {
+            return tocado;
+        }
+        let mut pila = vec![(x, y)];
+        while let Some((x, y)) = pila.pop() {
+            if self.px[self.indice(x, y)] != viejo {
+                continue;
+            }
+            let (mut a, mut b) = (x, x);
+            while a > 0 && self.px[self.indice(a - 1, y)] == viejo {
+                a -= 1;
+            }
+            while b + 1 < self.ancho && self.px[self.indice(b + 1, y)] == viejo {
+                b += 1;
+            }
+            let i = self.indice(a, y);
+            self.px[i..i + (b - a + 1) as usize].fill(color);
+            tocado = tocado.unir(Zona { x0: a, y0: y, x1: b + 1, y1: y + 1 });
+            for vecina in [y - 1, y + 1] {
+                if vecina < 0 || vecina >= self.alto {
+                    continue;
+                }
+                // Se anota un solo punto por cada tramo de la fila de al lado.
+                let mut dentro = false;
+                for xx in a..=b {
+                    let es = self.px[self.indice(xx, vecina)] == viejo;
+                    if es && !dentro {
+                        pila.push((xx, vecina));
+                    }
+                    dentro = es;
+                }
+            }
+        }
+        tocado
+    }
+
 }
