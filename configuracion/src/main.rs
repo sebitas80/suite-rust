@@ -248,4 +248,21 @@ impl Config {
         Respuesta::pintar()
     }
 
+    fn pulsar_fila(&mut self, i: usize) -> Respuesta {
+        match self.filas.get(i).map(|f| &f.control) {
+            Some(Control::Pagina(id)) => {
+                let id = id.clone();
+                self.ir(&id);
+                Respuesta::pintar()
+            }
+            Some(Control::Original(uri)) => {
+                let uri = uri.clone();
+                self.hacer(move || {
+                    cambios::abrir_programa(&uri, "");
+                })
+            }
+            _ => Respuesta::pintar(),
+        }
+    }
+
 }
