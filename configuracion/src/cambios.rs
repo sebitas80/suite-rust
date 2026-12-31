@@ -26,3 +26,16 @@ pub fn carpeta() -> PathBuf {
         .unwrap_or_else(std::env::temp_dir)
         .join("Configuracion")
 }
+
+fn anotar(linea: &str) {
+    let d = carpeta();
+    let _ = std::fs::create_dir_all(&d);
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(d.join("cambios.txt")) {
+        let _ = writeln!(f, "{linea}");
+    }
+}
+
+/// El valor que se "puso" en una prueba, si lo hubo.
+pub fn falso(clave: &str) -> Option<String> {
+    FALSOS.lock().ok()?.as_ref()?.get(clave).cloned()
+}
