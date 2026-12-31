@@ -603,4 +603,17 @@ impl Bloc {
         self.cambiado();
     }
 
+    fn seleccionado(&self) -> String {
+        let p = self.p();
+        let (a, b) = p.vista.seleccion();
+        p.texto.rango(a, b)
+    }
+
+    fn copiar(&mut self) {
+        if self.p().vista.hay_seleccion() {
+            // El portapapeles de Windows usa CRLF.
+            campo::copiar(&texto::unir(&texto::con_salto(texto::partir(&self.seleccionado()), Salto::CrLf)), self.hwnd);
+        }
+    }
+
 }
