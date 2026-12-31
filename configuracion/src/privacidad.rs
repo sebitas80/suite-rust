@@ -32,3 +32,37 @@ const LISTA: [(&str, &str, char); 22] = [
     ("broadFileSystemAccess", "Sistema de archivos", '\u{E8B7}'),
     ("graphicsCaptureProgrammatic", "Capturas de pantalla", '\u{E7F4}'),
 ];
+
+pub fn nombre_de_permiso(clave: &str) -> &'static str {
+    LISTA.iter().find(|p| p.0 == clave).map_or("Permiso", |p| p.1)
+}
+
+pub fn pagina(id: &str) -> Vec<Fila> {
+    if let Some(p) = id.strip_prefix("privacidad/permisos/") {
+        return un_permiso(p);
+    }
+    match id {
+        "privacidad" => vec![
+            original('\u{E72E}', "Buscar mi dispositivo", "Ver dónde está si se pierde", "ms-settings:findmydevice"),
+            original('\u{E72E}', "Cifrado del dispositivo", "Proteger los archivos del disco", "ms-settings:deviceencryption"),
+        ],
+        "privacidad/seguridad" => seguridad(),
+        "privacidad/general" => general(),
+        "privacidad/voz" => vec![
+            reg('\u{E720}', "Reconocimiento de voz en línea", "Para dictar y hablar con las aplicaciones", r"Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy", "HasAccepted", false),
+            original('\u{E946}', "Qué se envía", "", "ms-settings:privacy-speech"),
+        ],
+        "privacidad/entrada" => entrada(),
+        "privacidad/diagnostico" => diagnostico(),
+        "privacidad/actividad" => vec![
+            reg_equipo('\u{E81C}', "Guardar el historial de actividades", "Lo que hacés en este equipo", r"SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities", (1, 0), true),
+            original('\u{E74D}', "Borrar el historial de actividades", "", "ms-settings:privacy-activityhistory"),
+        ],
+        "privacidad/busqueda" => busqueda(),
+        "privacidad/permisos" => LISTA.iter().map(|p| {
+            let si = global(p.0);
+            crate::filas::pagina(p.2, p.1, if si { "Permitido" } else { "Bloqueado" }, format!("privacidad/permisos/{}", p.0))
+        }).collect(),
+        _ => Vec::new(),
+    }
+}
