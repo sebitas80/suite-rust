@@ -100,6 +100,11 @@ pub trait App {
     fn soltar_archivos(&mut self, _rutas: Vec<PathBuf>) -> Respuesta {
         Respuesta::nada()
     }
+    /// Se pidió cerrar la ventana. `None`: se cierra. Con una respuesta no se cierra, y la app decide
+    /// qué hacer (preguntar si guardar, y después `destruir`).
+    fn al_cerrar(&mut self) -> Option<Respuesta> {
+        None
+    }
 }
 
 pub struct Opciones<'a> {
@@ -429,6 +434,13 @@ pub fn sistema_usa_oscuro() -> bool {
 /// Mensaje que manda el icono junto al reloj.
 const BANDEJA: u32 = WM_APP + 1;
 
+/// Cierra la ventana sin volver a preguntar a la app.
+pub fn destruir(v: HWND) {
+    unsafe {
+        let _ = DestroyWindow(v);
+    }
+}
+
 thread_local! {
     static EN_BANDEJA: Cell<Option<NOTIFYICONDATAW>> = const { Cell::new(None) };
     static OCULTAR_MINIMIZADA: Cell<bool> = const { Cell::new(false) };
@@ -677,6 +689,24 @@ extern "system" fn procedimiento(v: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESU
             WM_CHAR => {
                 if let Some(c) = char::from_u32(w.0 as u32).filter(|c| !c.is_control()) {
                     despachar(v, &estado, Evento::Caracter(c));
+                }
+                LRESULT(0)
+            }
+            WM_CLOSE => {
+                let pedido = estado.app.try_borrow_mut().ok().and_then(|mut a| a.al_cerrar());
+                match pedido {
+                    None => DefWindowProcW(v, m, w, l),
+                    Some(r) => {
+                        let _ = InvalidateRect(Some(v), None, false);
+                        accion(v, &estado, r);
+                        LRESULT(0)
+                    }
+                }
+            }
+            // Al apagar o cerrar sesión no hay tiempo de preguntar: la app guarda lo suyo.
+            WM_ENDSESSION if w.0 != 0 => {
+                if let Ok(mut a) = estado.app.try_borrow_mut() {
+                    let _ = a.al_cerrar();
                 }
                 LRESULT(0)
             }
