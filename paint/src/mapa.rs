@@ -159,4 +159,15 @@ impl Mapa {
         z
     }
 
+    pub fn rellenar(&mut self, z: Zona, color: Color) {
+        let z = z.cortar(self.entera());
+        if z.vacia() {
+            return;
+        }
+        for y in z.y0..z.y1 {
+            let i = self.indice(z.x0, y);
+            self.px[i..i + z.ancho() as usize].fill(color);
+        }
+    }
+
 }
