@@ -644,4 +644,14 @@ impl Calculadora {
         }
     }
 
+    fn alt(&mut self, vk: u16) {
+        // Alt+1..5 cambia de modo (el 3 era la de gráficas).
+        match vk {
+            0x31 => self.ir(Pantalla::Estandar),
+            0x32 => self.ir(Pantalla::Cientifica),
+            0x34 => self.ir(Pantalla::Programador),
+            0x35 => self.ir(Pantalla::Fecha),
+            _ => {}
+        }
+    }
 }
