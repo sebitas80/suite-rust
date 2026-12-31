@@ -69,4 +69,16 @@ impl Ajustes {
         a
     }
 
+    fn texto(&self) -> String {
+        let m = self.margenes;
+        let mut t = format!(
+            "tema={}\nfamilia={}\nnegrita={}\ncursiva={}\npuntos={}\najuste={}\nbarra_estado={}\ncontinuar={}\nzoom={}\nmargenes={},{},{},{}\n",
+            self.tema, self.familia, self.negrita as u8, self.cursiva as u8, self.puntos, self.ajuste as u8, self.barra_estado as u8, self.continuar as u8, self.zoom, m[0], m[1], m[2], m[3]
+        );
+        for r in &self.recientes {
+            t += &format!("reciente={}\n", r.display());
+        }
+        t
+    }
+
 }
