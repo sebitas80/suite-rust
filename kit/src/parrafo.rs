@@ -17,3 +17,12 @@ pub struct Tipografo {
     dw: IDWriteFactory,
     formato: RefCell<Option<(Fuente, IDWriteTextFormat, f32)>>,
 }
+
+pub struct Parrafo {
+    pub(crate) d: IDWriteTextLayout,
+    /// Ancho de la fila más larga.
+    pub ancho: f32,
+    pub alto: f32,
+    /// Posición donde empieza cada fila.
+    filas: Vec<usize>,
+}
