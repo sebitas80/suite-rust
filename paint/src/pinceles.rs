@@ -34,3 +34,13 @@ impl Pincel {
         }
     }
 }
+
+/// Números al azar que se repiten igual con la misma semilla.
+pub struct Azar(u32);
+
+impl Azar {
+    pub fn nuevo(semilla: u32) -> Azar {
+        Azar(semilla | 1)
+    }
+
+}
