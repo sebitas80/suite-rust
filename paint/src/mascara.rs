@@ -31,4 +31,17 @@ impl Mascara {
         }
     }
 
+    /// Suma cobertura (el aerógrafo se va cargando).
+    pub fn sumar(&mut self, x: i32, y: i32, c: u8) {
+        if self.entera().contiene(x, y) {
+            let v = &mut self.v[(y * self.ancho + x) as usize];
+            *v = v.saturating_add(c);
+        }
+    }
+
+    pub fn anotar(&mut self, z: Zona) {
+        let z = z.cortar(self.entera());
+        self.usada = self.usada.unir(z);
+    }
+
 }
