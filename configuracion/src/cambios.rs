@@ -245,3 +245,17 @@ fn clave_spi(escribe: SYSTEM_PARAMETERS_INFO_ACTION) -> String {
 pub fn spi_falso(lee: SYSTEM_PARAMETERS_INFO_ACTION) -> Option<String> {
     falso(&format!("spi:{}", lee.0))
 }
+
+/// Pone un ajuste de `SystemParametersInfo`. Según la acción el valor viaja en `ui`
+/// (un número) o en `puntero` (un número hecho puntero).
+pub fn spi_poner(accion: SYSTEM_PARAMETERS_INFO_ACTION, ui: u32, puntero: usize, valor: u32) -> bool {
+    aplicar(&clave_spi(accion), valor, || unsafe {
+        SystemParametersInfoW(accion, ui, Some(puntero as *mut c_void), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE).is_ok()
+    })
+}
+
+/// Pone un ajuste que se pasa como puntero a una estructura o a un número.
+pub fn spi_estructura<T>(accion: SYSTEM_PARAMETERS_INFO_ACTION, ui: u32, v: &mut T, valor: impl ToString) -> bool {
+    let p = std::ptr::from_mut(v).cast::<c_void>();
+    aplicar(&clave_spi(accion), valor, || unsafe { SystemParametersInfoW(accion, ui, Some(p), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE).is_ok() })
+}
