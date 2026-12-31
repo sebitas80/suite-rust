@@ -80,4 +80,34 @@ impl Num {
         Num::default()
     }
 
+    /// Redondea a la precisión, quita ceros de las puntas y vigila el tamaño.
+    fn crear(neg: bool, mut d: Vec<u8>, mut exp: i32) -> Resultado {
+        while d.last() == Some(&0) {
+            d.pop();
+        }
+        if d.len() > PRECISION {
+            let sobran = d.len() - PRECISION;
+            let sube = d[sobran - 1] >= 5;
+            d.drain(..sobran);
+            exp += sobran as i32;
+            if sube {
+                d = sumar_cifras(&d, &[1]);
+            }
+        }
+        let ceros = d.iter().take_while(|&&c| c == 0).count();
+        d.drain(..ceros);
+        exp += ceros as i32;
+        if d.is_empty() {
+            return Ok(Num::cero());
+        }
+        let magnitud = exp.saturating_add(d.len() as i32 - 1);
+        if magnitud > MAX_EXP {
+            return Err(Error::Desbordamiento);
+        }
+        if magnitud < -MAX_EXP {
+            return Ok(Num::cero());
+        }
+        Ok(Num { neg, d, exp })
+    }
+
 }
