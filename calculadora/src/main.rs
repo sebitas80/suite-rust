@@ -319,4 +319,15 @@ impl Calculadora {
         self.lista = Some(Lista { para, opciones, actual, desp, ancla, rect: Rect::default() });
     }
 
+    fn elegir(&mut self, i: usize) {
+        let Some(l) = self.lista.take() else { return };
+        match l.para {
+            Z::Unidad(false) => self.conv.de = i,
+            Z::Unidad(true) => self.conv.a = i,
+            Z::ModoFecha => self.fechas.sumar = i == 1,
+            Z::Cantidad(k) => self.fechas.cantidad[k] = i as i64,
+            _ => {}
+        }
+    }
+
 }
