@@ -191,4 +191,49 @@ impl Config {
 
     // ---------- cambios ----------
 
+    /// Ejecuta lo que hace una fila, con la app libre (puede abrir cuadros de diálogo).
+    fn hacer(&self, f: impl FnOnce() + 'static) -> Respuesta {
+        Respuesta::luego(move |_| f())
+    }
+
+    fn pulsar_control(&mut self, i: usize, x: f32) -> Respuesta {
+        let Some(fila) = self.filas.get(i) else { return Respuesta::nada() };
+        match &fila.control {
+            Control::Interruptor(si, f) => {
+                let (si, f) = (!*si, f.clone());
+                return self.hacer(move || f(si));
+            }
+            Control::Boton(_, f) => {
+                let f = f.clone();
+                return self.hacer(move || f());
+            }
+            Control::Lista(_, elegida, _) => {
+                let marcada = elegida.unwrap_or(0);
+                let mut desp = Desplazamiento::default();
+                desp.pos = (marcada as f32 - 4.0).max(0.0) * dibujo::OPCION;
+                self.emergente = Some(Emergente { fila: i, desp, marcada });
+            }
+            Control::Deslizador(..) => {
+                self.arrastrando = Some(i);
+                return self.deslizar(i, x);
+            }
+            Control::Texto(valor, _) => {
+                let r = self.zonas.rect(Z::Control(i)).unwrap_or_default();
+                if let Some((n, c)) = &mut self.editando
+                    && *n == i
+                {
+                    c.clic(x - r.x - 8.0);
+                } else {
+                    let mut c = Campo::default();
+                    c.poner(valor, valor.chars().count());
+                    c.enfocado = true;
+                    self.editando = Some((i, c));
+                }
+                self.busqueda.enfocado = false;
+            }
+            _ => {}
+        }
+        Respuesta::pintar()
+    }
+
 }
