@@ -17,3 +17,31 @@ fn alto(f: &Fila) -> f32 {
         _ => 66.0,
     }
 }
+
+impl Config {
+    pub fn dibujar(&mut self, l: &Lienzo, v: &Ventana) {
+        self.zonas.limpiar();
+        if !v.mica {
+            l.rellenar(Rect::new(0.0, 0.0, v.ancho, v.alto), tema::FONDO);
+        }
+        let lateral = if v.ancho >= 900.0 { 280.0 } else { 56.0 };
+        self.barra_lateral(l, v, lateral);
+        self.contenido(l, v, lateral);
+        self.barra_de_titulo(l, v);
+        // Con la barra compacta, el cuadro de búsqueda aparece flotando.
+        if lateral < 100.0 && self.busqueda.enfocado {
+            let fondo = Rect::new(lateral, 44.0, 344.0, 46.0);
+            l.redondo(fondo, 8.0, tema::EMERGENTE);
+            l.contorno(fondo, 8.0, tema::BORDE_TARJETA);
+            self.zonas.poner(fondo, Z::Fondo);
+            self.caja_de_busqueda(l, Rect::new(fondo.x + 6.0, fondo.y + 6.0, fondo.w - 12.0, 34.0));
+        }
+        if !self.resultados.is_empty() {
+            self.lista_de_resultados(l);
+        }
+        if self.emergente.is_some() {
+            self.lista_abierta(l, v);
+        }
+    }
+
+}
