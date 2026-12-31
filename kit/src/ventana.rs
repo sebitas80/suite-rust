@@ -703,7 +703,8 @@ extern "system" fn procedimiento(v: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESU
                 LRESULT(0)
             }
             WM_KEYDOWN => {
-                despachar(v, &estado, Evento::Tecla { vk: w.0 as u16, ctrl: tecla(VK_CONTROL), mayus: tecla(VK_SHIFT) });
+                // AltGr (la Alt derecha) llega como Ctrl+Alt: no es un atajo, escribe un carácter.
+                despachar(v, &estado, Evento::Tecla { vk: w.0 as u16, ctrl: tecla(VK_CONTROL) && !tecla(VK_RMENU), mayus: tecla(VK_SHIFT) });
                 LRESULT(0)
             }
             WM_SYSKEYDOWN if w.0 != VK_F4.0 as usize && w.0 != VK_SPACE.0 as usize && w.0 != VK_MENU.0 as usize && w.0 != VK_F10.0 as usize => {
