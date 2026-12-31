@@ -224,3 +224,21 @@ fn hmonitor(dispositivo: &str) -> Option<HMONITOR> {
         unsafe { GetMonitorInfoW(m, &mut info.monitorInfo).as_bool() && de_ancho(&info.szDevice) == dispositivo }
     })
 }
+
+/// Habla con el monitor (DDC/CI) y le hace `f` al primero que haya detrás de este dispositivo.
+fn con_monitor<T>(dispositivo: &str, f: impl FnOnce(windows::Win32::Foundation::HANDLE) -> Option<T>) -> Option<T> {
+    let m = hmonitor(dispositivo)?;
+    let mut n = 0u32;
+    unsafe { GetNumberOfPhysicalMonitorsFromHMONITOR(m, &mut n) }.ok()?;
+    let mut fisicos = vec![PHYSICAL_MONITOR::default(); n as usize];
+    unsafe { GetPhysicalMonitorsFromHMONITOR(m, &mut fisicos) }.ok()?;
+    let primero = fisicos.first().map(|p| p.hPhysicalMonitor);
+    let r = primero.and_then(f);
+    for p in fisicos {
+        let h = p.hPhysicalMonitor;
+        unsafe {
+            let _ = DestroyPhysicalMonitor(h);
+        }
+    }
+    r
+}
