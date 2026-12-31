@@ -170,4 +170,17 @@ impl Documento {
         true
     }
 
+    pub fn puede_deshacer(&self) -> bool {
+        !self.hechos.is_empty()
+    }
+
+    pub fn puede_rehacer(&self) -> bool {
+        !self.deshechos.is_empty()
+    }
+
+    /// Cambió desde la última vez que se guardó o se abrió.
+    pub fn modificado(&self) -> bool {
+        self.hechos.last().map_or(0, |p| p.0) != self.guardado
+    }
+
 }
