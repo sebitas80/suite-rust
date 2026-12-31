@@ -554,7 +554,7 @@ def _instalar_tareas(modo):
 
 
 def instalar(pieza, modo):
-    if pieza not in PIEZAS or modo not in ("aparte", "reemplazar"):
+    if pieza not in PIEZAS or modo not in ("aparte", "reemplazar") or (modo == "reemplazar" and "reemplazo" not in PIEZAS[pieza]):
         raise Fallo("Pedido desconocido.")
     if pieza == "tareas":
         _instalar_tareas(modo)
