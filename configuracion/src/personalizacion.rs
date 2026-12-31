@@ -18,3 +18,23 @@ const TEMAS: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes";
 const AVANZADO: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
 const CONTENIDO: &str = r"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager";
 const INICIO: &str = r"Software\Microsoft\Windows\CurrentVersion\Start";
+const BARRA: &str = "TraySettings";
+const FUENTES: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts";
+
+pub fn pagina(id: &str) -> Vec<Fila> {
+    match id {
+        "personalizacion" => vec![
+            original('\u{E765}', "Teclado táctil", "Tamaño, tema y cuándo aparece", "ms-settings:personalization-touchkeyboard"),
+            original('\u{E7F4}', "Uso del dispositivo", "Para juegos, escuela, trabajo…", "ms-settings:personalization"),
+        ],
+        "personalizacion/fondo" => fondo(),
+        "personalizacion/colores" => colores(),
+        "personalizacion/temas" => temas(),
+        "personalizacion/bloqueo" => bloqueo(),
+        "personalizacion/protector" => protector(),
+        "personalizacion/inicio" => menu_inicio(),
+        "personalizacion/barra" => barra_de_tareas(),
+        "personalizacion/fuentes" => fuentes(),
+        _ => Vec::new(),
+    }
+}
