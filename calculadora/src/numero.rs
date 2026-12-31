@@ -626,4 +626,21 @@ impl Num {
         if decimal.is_empty() { format!("{signo}{entera}") } else { format!("{signo}{entera}{coma}{decimal}") }
     }
 
+    /// Para volver a leerlo tal cual (portapapeles e historial).
+    pub fn texto(&self) -> String {
+        self.mostrar(PRECISION, '.', None, false)
+    }
+}
+
+/// Separa las cifras de a `n` desde la derecha.
+pub fn agrupar(cifras: &str, n: usize, separador: Option<char>) -> String {
+    let Some(sep) = separador else { return cifras.to_string() };
+    let mut salida = String::with_capacity(cifras.len() + cifras.len() / n);
+    for (i, c) in cifras.chars().enumerate() {
+        if i > 0 && (cifras.len() - i) % n == 0 {
+            salida.push(sep);
+        }
+        salida.push(c);
+    }
+    salida
 }
