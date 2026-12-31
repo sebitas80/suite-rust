@@ -297,4 +297,17 @@ impl Num {
         Num::crear(self.neg, self.d[quitar..].to_vec(), 0).unwrap_or_default()
     }
 
+    /// El entero, si lo es y cabe.
+    pub fn como_i128(&self) -> Option<i128> {
+        if !self.es_entero() || self.magnitud() > 37 {
+            return None;
+        }
+        let mut v: i128 = 0;
+        for &c in self.d.iter().rev() {
+            v = v * 10 + c as i128;
+        }
+        v *= 10i128.pow(self.exp as u32);
+        Some(if self.neg { -v } else { v })
+    }
+
 }
