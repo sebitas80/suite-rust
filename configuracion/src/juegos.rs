@@ -162,3 +162,18 @@ fn cursor_de_texto() -> Vec<Fila> {
         crate::filas::pagina('\u{E765}', "Parpadeo del cursor", "En Teclado", "dispositivos/teclado"),
     ]
 }
+
+fn lupa() -> Vec<Fila> {
+    vec![
+        boton('\u{E8A3}', "Lupa", "Windows y el signo + para abrirla; Windows+Esc para cerrarla", "Abrir", || {
+            cambios::abrir_programa("magnify.exe", "");
+        }),
+        reg_lista('\u{E8A3}', "Vista", "", LUPA, "MagnificationMode", 2, &[("Acoplada", 1), ("Pantalla completa", 2), ("Lente", 3)], ""),
+        reg_lista('\u{E71E}', "Nivel de zoom", "", LUPA, "Magnification", 200, &[("100 %", 100), ("150 %", 150), ("200 %", 200), ("300 %", 300), ("400 %", 400), ("600 %", 600), ("800 %", 800)], ""),
+        reg_lista('\u{E710}', "Cuánto cambia cada vez", "", LUPA, "ZoomIncrement", 100, &[("5 %", 5), ("10 %", 10), ("25 %", 25), ("50 %", 50), ("100 %", 100), ("200 %", 200)], ""),
+        reg('\u{E962}', "Seguir el puntero del mouse", "", LUPA, "FollowMouse", true),
+        reg('\u{E765}', "Seguir el foco del teclado", "", LUPA, "FollowFocus", true),
+        reg('\u{E933}', "Seguir el cursor de texto", "", LUPA, "FollowCaret", true),
+        reg('\u{E793}', "Invertir los colores", "", LUPA, "Invert", false),
+    ]
+}
