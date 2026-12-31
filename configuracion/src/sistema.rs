@@ -67,3 +67,38 @@ pub fn resumen() -> Vec<Fila> {
         crate::filas::pagina('\u{E895}', "Windows Update", "Buscar actualizaciones", "update"),
     ]
 }
+
+pub fn pagina(id: &str) -> Vec<Fila> {
+    match id {
+        "sistema" => vec![
+            original('\u{E708}', "Concentración", "Sesiones de concentración y no molestar", "ms-settings:quiethours"),
+            original('\u{E90F}', "Solucionar problemas", "Solucionadores recomendados y otros", "ms-settings:troubleshoot"),
+            original('\u{E8AF}', "Proyectar en este equipo", "Permisos, PIN, detectabilidad", "ms-settings:project"),
+            original('\u{E8AF}', "Escritorio remoto", "Conectarse a este equipo desde otro", "ms-settings:remotedesktop"),
+        ],
+        "sistema/pantalla" => pantalla::pagina(),
+        "sistema/sonido" => audio::pagina(),
+        "sistema/sonido/mezclador" => audio::mezclador(),
+        "sistema/notificaciones" => notificaciones(),
+        "sistema/energia" => energia::pagina(),
+        "sistema/almacenamiento" => almacenamiento(),
+        "sistema/compartir" => vec![
+            reg_lista('\u{E72D}', "Uso compartido cercano", "Con quién se puede compartir", r"Software\Microsoft\Windows\CurrentVersion\CDP", "CdpSessionUserAuthzPolicy", 0, &[("Desactivado", 0), ("Solo mis dispositivos", 1), ("Todos los que estén cerca", 2)], "Policy"),
+            original('\u{E8B7}', "Guardar los archivos recibidos en", "La carpeta de descargas, si no se cambia", "ms-settings:crossdevice"),
+        ],
+        "sistema/multitarea" => multitarea(),
+        "sistema/programadores" => programadores(),
+        "sistema/activacion" => vec![
+            valor('\u{E73E}', "Edición", edicion()),
+            valor('\u{E8D7}', "Id. del producto", equipo(CV, "ProductId")),
+            original('\u{E73E}', "Estado de activación", "Ver y solucionar la activación", "ms-settings:activation"),
+            boton('\u{E8D7}', "Cambiar la clave de producto", "Abre el asistente de Windows", "Cambiar", || {
+                cambios::abrir_programa("slui.exe", "3");
+            }),
+        ],
+        "sistema/recuperacion" => recuperacion(),
+        "sistema/portapapeles" => portapapeles(),
+        "sistema/acercade" => acerca_de(),
+        _ => Vec::new(),
+    }
+}
