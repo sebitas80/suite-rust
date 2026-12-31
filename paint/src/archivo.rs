@@ -25,3 +25,12 @@ pub enum Elegido {
     Guardar(PathBuf, Siguiente),
     Pegar(PathBuf),
 }
+
+const IMAGENES: (&str, &str) = ("Imágenes", "*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.ico");
+
+/// Los formatos sin transparencia la llevan sobre blanco.
+fn sin_transparencia(p: &Pixeles) -> Pixeles {
+    let m = Mapa::de_pixeles(p);
+    let px = m.px.iter().map(|&c| sobre(BLANCO, c)).collect();
+    Mapa { px, ..m }.a_pixeles()
+}
