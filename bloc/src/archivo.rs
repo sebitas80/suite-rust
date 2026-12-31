@@ -282,4 +282,16 @@ mod pruebas {
         assert_eq!((c, codificar(&texto, c)), (Codificacion::Ansi, Some(ansi)));
     }
 
+    #[test]
+    fn guardar_reemplaza_sin_dejar_temporales() {
+        let dir = std::env::temp_dir().join(format!("suite-bloc-escribir-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ruta = dir.join("a.txt");
+        escribir(&ruta, b"uno").unwrap();
+        escribir(&ruta, b"dos").unwrap();
+        assert_eq!(std::fs::read(&ruta).unwrap(), b"dos");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
 }
