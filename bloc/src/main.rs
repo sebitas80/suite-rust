@@ -430,4 +430,28 @@ impl Bloc {
         })
     }
 
+    fn guardar_en(&mut self, i: usize, ruta: PathBuf, seguir: Seguir) -> Respuesta {
+        let p = &mut self.pestanas[i];
+        let contenido = p.texto.todo();
+        let datos = archivo::codificar(&contenido, p.codificacion).unwrap_or_else(|| {
+            // En ANSI se perderían letras: se guarda en UTF-8 y se avisa.
+            p.codificacion = Codificacion::Utf8;
+            self.aviso = Some(("Guardado en UTF-8: había letras que ANSI no tiene".into(), Instant::now()));
+            contenido.clone().into_bytes()
+        });
+        if let Err(e) = archivo::escribir(&ruta, &datos) {
+            return error(format!("No se pudo guardar {}: {e}", ruta.display()));
+        }
+        p.ruta = Some(ruta.clone());
+        p.texto.marcar_guardado();
+        self.ajustes.recordar(&ruta);
+        self.ajustes.guardar();
+        self.ensuciar();
+        match seguir {
+            Seguir::Nada => Respuesta::pintar(),
+            Seguir::Quitar => self.quitar(i),
+            Seguir::CerrarVentana => self.cerrar_ventana(),
+        }
+    }
+
 }
