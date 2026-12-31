@@ -131,3 +131,17 @@ fn actual(dispositivo: &str) -> Option<DEVMODEW> {
     }
     Some(m)
 }
+
+/// (ancho, alto, frecuencia) que acepta el monitor.
+fn modos(dispositivo: &str) -> Vec<(u32, u32, u32)> {
+    let nombre = HSTRING::from(dispositivo);
+    let mut v = Vec::new();
+    for i in 0.. {
+        let mut m = modo_vacio();
+        if !unsafe { EnumDisplaySettingsW(&nombre, ENUM_DISPLAY_SETTINGS_MODE(i), &mut m) }.as_bool() {
+            break;
+        }
+        v.push((m.dmPelsWidth, m.dmPelsHeight, m.dmDisplayFrequency));
+    }
+    v
+}
