@@ -126,3 +126,25 @@ fn cuentas_locales() -> Vec<(String, String, bool)> {
     }
     v
 }
+
+fn otros() -> Vec<Fila> {
+    let yo = usuario();
+    let mut f = vec![grupo("Cuentas de este equipo")];
+    if cambios::en_prueba() {
+        f.push(valor('\u{E77B}', "Usuario (vos)", "Administrador"));
+    } else {
+        for (cuenta, completo, admin) in cuentas_locales() {
+            let nombre = if completo.is_empty() { cuenta.clone() } else { completo };
+            let nombre = if cuenta.eq_ignore_ascii_case(&yo) { format!("{nombre} (vos)") } else { nombre };
+            f.push(valor('\u{E77B}', nombre, tipo(admin)));
+        }
+    }
+    f.push(original('\u{E710}', "Agregar un usuario", "Con cuenta de Microsoft o local", "ms-settings:otherusers"));
+    f.push(boton('\u{E716}', "Administrar las cuentas", "Contraseñas, tipo y grupos", "Abrir", || {
+        cambios::abrir_programa("netplwiz.exe", "");
+    }));
+    f.push(boton('\u{E716}', "Usuarios y grupos locales", "Solo en las ediciones Pro", "Abrir", || {
+        cambios::abrir_programa("lusrmgr.msc", "");
+    }));
+    f
+}
