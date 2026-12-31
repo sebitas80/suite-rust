@@ -66,3 +66,25 @@ pub fn pagina(id: &str) -> Vec<Fila> {
         _ => Vec::new(),
     }
 }
+
+fn seguridad() -> Vec<Fila> {
+    let abrir = |icono: char, titulo: &str, detalle: &str, pagina: &'static str| {
+        boton(icono, titulo, detalle, "Abrir", move || {
+            cambios::abrir_programa(&format!("windowsdefender://{pagina}"), "");
+        })
+    };
+    vec![
+        abrir('\u{EA18}', "Protección contra virus y amenazas", "Analizar el equipo y ver amenazas", "threat"),
+        abrir('\u{E77B}', "Protección de cuentas", "Windows Hello y bloqueo dinámico", "account"),
+        abrir('\u{E839}', "Firewall y protección de red", "Quién puede entrar y salir", "network"),
+        abrir('\u{E71D}', "Control de aplicaciones y navegador", "SmartScreen y protección basada en reputación", "appbrowser"),
+        abrir('\u{E950}', "Seguridad del dispositivo", "Aislamiento del núcleo y chip de seguridad", "devicesecurity"),
+        abrir('\u{E95E}', "Rendimiento y estado del dispositivo", "", "perfhealth"),
+        boton('\u{E839}', "Aplicaciones permitidas por el firewall", "La ventana clásica", "Abrir", || {
+            cambios::abrir_programa("control.exe", "firewall.cpl");
+        }),
+        boton('\u{E72E}', "Certificados del usuario", "", "Abrir", || {
+            cambios::abrir_programa("certmgr.msc", "");
+        }),
+    ]
+}
