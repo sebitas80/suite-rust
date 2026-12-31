@@ -275,4 +275,18 @@ impl Recortes {
         r
     }
 
+    fn leer_ajustes(&mut self) {
+        let Ok(s) = std::fs::read_to_string(carpeta().join("ajustes.txt")) else { return };
+        for linea in s.lines() {
+            let Some((clave, valor)) = linea.split_once('=') else { continue };
+            let n: usize = valor.parse().unwrap_or(0);
+            match clave {
+                "modo" => self.modo = Modo::TODOS[n.min(3)],
+                "retraso" => self.retraso = RETRASOS.into_iter().find(|&r| r == n as u64).unwrap_or(0),
+                "guardar" => self.guardar_solo = n == 1,
+                _ => {}
+            }
+        }
+    }
+
 }
