@@ -286,3 +286,12 @@ impl Recortes {
         });
     }
 }
+
+/// Lo que se está dibujando, antes de soltar.
+fn pintar_trazo(l: &Lienzo, t: &Marca, a_pantalla: impl Fn((f32, f32)) -> (f32, f32), por_dip: f32) {
+    let color = if t.tipo == Tipo::Resaltador { Color::alfa(t.color, 0.45) } else { Color::rgb(t.color) };
+    for linea in t.lineas() {
+        let puntos: Vec<(f32, f32)> = linea.into_iter().map(&a_pantalla).collect();
+        l.trazo(&puntos, color, t.grosor / por_dip);
+    }
+}
