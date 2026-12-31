@@ -237,6 +237,10 @@ suite. Falta sumarlas al instalador y al README.
 - **Calculadora** (hecha): estándar, científica, programador, cálculo de fecha y 12 conversores, con
   historial, memoria, "mantener en primer plano" y números de 40 cifras. Falta: gráficas, moneda (necesita
   internet), comparar con la original, singular en "Aproximadamente igual a", lectores de pantalla.
+- **Recortes** (hecho): modos rectangular, ventana, pantalla completa y forma libre, retraso, bolígrafo,
+  resaltador, borrador, formas, recortar, deshacer, copiar, guardar y guardado automático. Falta: grabar
+  la pantalla en video, texto sobre la captura y OCR, comparar con el original, atajo Impr Pant, lectores
+  de pantalla. Sin probar: la captura real a pantalla completa, varios monitores, copiar al portapapeles.
 - Pruebas sin tocar Windows: `SUITE_DATOS` (datos aparte), `SUITE_DISCRETO` (ventana detrás, sin foco),
   `SUITE_OSCURO` (tema oscuro).
 
