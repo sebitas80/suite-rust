@@ -573,4 +573,75 @@ impl Calculadora {
         self.calc.pulsar(t);
     }
 
+    fn tecla(&mut self, vk: u16, ctrl: bool, mayus: bool) {
+        const INTRO: u16 = 0x0D;
+        const ESC: u16 = 0x1B;
+        if let Some(l) = &mut self.lista {
+            match vk {
+                ESC => self.lista = None,
+                0x26 => l.actual = l.actual.saturating_sub(1),
+                0x28 => l.actual = (l.actual + 1).min(l.opciones.len() - 1),
+                INTRO => {
+                    let i = l.actual;
+                    self.elegir(i);
+                    return;
+                }
+                _ => {}
+            }
+            if let Some(l) = &mut self.lista {
+                l.desp.mostrar(l.actual as f32 * dibujo::OPCION, dibujo::OPCION);
+            }
+            return;
+        }
+        if ctrl {
+            match vk {
+                0x43 | 0x2D => self.copiar(),
+                0x56 => self.pegar(),
+                _ if !self.vista.es_calculo() => {}
+                // Ctrl+H historial, M guardar, P sumar, Q restar, R recuperar, L limpiar.
+                0x48 => {
+                    let _ = self.pulsar_boton(Z::BotonHistorial);
+                }
+                0x4D => self.calc.memoria_guardar(),
+                0x50 => self.calc.memoria_sumar(0, 1),
+                0x51 => self.calc.memoria_sumar(0, -1),
+                0x52 => self.calc.memoria_usar(0),
+                0x4C => self.calc.memoria.clear(),
+                0x44 if mayus => self.calc.historial.clear(),
+                _ => {}
+            }
+            return;
+        }
+        if vk == ESC && (self.nav.is_some() || self.panel || self.flotante.is_some() || self.fechas.calendario.is_some()) {
+            self.cerrar_todo();
+            return;
+        }
+        if let Pantalla::Conversor(_) = self.vista {
+            match vk {
+                0x08 => self.convertir_tecla(Z::ConvBorrar),
+                ESC | 0x2E => self.convertir_tecla(Z::ConvCe),
+                0x26 => self.activar_lado(false),
+                0x28 => self.activar_lado(true),
+                _ => {}
+            }
+            return;
+        }
+        if !self.vista.es_calculo() {
+            return;
+        }
+        match vk {
+            INTRO => self.calc.pulsar(Tecla::Igual),
+            0x08 => self.calc.pulsar(Tecla::Borrar),
+            0x2E => self.calc.pulsar(Tecla::Ce),
+            ESC => self.calc.pulsar(Tecla::C),
+            0x78 => self.calc.pulsar(Tecla::Signo),
+            0x72 if self.vista == Pantalla::Cientifica => self.calc.angulo = Angulo::Grados,
+            0x73 if self.vista == Pantalla::Cientifica => self.calc.angulo = Angulo::Radianes,
+            0x74 if self.vista == Pantalla::Cientifica => self.calc.angulo = Angulo::Gradianes,
+            // F5 a F8: las bases del programador.
+            0x74..=0x77 if self.vista == Pantalla::Programador => self.calc.cambiar_base([16, 10, 8, 2][vk as usize - 0x74]),
+            _ => {}
+        }
+    }
+
 }
