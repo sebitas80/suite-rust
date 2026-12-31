@@ -45,8 +45,8 @@ class Api:
 
     def datos(self):
         c = json.loads((RECURSOS / "comparativa.json").read_text(encoding="utf-8-sig"))
-        piezas = [{"id": i, "nombre": p["nombre"], "reemplazo": p["reemplazo"], "icono": _icono(i), "comparativa": c["piezas"].get(i, {})}
-                  for i, p in acciones.PIEZAS.items()]
+        piezas = [{"id": i, "nombre": p["nombre"], "reemplazo": p.get("reemplazo"), "nota": p.get("nota"), "elegir": acciones.elige_tipos(i),
+                   "icono": _icono(i), "comparativa": c["piezas"].get(i, {})} for i, p in acciones.PIEZAS.items()]
         fecha = "/".join(reversed(c["fecha"].split("-")))
         return {"piezas": piezas, "estado": acciones.estado(), "fecha": fecha, "equipo": c["equipo"], "desinstalar": self._desinstalar}
 
