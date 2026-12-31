@@ -31,3 +31,36 @@ use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::UI::WindowsAndMessaging::SetWindowTextW;
 use windows::core::{HSTRING, PCWSTR};
 
+const PESTANAS: f32 = 40.0;
+const MENU: f32 = 40.0;
+const ESTADO: f32 = 32.0;
+const CROMO: Color = Color::rgb(0xF9F9F9);
+const PAPEL: Color = Color::rgb(0xFFFFFF);
+const FILTROS: [(&str, &str); 2] = [("Documentos de texto", "*.txt"), ("Todos los archivos", "*.*")];
+
+/// Lo que responde al puntero.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Z {
+    Pestana(usize),
+    Cerrar(usize),
+    Nueva,
+    Archivo,
+    Editar,
+    Ver,
+    Ajustes,
+    Zoom,
+    Expandir,
+    Buscado,
+    Anterior,
+    Siguiente,
+    Opciones,
+    CerrarBusqueda,
+    Reemplazo,
+    Reemplazar,
+    ReemplazarTodo,
+    Linea,
+    Ir,
+    /// El fondo de los paneles flotantes, para que el clic no pase al texto.
+    Panel,
+    Pagina(pagina::P),
+}
