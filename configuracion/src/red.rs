@@ -666,3 +666,38 @@ fn detectar_automaticamente(si: bool) {
     cambios::poner_bytes(Raiz::Usuario, CONEXIONES, "DefaultConnectionSettings", &d);
     avisar_proxy();
 }
+
+fn texto_del_proxy(titulo: &str, detalle: &str, nombre: &'static str) -> Fila {
+    let v = cambios::leer_texto(Raiz::Usuario, INTERNET, nombre).unwrap_or_default();
+    texto('\u{E968}', titulo, detalle, v, move |t| {
+        cambios::poner_texto(Raiz::Usuario, INTERNET, nombre, t.trim());
+        avisar_proxy();
+    })
+}
+
+fn proxy() -> Vec<Fila> {
+    let detectar = cambios::leer_bytes(Raiz::Usuario, CONEXIONES, "DefaultConnectionSettings").is_none_or(|d| d.get(8).is_none_or(|b| b & 0x08 != 0));
+    let manual = cambios::leer_u32(Raiz::Usuario, INTERNET, "ProxyEnable") == Some(1);
+    let exceptuados = cambios::leer_texto(Raiz::Usuario, INTERNET, "ProxyOverride").unwrap_or_default();
+    let locales = exceptuados.contains("<local>");
+    vec![
+        grupo("Configuración automática"),
+        interruptor('\u{E968}', "Detectar la configuración automáticamente", "", detectar, detectar_automaticamente),
+        texto_del_proxy("Dirección del script de configuración", "Vacío para no usar uno. Entrar para aplicar", "AutoConfigURL"),
+        grupo("Proxy manual"),
+        interruptor('\u{E968}', "Usar un servidor proxy", "Para Ethernet y Wi-Fi", manual, |si| {
+            cambios::poner_u32(Raiz::Usuario, INTERNET, "ProxyEnable", u32::from(si));
+            avisar_proxy();
+        }),
+        texto_del_proxy("Dirección y puerto", "Por ejemplo 192.168.0.10:8080", "ProxyServer"),
+        texto_del_proxy("Excepciones", "Separadas con punto y coma", "ProxyOverride"),
+        interruptor('\u{E80F}', "No usar el proxy para direcciones de la intranet", "", locales, move |si| {
+            let mut partes: Vec<&str> = exceptuados.split(';').filter(|p| !p.is_empty() && *p != "<local>").collect();
+            if si {
+                partes.push("<local>");
+            }
+            cambios::poner_texto(Raiz::Usuario, INTERNET, "ProxyOverride", &partes.join(";"));
+            avisar_proxy();
+        }),
+    ]
+}
