@@ -305,4 +305,97 @@ impl Calculadora {
         }
     }
 
+    /// "CE" mientras hay un número escrito; si no, "C".
+    fn borrar_todo_o_entrada(&self) -> (Tecla, &'static str) {
+        if self.calc.pantalla() != "0" && self.calc.error.is_none() { (Tecla::Ce, "CE") } else { (Tecla::C, "C") }
+    }
+
+    fn cientifica(&mut self, l: &Lienzo, r: Rect, c: Colores) {
+        let visor = Self::alto_visor(r, 0.19);
+        self.visor(l, Rect::new(r.x, r.y, r.w, visor), c);
+        let mut y = r.y + visor;
+        let angulo = self.calc.angulo.texto();
+        self.texto_boton(l, Rect::new(r.x + 4.0, y, 56.0, 28.0), Z::Angulo, angulo, true, Estilo::new(12.0).negrita(), c);
+        let fe = Rect::new(r.x + 64.0, y, 56.0, 28.0);
+        if self.calc.cientifica {
+            l.redondo(fe, 4.0, c.resalte);
+            l.rellenar(Rect::new(fe.x + 18.0, fe.abajo() - 3.0, 20.0, 3.0), c.acento);
+        }
+        self.texto_boton(l, fe, Z::Fe, "F-E", true, Estilo::new(12.0).negrita(), c);
+        y += 30.0;
+        self.memoria(l, Rect::new(r.x + 4.0, y, r.w - 8.0, 28.0), c);
+        y += 30.0;
+        let trig = Rect::new(r.x + 4.0, y, 138.0, 30.0);
+        let funciones = Rect::new(r.x + 146.0, y, 100.0, 30.0);
+        self.texto_boton(l, trig, Z::Desplegar(Flotante::Trigonometria), "△ Trigonometría ⌄", true, Estilo::new(12.0), c);
+        self.texto_boton(l, funciones, Z::Desplegar(Flotante::Funciones), "ƒ Función ⌄", true, Estilo::new(12.0), c);
+        y += 34.0;
+        let area = Rect::new(r.x + 4.0, y, r.w - 8.0, r.abajo() - y - 4.0);
+        let k = |col, fila| celda(area, 5, 7, col, fila);
+        use Clase::{Funcion, Igual, Numero};
+        use Tecla::{Operador, Unaria as U};
+        let s = self.segunda;
+        let segunda = k(0, 0);
+        self.boton(l, segunda, Z::Segunda, "2ⁿᵈ", Funcion, true, c);
+        if s {
+            l.redondo(segunda, 4.0, c.acento);
+            l.texto("2ⁿᵈ", segunda, Estilo::new(14.0).centro(), c.sobre_acento);
+        }
+        let (borrar, texto_borrar) = self.borrar_todo_o_entrada();
+        let columna: [(Tecla, &str); 6] = [
+            if s { (U(Unaria::Cubo), "x³") } else { (U(Unaria::Cuadrado), "x²") },
+            if s { (U(Unaria::RaizCubica), "³√x") } else { (U(Unaria::Raiz), "²√x") },
+            if s { (Operador(Op::Raiz), "ʸ√x") } else { (Operador(Op::Potencia), "xʸ") },
+            if s { (U(Unaria::DosA), "2ˣ") } else { (U(Unaria::DiezA), "10ˣ") },
+            if s { (Operador(Op::Log), "logᵧx") } else { (U(Unaria::Log), "log") },
+            if s { (U(Unaria::EA), "eˣ") } else { (U(Unaria::Ln), "ln") },
+        ];
+        for (i, (t, texto)) in columna.into_iter().enumerate() {
+            self.tecla_en(l, k(0, i + 1), t, texto, Funcion, c);
+        }
+        for (col, fila, t, texto) in [
+            (1, 0, Tecla::Pi, "π"),
+            (2, 0, Tecla::E, "e"),
+            (3, 0, borrar, texto_borrar),
+            (4, 0, Tecla::Borrar, "\u{E94F}"),
+            (1, 1, U(Unaria::Inverso), "¹⁄ₓ"),
+            (2, 1, U(Unaria::Absoluto), "|x|"),
+            (3, 1, Tecla::Exp, "exp"),
+            (4, 1, Operador(Op::Mod), "mod"),
+            (1, 2, Tecla::Abrir, "("),
+            (2, 2, Tecla::Cerrar, ")"),
+            (3, 2, U(Unaria::Factorial), "n!"),
+            (4, 2, Operador(Op::Dividir), "\u{E94A}"),
+            (4, 3, Operador(Op::Multiplicar), "\u{E947}"),
+            (4, 4, Operador(Op::Restar), "\u{E949}"),
+            (4, 5, Operador(Op::Sumar), "\u{E948}"),
+        ] {
+            self.tecla_en(l, k(col, fila), t, texto, Funcion, c);
+        }
+        if self.calc.parentesis() > 0 {
+            let p = k(1, 2);
+            l.texto(&self.calc.parentesis().to_string(), Rect::new(p.x + p.w / 2.0 + 4.0, p.abajo() - 18.0, 14.0, 14.0), Estilo::new(10.0), c.suave);
+        }
+        for d in 1..=9u8 {
+            let i = (d - 1) as usize;
+            self.tecla_en(l, k(1 + i % 3, 5 - i / 3), Tecla::Digito(d), &d.to_string(), Numero, c);
+        }
+        self.tecla_en(l, k(1, 6), Tecla::Signo, "⁺∕₋", Numero, c);
+        self.tecla_en(l, k(2, 6), Tecla::Digito(0), "0", Numero, c);
+        self.tecla_en(l, k(3, 6), Tecla::Coma, ",", Numero, c);
+        self.tecla_en(l, k(4, 6), Tecla::Igual, "\u{E94E}", Igual, c);
+
+        match self.flotante {
+            Some(Flotante::Trigonometria) => self.trigonometria(l, Rect::new(trig.x, trig.abajo() + 2.0, (r.w - 8.0).min(360.0), 92.0), c),
+            Some(Flotante::Funciones) => {
+                let botones = [(U(Unaria::Absoluto), "|x|"), (U(Unaria::Piso), "⌊x⌋"), (U(Unaria::Techo), "⌈x⌉"), (Tecla::AlAzar, "rand"), (U(Unaria::AGms), "→dms"), (U(Unaria::AGrados), "→deg")];
+                self.flotante_de_teclas(l, Rect::new(funciones.x.min(r.derecha() - 244.0), funciones.abajo() + 2.0, 240.0, 92.0), 3, &botones, c);
+            }
+            _ => {}
+        }
+        if self.panel {
+            self.panel_encima(l, Rect::new(r.x, r.y + visor, r.w, r.h - visor), c);
+        }
+    }
+
 }
