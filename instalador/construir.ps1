@@ -2,7 +2,7 @@
 # Uso: powershell -ExecutionPolicy Bypass -File instalador\construir.ps1  ->  instalador\dist\SuiteRust-Instalador.exe
 $aqui = $PSScriptRoot
 $raiz = Split-Path $aqui
-$piezas = 'tareas', 'fotos', 'reproductor', 'explorador'
+$piezas = 'tareas', 'fotos', 'reproductor', 'explorador', 'bloc', 'calculadora', 'recortes', 'paint', 'configuracion'
 $programas = $piezas + 'lanzador'
 
 function Comprobar($paso) { if ($LASTEXITCODE) { throw "Falló: $paso" } }
