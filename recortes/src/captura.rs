@@ -32,3 +32,25 @@ struct Lista {
     origen: (i32, i32),
     ventanas: Vec<Caja>,
 }
+
+unsafe extern "system" fn anotar(v: HWND, l: LPARAM) -> BOOL {
+    unsafe {
+        let lista = &mut *(l.0 as *mut Lista);
+        if v == lista.propia || !IsWindowVisible(v).as_bool() || IsIconic(v).as_bool() {
+            return true.into();
+        }
+        let mut oculta = 0u32;
+        let _ = DwmGetWindowAttribute(v, DWMWA_CLOAKED, (&raw mut oculta).cast(), 4);
+        let mut clase = [0u16; 32];
+        let n = GetClassNameW(v, &mut clase) as usize;
+        // El escritorio no es una ventana que se elija: para eso está la pantalla completa.
+        if oculta != 0 || matches!(String::from_utf16_lossy(&clase[..n]).as_str(), "Progman" | "WorkerW") {
+            return true.into();
+        }
+        let mut r = RECT::default();
+        if DwmGetWindowAttribute(v, DWMWA_EXTENDED_FRAME_BOUNDS, (&raw mut r).cast(), size_of::<RECT>() as u32).is_ok() && r.right > r.left && r.bottom > r.top {
+            lista.ventanas.push((r.left - lista.origen.0, r.top - lista.origen.1, r.right - r.left, r.bottom - r.top));
+        }
+        true.into()
+    }
+}
