@@ -64,4 +64,34 @@ impl Paint {
         Rect::new(x, y, self.doc.ancho() as f32 * self.k(), self.doc.alto() as f32 * self.k())
     }
 
+    pub fn dibujar_vista(&mut self, l: &Lienzo) {
+        let a = self.area;
+        self.zonas.poner(a, Z::Lienzo);
+        sin_noche(|| l.rellenar(a, if self.oscuro { Color::rgb(0x141414) } else { Color::rgb(0xE9EBEE) }));
+        l.recortar(a);
+        let r = self.rect_de_imagen();
+        for i in 1..=4 {
+            let d = i as f32;
+            l.rellenar(Rect::new(r.x - d, r.y - d + 2.0, r.w + 2.0 * d, r.h + 2.0 * d), Color::alfa(0, 0.025));
+        }
+        sin_noche(|| {
+            if self.doc.translucida {
+                damero(l, r, a);
+            }
+            if let Some(img) = self.doc.vista.imagen(l) {
+                l.foto(&img, r, None, self.zoom >= 1.0);
+            }
+        });
+        if self.cuadricula {
+            self.dibujar_cuadricula(l, r);
+        }
+        self.dibujar_sueltos(l);
+        self.dibujar_asas(l, r);
+        l.fin_recorte();
+        if self.reglas {
+            self.dibujar_reglas(l);
+        }
+        self.dibujar_barras(l, r);
+    }
+
 }
