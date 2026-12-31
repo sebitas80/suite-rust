@@ -918,4 +918,50 @@ impl Bloc {
         Respuesta::pintar()
     }
 
+    /// Atajos con Ctrl y teclas de función.
+    fn atajo(&mut self, vk: u16, ctrl: bool, mayus: bool) -> Option<Respuesta> {
+        let letra = char::from_u32(vk as u32).filter(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
+        let c = match (ctrl, mayus, vk, letra) {
+            (true, false, _, Some('N' | 'T')) => cmd::NUEVA,
+            (true, true, _, Some('N')) => cmd::VENTANA,
+            (true, false, _, Some('O')) => cmd::ABRIR,
+            (true, false, _, Some('S')) => {
+                if alt_pulsada() {
+                    cmd::GUARDAR_TODO
+                } else {
+                    cmd::GUARDAR
+                }
+            }
+            (true, true, _, Some('S')) => cmd::GUARDAR_COMO,
+            (true, false, _, Some('W')) | (true, false, 0x73, _) => cmd::CERRAR,
+            (true, true, _, Some('W')) => cmd::CERRAR_VENTANA,
+            (true, false, _, Some('P')) => cmd::IMPRIMIR,
+            (true, false, _, Some('F')) => cmd::BUSCAR,
+            (true, false, _, Some('H')) => cmd::REEMPLAZAR,
+            (true, false, _, Some('G')) => cmd::IR_A,
+            (true, false, _, Some('E')) => cmd::BING,
+            (false, false, 0x72, _) => cmd::SIGUIENTE,
+            (false, true, 0x72, _) => cmd::ANTERIOR,
+            (false, false, 0x74, _) => cmd::HORA,
+            (true, _, 0xBB | 0x6B, _) => cmd::ACERCAR,
+            (true, _, 0xBD | 0x6D, _) => cmd::ALEJAR,
+            (true, false, 0x30 | 0x60, _) => cmd::ZOOM_NORMAL,
+            (true, _, 0x09, _) => {
+                let n = self.pestanas.len();
+                self.ir_pestana((self.activa + if mayus { n - 1 } else { 1 }) % n);
+                return Some(Respuesta::pintar());
+            }
+            (true, false, 0x31..=0x39, _) => {
+                let n = self.pestanas.len();
+                let i = if vk == 0x39 { n - 1 } else { (vk - 0x31) as usize };
+                if i < n {
+                    self.ir_pestana(i);
+                }
+                return Some(Respuesta::pintar());
+            }
+            _ => return None,
+        };
+        Some(self.comando(c))
+    }
+
 }
