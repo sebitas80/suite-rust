@@ -104,3 +104,12 @@ pub fn bateria() -> Bateria {
     // 128 = no hay batería; 255 = no se sabe.
     Bateria { hay: s.BatteryFlag != 128 && s.BatteryFlag != 255, carga: (s.BatteryLifePercent <= 100).then_some(s.BatteryLifePercent), enchufada: s.ACLineStatus == 1 }
 }
+
+pub fn brillo() -> Option<u32> {
+    leer(&PANTALLA, &BRILLO, bateria().enchufada)
+}
+
+pub fn poner_brillo(v: u32) {
+    poner(&PANTALLA, &BRILLO, true, v);
+    poner(&PANTALLA, &BRILLO, false, v);
+}
