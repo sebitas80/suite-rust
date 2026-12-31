@@ -144,4 +144,21 @@ impl Paint {
 
     // ---------- lápiz, pinceles y borrador ----------
 
+    fn empezar_trazo(&mut self, p: (f32, f32), color: u32) {
+        self.asentar();
+        let original = self.doc.mapa().clone();
+        self.semilla = self.semilla.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        let borrador = self.herramienta == Herramienta::Borrador;
+        let t = Trazo {
+            mascara: Mascara::nueva(self.doc.ancho(), self.doc.alto()),
+            original,
+            ultimo: p,
+            color: if borrador { self.color2 } else { color },
+            borra: borrador && self.doc.activa > 0,
+            azar: Azar::nuevo(self.semilla),
+        };
+        self.accion = Accion::Trazo(Box::new(t));
+        self.seguir_trazo(p);
+    }
+
 }
