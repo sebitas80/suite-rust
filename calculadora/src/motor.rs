@@ -961,3 +961,41 @@ impl Calc {
         (self.a_entero(&self.actual()) as u128 & self.mascara()) as u64
     }
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+    use Tecla::*;
+
+    /// Teclea una secuencia: dígitos, + - * /, = y algunas letras.
+    fn teclas(c: &mut Calc, s: &str) {
+        for k in s.chars() {
+            let t = match k {
+                '0'..='9' => Digito(k as u8 - b'0'),
+                'A'..='F' => Digito(k as u8 - b'A' + 10),
+                ',' => Coma,
+                '+' => Operador(Op::Sumar),
+                '-' => Operador(Op::Restar),
+                '*' => Operador(Op::Multiplicar),
+                '/' => Operador(Op::Dividir),
+                '^' => Operador(Op::Potencia),
+                '&' => Operador(Op::Y),
+                '|' => Operador(Op::O),
+                '<' => Operador(Op::Izquierda),
+                '=' => Igual,
+                '%' => Porcentaje,
+                '(' => Abrir,
+                ')' => Cerrar,
+                's' => Unaria(super::Unaria::Raiz),
+                'n' => Signo,
+                'c' => C,
+                'e' => Ce,
+                'b' => Borrar,
+                ' ' => continue,
+                _ => panic!("tecla {k}"),
+            };
+            c.pulsar(t);
+        }
+    }
+
+}
