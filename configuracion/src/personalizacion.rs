@@ -156,3 +156,18 @@ const PALETA: [(&str, u32); 32] = [
     ("Púrpura", 0x744DA9), ("Iris", 0x8764B8), ("Púrpura sombra", 0x8E8CD8), ("Gris azulado", 0x68768A),
     ("Gris tormenta", 0x4C4A48), ("Gris", 0x7A7574), ("Arena", 0x847545), ("Salvia", 0x647C64),
 ];
+
+fn mezclar(c: u32, con: u32, cuanto: f32) -> [u8; 3] {
+    let canal = |d: u32| {
+        let (a, b) = (((c >> d) & 0xFF) as f32, ((con >> d) & 0xFF) as f32);
+        (a + (b - a) * cuanto).round() as u8
+    };
+    [canal(16), canal(8), canal(0)]
+}
+
+/// Los ocho tonos que Windows guarda para un color: tres claros, el color, tres oscuros y uno más.
+pub fn tonos(c: u32) -> Vec<u8> {
+    let (blanco, negro) = (0xFFFFFF, 0x000000);
+    let lista = [mezclar(c, blanco, 0.65), mezclar(c, blanco, 0.45), mezclar(c, blanco, 0.22), mezclar(c, c, 0.0), mezclar(c, negro, 0.18), mezclar(c, negro, 0.36), mezclar(c, negro, 0.55), mezclar(c, blanco, 0.0)];
+    lista.iter().enumerate().flat_map(|(i, [r, g, b])| [*r, *g, *b, if i == 7 { 0 } else { 0xFF }]).collect()
+}
