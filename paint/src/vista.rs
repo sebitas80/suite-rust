@@ -208,4 +208,21 @@ impl Paint {
         l.rellenar(Rect::new(a.x, a.y, REGLA - 1.0, REGLA - 1.0), fondo);
     }
 
+    /// (pista, pulgar, cuánto se puede desplazar) de cada barra.
+    fn barra(&self, vertical: bool, r: Rect) -> Option<(Rect, Rect, f32)> {
+        let a = self.area;
+        let extra = self.sobrante();
+        let (contenido, vista) = if vertical { (r.h + extra.1, a.h) } else { (r.w + extra.0, a.w) };
+        let maximo = contenido - vista;
+        if maximo <= 0.0 {
+            return None;
+        }
+        let pista = if vertical { Rect::new(a.derecha() - BARRA - 2.0, a.y + 2.0, BARRA, a.h - BARRA - 6.0) } else { Rect::new(a.x + 2.0, a.abajo() - BARRA - 2.0, a.w - BARRA - 6.0, BARRA) };
+        let largo_pista = if vertical { pista.h } else { pista.w };
+        let largo = (largo_pista * vista / contenido).max(30.0).min(largo_pista);
+        let pos = (largo_pista - largo) * (if vertical { self.desp.1 } else { self.desp.0 } / maximo).clamp(0.0, 1.0);
+        let pulgar = if vertical { Rect::new(pista.x + 2.0, pista.y + pos, BARRA - 4.0, largo) } else { Rect::new(pista.x + pos, pista.y + 2.0, largo, BARRA - 4.0) };
+        Some((pista, pulgar, maximo))
+    }
+
 }
