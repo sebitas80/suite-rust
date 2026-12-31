@@ -113,7 +113,8 @@ try {
             'minimizar' { Enviar 0x112 0xF020 0; Start-Sleep -Milliseconds 400 }
             'bandeja' { Enviar 0x8001 0 0x202; Start-Sleep -Milliseconds 400 }
             'estado'  { [U]::Estado($h) }
-            'foto'    { Start-Sleep -Milliseconds 400; & (Join-Path $PSScriptRoot 'capturar.ps1') -Ventana $h -Salida (Join-Path $fotos "$($a[1]).png") | Out-Null; "foto $($a[1])" }
+            # Si quedó minimizada (por ejemplo, con Win+D), se restaura sin traerla al frente.
+            'foto'    { if ([U]::Estado($h) -like '*minimizada=True*') { [U]::ShowWindow($h, 4) | Out-Null; "se restauro antes de la foto" }; Start-Sleep -Milliseconds 400; &(Join-Path $PSScriptRoot 'capturar.ps1') -Ventana $h -Salida (Join-Path $fotos "$($a[1]).png") | Out-Null; "foto $($a[1])" }
             'menu'    { [U]::Textos([U]::Dialogo($p.Id)) }
             'dialogo' {
                 Start-Sleep -Milliseconds 400
