@@ -371,4 +371,45 @@ impl Recortes {
         })
     }
 
+    /// Recorta lo elegido de la pantalla congelada.
+    fn recortar_seleccion(&mut self) -> Respuesta {
+        if !matches!(self.fase, Fase::Eligiendo(_)) {
+            return Respuesta::pintar();
+        }
+        let Fase::Eligiendo(s) = std::mem::replace(&mut self.fase, Fase::Inicio) else { return Respuesta::pintar() };
+        let px = &s.imagen.px;
+        let zona = |c: Caja| {
+            let (x0, y0) = (c.0.clamp(0, px.ancho as i32), c.1.clamp(0, px.alto as i32));
+            let (x1, y1) = ((c.0 + c.2).clamp(0, px.ancho as i32), (c.1 + c.3).clamp(0, px.alto as i32));
+            (x1 - x0 >= 2 && y1 - y0 >= 2).then(|| (x0 as u32, y0 as u32, (x1 - x0) as u32, (y1 - y0) as u32))
+        };
+        let recorte = match self.modo {
+            Modo::Rectangulo => s.marcado().and_then(zona).map(|z| marcas::recortar(px, z)),
+            Modo::Ventana => captura::ventana_en(&s.ventanas, s.hasta.0, s.hasta.1).and_then(zona).map(|z| marcas::recortar(px, z)),
+            Modo::Completa => Some(px.clone()),
+            Modo::Libre => {
+                let menor = s.camino.iter().fold((f32::MAX, f32::MAX), |m, p| (m.0.min(p.0), m.1.min(p.1)));
+                let mayor = s.camino.iter().fold((f32::MIN, f32::MIN), |m, p| (m.0.max(p.0), m.1.max(p.1)));
+                let caja = (menor.0.floor() as i32, menor.1.floor() as i32, (mayor.0 - menor.0).ceil() as i32, (mayor.1 - menor.1).ceil() as i32);
+                (s.camino.len() > 2).then(|| zona(caja)).flatten().map(|z| {
+                    let mut r = marcas::recortar(px, z);
+                    let contorno: Vec<(f32, f32)> = s.camino.iter().map(|p| (p.0 - z.0 as f32, p.1 - z.1 as f32)).collect();
+                    marcas::enmascarar(&mut r, &contorno);
+                    r
+                })
+            }
+        };
+        match recorte {
+            Some(px) => self.terminar(px),
+            // Un clic sin arrastrar: se sigue eligiendo.
+            None => {
+                let mut s = s;
+                s.desde = None;
+                s.camino.clear();
+                self.fase = Fase::Eligiendo(s);
+                Respuesta::pintar()
+            }
+        }
+    }
+
 }
