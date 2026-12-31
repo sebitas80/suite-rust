@@ -15,3 +15,13 @@ pub enum Error {
     Invalida,
     Desbordamiento,
 }
+
+impl Error {
+    pub fn mensaje(self) -> &'static str {
+        match self {
+            Error::DivisionPorCero => "No se puede dividir por cero",
+            Error::Invalida => "Entrada no válida",
+            Error::Desbordamiento => "Desbordamiento",
+        }
+    }
+}
