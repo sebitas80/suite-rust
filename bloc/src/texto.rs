@@ -462,4 +462,33 @@ impl Texto {
         None
     }
 
+    /// Reemplaza todas las apariciones; se deshace de una vez. Devuelve cuántas fueron.
+    pub fn reemplazar_todo(&mut self, aguja: &str, nuevo: &str, mayusculas: bool, antes: (Pos, Pos)) -> usize {
+        let letras: Vec<char> = aguja.chars().collect();
+        if letras.is_empty() {
+            return 0;
+        }
+        let hallados: Vec<(usize, Vec<(usize, usize)>)> = self
+            .lineas
+            .iter()
+            .enumerate()
+            .map(|(i, l)| (i, en_renglon(&l.texto, &letras, mayusculas)))
+            .filter(|(_, h)| !h.is_empty())
+            .collect();
+        let (Some(primero), Some(ultimo)) = (hallados.first().map(|h| h.0), hallados.last().map(|h| h.0)) else { return 0 };
+        let a = Pos { linea: primero, col: 0 };
+        let b = Pos { linea: ultimo, col: self.lineas[ultimo].texto.len() };
+        let mut t = self.trozo(a, b);
+        let mut cuantos = 0;
+        for (i, h) in hallados {
+            let s = &mut t[i - primero].0;
+            for (x, y) in h.into_iter().rev() {
+                s.replace_range(x..y, nuevo);
+                cuantos += 1;
+            }
+        }
+        self.cortado = true;
+        self.reemplazar(a, b, t, Tipo::Otro, antes);
+        cuantos
+    }
 }
