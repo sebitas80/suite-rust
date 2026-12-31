@@ -600,4 +600,30 @@ impl Num {
         Num::crear(self.neg, d, self.exp + sobran as i32).unwrap_or_else(|_| self.clone())
     }
 
+    /// Como lo muestra la calculadora. `miles` puede ser `None`; `cientifica` fuerza la notación.
+    pub fn mostrar(&self, cifras: usize, coma: char, miles: Option<char>, cientifica: bool) -> String {
+        let n = self.redondeado(cifras);
+        if n.es_cero() {
+            return "0".into();
+        }
+        let letras: String = n.d.iter().rev().map(|c| (b'0' + c) as char).collect();
+        let grado = n.magnitud();
+        let signo = if n.neg { "-" } else { "" };
+        if cientifica || grado >= cifras as i32 || (grado < 0 && (-grado - 1) as usize + letras.len() > cifras) {
+            let (primera, resto) = letras.split_at(1);
+            return format!("{signo}{primera}{coma}{resto}e{}{}", if grado < 0 { '-' } else { '+' }, grado.abs());
+        }
+        let (entera, decimal) = if grado < 0 {
+            ("0".to_string(), "0".repeat((-grado - 1) as usize) + &letras)
+        } else {
+            let corte = grado as usize + 1;
+            match letras.len() > corte {
+                true => (letras[..corte].to_string(), letras[corte..].to_string()),
+                false => (letras.clone() + &"0".repeat(corte - letras.len()), String::new()),
+            }
+        };
+        let entera = agrupar(&entera, 3, miles);
+        if decimal.is_empty() { format!("{signo}{entera}") } else { format!("{signo}{entera}{coma}{decimal}") }
+    }
+
 }
