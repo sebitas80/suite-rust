@@ -48,3 +48,21 @@ pub struct Documento {
     /// El paso en que estaba al guardar (0 = sin tocar).
     guardado: u64,
 }
+
+impl Documento {
+    pub fn nuevo(fondo: Mapa) -> Documento {
+        let mut d = Documento {
+            vista: EnPantalla::nueva(fondo.a_pixeles()),
+            capas: vec![Capa { mapa: fondo, visible: true }],
+            activa: 0,
+            translucida: false,
+            hechos: Vec::new(),
+            deshechos: Vec::new(),
+            numero: 0,
+            guardado: 0,
+        };
+        d.rehacer_vista();
+        d
+    }
+
+}
