@@ -102,4 +102,22 @@ impl Editor {
         Rect::new(self.area.x + IZQ, self.area.y + ARRIBA, (self.area.w - IZQ - DER).max(50.0), (self.area.h - ARRIBA).max(self.alto_fila))
     }
 
+    fn corte(&self) -> Option<f32> {
+        self.ajuste.then(|| self.zona().w)
+    }
+
+    fn parrafo(&mut self, t: &Texto, i: usize) -> Rc<Parrafo> {
+        let linea = &t.lineas()[i];
+        let cuadro = self.cuadro;
+        if let Some(e) = self.armados.get_mut(&linea.id) {
+            e.1 = cuadro;
+            return e.0.clone();
+        }
+        let corte = self.corte();
+        let p = self.tipo.parrafo(&linea.texto, &self.fuente, corte).or_else(|| self.tipo.parrafo("", &self.fuente, corte));
+        let p = Rc::new(p.expect("DirectWrite no arma texto"));
+        self.armados.insert(linea.id, (p.clone(), cuadro));
+        p
+    }
+
 }
