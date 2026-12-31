@@ -230,4 +230,14 @@ impl Unidad {
     fn a_base(&self, x: &Num) -> Resultado {
         x.sumar(&valor(self.corrimiento))?.por(&valor(self.num))?.entre(&valor(self.den))
     }
+    fn de_base(&self, x: &Num) -> Resultado {
+        x.por(&valor(self.den))?.entre(&valor(self.num))?.restar(&valor(self.corrimiento))
+    }
+}
+
+pub fn convertir(c: &Categoria, de: usize, a: usize, x: &Num) -> Resultado {
+    if de == a {
+        return Ok(x.clone());
+    }
+    c.unidades[a].de_base(&c.unidades[de].a_base(x)?)
 }
