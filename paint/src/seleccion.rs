@@ -189,4 +189,21 @@ impl Paint {
         self.redibujar_seleccion();
     }
 
+    pub fn redibujar_seleccion(&mut self) {
+        let clave = self.transparente.then(|| opaco(self.color2));
+        let Some(s) = &mut self.seleccion else { return };
+        let (Some(flotante), Some(base)) = (&s.flotante, &s.base) else { return };
+        let mut pegar = flotante.escalar(s.caja.ancho(), s.caja.alto());
+        if let Some(clave) = clave {
+            pegar.px.iter_mut().filter(|c| **c == clave).for_each(|c| *c = TRANSPARENTE);
+        }
+        let nueva = s.caja.cortar(base.entera());
+        let zona = nueva.unir(s.tocada);
+        s.tocada = zona;
+        let capa = self.doc.mapa_mut();
+        capa.pegar(&base.copiar(zona), zona.x0, zona.y0, false);
+        capa.pegar(&pegar, s.caja.x0, s.caja.y0, true);
+        self.doc.componer(zona);
+    }
+
 }
