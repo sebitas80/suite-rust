@@ -77,3 +77,37 @@ fn principal() -> Vec<Fila> {
     f.push(original('\u{E928}', "Programa Windows Insider", "Probar versiones antes de tiempo", "ms-settings:windowsinsider"));
     f
 }
+
+static HISTORIAL: fondo::Guardado<Vec<(String, String)>> = fondo::Guardado::nuevo();
+
+/// (título, "fecha · resultado") de las últimas actualizaciones.
+fn leer_historial() -> windows::core::Result<Vec<(String, String)>> {
+    unsafe {
+        let sesion: IUpdateSession = CoCreateInstance(&UpdateSession, None, CLSCTX_ALL)?;
+        let buscador = sesion.CreateUpdateSearcher()?;
+        let total = buscador.GetTotalHistoryCount()?.min(100);
+        if total == 0 {
+            return Ok(Vec::new());
+        }
+        let lista = buscador.QueryHistory(0, total)?;
+        let mut v = Vec::new();
+        for i in 0..lista.Count()? {
+            let e = lista.get_Item(i)?;
+            let titulo = e.Title()?.to_string();
+            if titulo.is_empty() {
+                continue;
+            }
+            // Las fechas vienen en días desde el 30/12/1899.
+            let unix = ((e.Date()? - 25_569.0) * 86_400.0) as i64;
+            let resultado = match e.ResultCode()?.0 {
+                2 => "Instalada",
+                3 => "Instalada con errores",
+                4 => "No se pudo instalar",
+                5 => "Cancelada",
+                _ => "En curso",
+            };
+            v.push((titulo, format!("{} · {resultado}", crate::tiempo::fecha_de_unix(unix))));
+        }
+        Ok(v)
+    }
+}
