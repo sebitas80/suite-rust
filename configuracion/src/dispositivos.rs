@@ -89,3 +89,41 @@ fn quitar(id: String, nombre: String) {
     });
     EMPAREJADOS.olvidar();
 }
+
+fn bluetooth() -> Vec<Fila> {
+    let mut f = Vec::new();
+    match radios::buscar(RadioKind::Bluetooth) {
+        Some(a) => {
+            let detalle = if a.bloqueada {
+                "Apagado desde un botón del equipo".to_string()
+            } else if a.encendida {
+                format!("Se puede detectar como \"{}\"", crate::sistema::nombre_del_equipo())
+            } else {
+                String::new()
+            };
+            f.push(interruptor('\u{E702}', "Bluetooth", detalle, a.encendida, |si| {
+                radios::poner(RadioKind::Bluetooth, si);
+            }));
+        }
+        None => f.push(valor('\u{E702}', "Este equipo no tiene Bluetooth", "")),
+    }
+    f.push(boton('\u{E710}', "Agregar dispositivo", "Auriculares, mandos, teclados, pantallas…", "Agregar", || {
+        cambios::abrir_programa("ms-settings-connectabledevices:devicediscovery", "");
+        EMPAREJADOS.olvidar();
+    }));
+    f.push(grupo("Dispositivos emparejados"));
+    match EMPAREJADOS.pedir(|| emparejados().unwrap_or_default()) {
+        None => f.push(valor('\u{E895}', "Buscando…", "")),
+        Some(v) if v.is_empty() => f.push(valor('\u{E702}', "No hay dispositivos emparejados", "")),
+        Some(v) => {
+            for d in v {
+                let estado = if d.conectado { "Conectado" } else { "Sin conectar" };
+                let (id, nombre) = (d.id.clone(), d.nombre.clone());
+                f.push(boton('\u{E702}', d.nombre, estado, "Quitar", move || quitar(id.clone(), nombre.clone())));
+            }
+        }
+    }
+    f.push(boton('\u{E72C}', "Actualizar la lista", "", "Actualizar", || EMPAREJADOS.olvidar()));
+    f.push(original('\u{E713}', "Más opciones de Bluetooth", "Iconos, avisos y detección", "ms-settings:bluetooth"));
+    f
+}
