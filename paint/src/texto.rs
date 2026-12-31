@@ -138,3 +138,25 @@ pub fn escribir(texto: &str, f: &Fuente, ancho: i32, cursor: usize) -> Escrito {
         Escrito { mascara, cursor: lugar }
     }
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn corta_por_palabras() {
+        let letras = |s: &str| s.len() as i32;
+        let t = "uno dos tres\ncuatro";
+        let r: Vec<&str> = renglones(t, 8, letras).into_iter().map(|(a, b)| &t[a..b]).collect();
+        assert_eq!(r, ["uno dos ", "tres", "cuatro"]);
+        let r: Vec<&str> = renglones("abcdefghij", 4, letras).into_iter().map(|(a, b)| &"abcdefghij"[a..b]).collect();
+        assert_eq!(r, ["abcd", "efgh", "ij"]);
+    }
+
+    #[test]
+    fn escribe_algo() {
+        let e = escribir("Hola", &Fuente::default(), 200, 4);
+        assert!(e.mascara.v.iter().any(|&c| c > 128));
+        assert!(e.cursor.0 > 10 && e.cursor.2 > 10);
+    }
+}
