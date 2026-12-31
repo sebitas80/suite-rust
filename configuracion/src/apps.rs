@@ -311,3 +311,13 @@ fn arranques() -> Vec<Arranque> {
     }
     v
 }
+
+/// `GoogleChromeAutoLaunch_3C2E…` es "GoogleChrome"; los accesos directos van sin `.lnk`.
+pub fn nombre_de_arranque(n: &str) -> &str {
+    let n = n.strip_suffix(".lnk").unwrap_or(n);
+    let n = match n.rsplit_once('_') {
+        Some((antes, codigo)) if codigo.len() >= 16 && codigo.chars().all(|c| c.is_ascii_hexdigit()) => antes,
+        _ => n,
+    };
+    n.strip_suffix("AutoLaunch").unwrap_or(n)
+}
