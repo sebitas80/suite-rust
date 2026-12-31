@@ -214,4 +214,15 @@ mod pruebas {
         assert_eq!(en(&px, 5, 10), [0, 255, 255, 255]);
     }
 
+    #[test]
+    fn formas() {
+        let r = marca(Tipo::Forma(Forma::Rectangulo), 0, 2.0, &[(2.0, 2.0), (18.0, 12.0)]);
+        assert!(r.tocada(10.0, 2.0, 1.0) && r.tocada(18.0, 7.0, 1.0));
+        assert!(!r.tocada(10.0, 7.0, 1.0));
+        let f = marca(Tipo::Forma(Forma::Flecha), 0, 2.0, &[(0.0, 0.0), (50.0, 0.0)]);
+        assert_eq!(f.lineas().len(), 2);
+        let e = marca(Tipo::Forma(Forma::Elipse), 0, 2.0, &[(0.0, 0.0), (20.0, 10.0)]);
+        assert!(e.tocada(20.0, 5.0, 0.5) && !e.tocada(10.0, 5.0, 0.5));
+    }
+
 }
