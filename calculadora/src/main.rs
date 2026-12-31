@@ -655,3 +655,15 @@ impl Calculadora {
         }
     }
 }
+
+/// Lo escrito en el conversor, con separadores de miles y coma.
+fn tecleado(e: &str) -> String {
+    let (signo, e) = e.strip_prefix('-').map_or(("", e), |r| ("-", r));
+    let (entera, decimal) = e.split_once('.').map_or((e, None), |(a, b)| (a, Some(b)));
+    let mut salida = format!("{signo}{}", numero::agrupar(entera, 3, Some('.')));
+    if let Some(d) = decimal {
+        salida.push(',');
+        salida += d;
+    }
+    salida
+}
