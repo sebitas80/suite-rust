@@ -424,4 +424,14 @@ impl Paint {
         true
     }
 
+    pub fn asentar_texto(&mut self) {
+        let Some(c) = self.cuadro.take() else { return };
+        if c.texto.trim().is_empty() {
+            self.restaurar_texto(&c);
+        } else {
+            self.doc.anotar(&c.original, c.pintado);
+            self.miniaturas.clear();
+        }
+    }
+
 }
