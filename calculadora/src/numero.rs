@@ -110,4 +110,31 @@ impl Num {
         Ok(Num { neg, d, exp })
     }
 
+    pub fn entero(v: i64) -> Num {
+        Self::leer(&v.to_string()).unwrap_or_default()
+    }
+
+    /// Entiende "-12.5", "3e-7" y "1.e+20" (punto decimal).
+    pub fn leer(s: &str) -> Option<Num> {
+        let s = s.trim();
+        let (neg, s) = match s.strip_prefix('-') {
+            Some(r) => (true, r),
+            None => (false, s),
+        };
+        let (mantisa, exponente) = match s.split_once(['e', 'E']) {
+            Some((m, e)) => (m, if e.is_empty() || e == "+" || e == "-" { 0 } else { e.trim_start_matches('+').parse::<i32>().ok()? }),
+            None => (s, 0),
+        };
+        let (entera, decimal) = mantisa.split_once('.').unwrap_or((mantisa, ""));
+        if entera.is_empty() && decimal.is_empty() {
+            return None;
+        }
+        let mut d = Vec::with_capacity(entera.len() + decimal.len());
+        for c in entera.chars().chain(decimal.chars()) {
+            d.push(c.to_digit(10)? as u8);
+        }
+        d.reverse();
+        Num::crear(neg, d, exponente.saturating_sub(decimal.len() as i32)).ok()
+    }
+
 }
