@@ -255,3 +255,31 @@ pub struct Calc {
     pub miles: Option<char>,
     semilla: u64,
 }
+
+impl Calc {
+    pub fn nueva() -> Calc {
+        Calc {
+            modo: Modo::Estandar,
+            entrada: None,
+            valor: Num::cero(),
+            pila: Vec::new(),
+            niveles: Vec::new(),
+            partes: Vec::new(),
+            operando: None,
+            listo: true,
+            terminado: false,
+            repetir: None,
+            error: None,
+            memoria: Vec::new(),
+            historial: Vec::new(),
+            angulo: Angulo::Grados,
+            cientifica: false,
+            base: 10,
+            bits: 64,
+            coma: ',',
+            miles: Some('.'),
+            semilla: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_nanos() as u64 | 1),
+        }
+    }
+
+}
