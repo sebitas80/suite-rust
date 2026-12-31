@@ -274,4 +274,14 @@ impl Paint {
         }
     }
 
+    pub fn guardar_ajustes(&self) {
+        let d = carpeta();
+        let _ = std::fs::create_dir_all(&d);
+        let propios: Vec<String> = self.propios.iter().map(|c| format!("{c:06X}")).collect();
+        let _ = std::fs::write(
+            d.join("ajustes.txt"),
+            format!("reglas={}\ncuadricula={}\nestado={}\npropios={}\n", u8::from(self.reglas), u8::from(self.cuadricula), u8::from(self.barra_estado), propios.join(",")),
+        );
+    }
+
 }
