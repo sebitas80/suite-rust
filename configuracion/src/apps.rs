@@ -121,3 +121,25 @@ fn de_la_tienda() -> windows::core::Result<Vec<Instalada>> {
     }
     Ok(v)
 }
+
+fn todas() -> Vec<Instalada> {
+    let mut v = del_registro();
+    v.extend(de_la_tienda().unwrap_or_default());
+    v.sort_by_key(|a| a.nombre.to_lowercase());
+    v.dedup_by(|a, b| a.nombre == b.nombre && a.version == b.version);
+    v
+}
+
+/// El programa y sus argumentos dentro de un `UninstallString`.
+pub fn partir(comando: &str) -> (String, String) {
+    let c = comando.trim();
+    if let Some(r) = c.strip_prefix('"')
+        && let Some((p, resto)) = r.split_once('"')
+    {
+        return (p.to_string(), resto.trim().to_string());
+    }
+    match c.to_ascii_lowercase().find(".exe") {
+        Some(i) => (c[..i + 4].to_string(), c[i + 4..].trim().to_string()),
+        None => (c.to_string(), String::new()),
+    }
+}
