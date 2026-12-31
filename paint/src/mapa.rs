@@ -58,4 +58,16 @@ impl Zona {
         Zona { x0: (c.0 - margen).floor() as i32, y0: (c.1 - margen).floor() as i32, x1: (c.2 + margen).ceil() as i32 + 1, y1: (c.3 + margen).ceil() as i32 + 1 }
     }
 
+    pub fn vacia(self) -> bool {
+        self.x1 <= self.x0 || self.y1 <= self.y0
+    }
+
+    pub fn ancho(self) -> i32 {
+        (self.x1 - self.x0).max(0)
+    }
+
+    pub fn alto(self) -> i32 {
+        (self.y1 - self.y0).max(0)
+    }
+
 }
