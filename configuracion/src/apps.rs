@@ -143,3 +143,27 @@ pub fn partir(comando: &str) -> (String, String) {
         None => (c.to_string(), String::new()),
     }
 }
+
+fn desinstalar(nombre: String, quitar: Quitar) {
+    if !shell::preguntar(crate::hwnd(), "Configuración", &format!("¿Desinstalar \"{nombre}\"?"), "Esta aplicación y su información se van a quitar.", "Desinstalar") {
+        return;
+    }
+    match quitar {
+        Quitar::Comando(c) => {
+            let (programa, parametros) = partir(&c);
+            cambios::abrir_programa(&programa, &parametros);
+            INSTALADAS.olvidar();
+        }
+        Quitar::Paquete(id) => {
+            cambios::aplicar(&format!("desinstalar:{id}"), 1, || {
+                fondo::lanzar(move || {
+                    if let Ok(g) = PackageManager::new() {
+                        let _ = g.RemovePackageAsync(&HSTRING::from(id)).and_then(|o| o.join());
+                    }
+                    INSTALADAS.olvidar();
+                });
+                true
+            });
+        }
+    }
+}
