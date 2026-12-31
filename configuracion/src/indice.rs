@@ -97,3 +97,15 @@ pub const PAGINAS: &[Pagina] = &[
     ("update/historial", "Historial de actualizaciones", '\u{E81C}', "Lo que se instaló y cuándo"),
     ("update/opciones", "Opciones avanzadas", '\u{E713}', "Horas activas, reinicios, otras actualizaciones"),
 ];
+
+pub fn seccion(id: &str) -> &str {
+    id.split('/').next().unwrap_or(id)
+}
+
+pub fn madre(id: &str) -> Option<&str> {
+    id.rfind('/').map(|i| &id[..i])
+}
+
+pub fn hijas(id: &str) -> impl Iterator<Item = &'static Pagina> + '_ {
+    PAGINAS.iter().filter(move |p| madre(p.0) == Some(id))
+}
