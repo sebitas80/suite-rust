@@ -65,3 +65,18 @@ pub fn pagina(id: &str) -> Vec<Fila> {
         _ => Vec::new(),
     }
 }
+
+fn informacion() -> Vec<Fila> {
+    let (nombre, correo_o_local) = resumen();
+    let cuenta = if cambios::en_prueba() { "usuario".to_string() } else { usuario() };
+    let admin = datos(&usuario()).1;
+    let mut f = vec![valor('\u{E77B}', "Nombre", nombre), valor('\u{E77B}', "Usuario", cuenta), valor('\u{E716}', "Tipo de cuenta", tipo(admin)), valor('\u{E715}', "Cuenta", correo_o_local)];
+    f.push(original('\u{E722}', "Cambiar la foto", "Elegir un archivo o sacarse una", "ms-settings:yourinfo"));
+    f.push(boton('\u{E8D4}', "Administrar mi cuenta de Microsoft", "En el navegador", "Abrir", || {
+        cambios::abrir_programa("https://account.microsoft.com/", "");
+    }));
+    f.push(boton('\u{E716}', "Cambiar el nombre o el tipo de cuenta", "La ventana de cuentas de usuario", "Abrir", || {
+        cambios::abrir_programa("netplwiz.exe", "");
+    }));
+    f
+}
