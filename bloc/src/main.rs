@@ -488,4 +488,15 @@ impl Bloc {
         Respuesta::pintar()
     }
 
+    /// Sin sesión: pregunta por cada pestaña sin guardar y recién después cierra.
+    fn cerrar_ventana(&mut self) -> Respuesta {
+        if !self.persistir
+            && let Some(i) = self.pestanas.iter().position(Pestana::sin_guardar)
+        {
+            return self.pedir_cierre(i, Seguir::CerrarVentana);
+        }
+        self.anotar();
+        Respuesta::luego(ventana::destruir)
+    }
+
 }
