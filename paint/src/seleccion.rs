@@ -381,4 +381,47 @@ impl Paint {
         self.doc.componer(zona);
     }
 
+    pub fn escribir(&mut self, ch: char) {
+        let Some(c) = &mut self.cuadro else { return };
+        c.texto.insert(c.cursor, ch);
+        c.cursor += ch.len_utf8();
+        self.redibujar_texto();
+    }
+
+    /// Las teclas de edición dentro del cuadro de texto; `false` si no era una.
+    pub fn tecla_de_texto(&mut self, vk: u16, ctrl: bool) -> bool {
+        let pegado = (vk == 0x56 && ctrl).then(|| kit::campo::pegar(self.hwnd)).flatten();
+        let Some(c) = &mut self.cuadro else { return false };
+        let previa = c.texto[..c.cursor].chars().next_back().map_or(0, char::len_utf8);
+        let siguiente = c.texto[c.cursor..].chars().next().map_or(0, char::len_utf8);
+        match vk {
+            0x08 if previa > 0 => {
+                c.cursor -= previa;
+                c.texto.remove(c.cursor);
+            }
+            0x2E if siguiente > 0 => {
+                c.texto.remove(c.cursor);
+            }
+            0x0D => {
+                c.texto.insert(c.cursor, '\n');
+                c.cursor += 1;
+            }
+            0x25 => c.cursor -= previa,
+            0x27 => c.cursor += siguiente,
+            0x24 => c.cursor = c.texto[..c.cursor].rfind('\n').map_or(0, |i| i + 1),
+            0x23 => c.cursor = c.texto[c.cursor..].find('\n').map_or(c.texto.len(), |i| c.cursor + i),
+            0x56 if ctrl => {
+                if let Some(t) = pegado {
+                    let t = t.replace("\r\n", "\n");
+                    c.texto.insert_str(c.cursor, &t);
+                    c.cursor += t.len();
+                }
+            }
+            0x08 | 0x2E | 0x26 | 0x28 => {}
+            _ => return false,
+        }
+        self.redibujar_texto();
+        true
+    }
+
 }
