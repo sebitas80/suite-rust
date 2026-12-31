@@ -692,4 +692,17 @@ mod pruebas {
         assert_eq!(Num::leer("x"), None);
     }
 
+    #[test]
+    fn cuentas_exactas() {
+        assert_eq!(ver(n("0.1").sumar(&n("0.2"))), "0.3");
+        assert_eq!(ver(n("1").entre(&n("3")).and_then(|t| t.por(&n("3")))), "1");
+        assert_eq!(ver(n("10").restar(&n("10.5"))), "-0.5");
+        assert_eq!(ver(n("99999999999999999999").por(&n("99999999999999999999"))), "9.9999999999999999998e+39");
+        assert_eq!(ver(n("1").entre(&n("7"))), "0.14285714285714285714285714285714");
+        assert_eq!(n("1").entre(&n("0")), Err(Error::DivisionPorCero));
+        assert_eq!(ver(n("1e30").sumar(&n("1")).and_then(|t| t.restar(&n("1e30")))), "1");
+        assert_eq!(n("-3").comparar(&n("2")), std::cmp::Ordering::Less);
+        assert_eq!(n("-30").comparar(&n("-4")), std::cmp::Ordering::Less);
+    }
+
 }
