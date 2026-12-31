@@ -87,4 +87,82 @@ impl Paint {
         self.menu = Some(Menu::de_barra(r.x, y, elementos).con_ancho(ancho).con_alto(alto));
     }
 
+    pub fn accion_del_menu(&mut self, id: u32) -> Respuesta {
+        self.menu = None;
+        let centro = (self.area.x + self.area.w / 2.0, self.area.y + self.area.h / 2.0);
+        match id {
+            1 => return self.puede_perder(Siguiente::Nuevo),
+            2 => return self.puede_perder(Siguiente::Abrir(None)),
+            3 => return self.guardar(Siguiente::Nada),
+            4 => return self.guardar_como(Siguiente::Nada),
+            5..=7 => self.fondo_de_escritorio(id - 5),
+            8 => self.abrir_propiedades(),
+            9 => return self.puede_perder(Siguiente::Cerrar),
+            20 => self.deshacer(),
+            21 => self.rehacer(),
+            22 => self.cortar(),
+            23 => self.copiar(),
+            24 => self.pegar(),
+            25 => return self.pegar_desde(),
+            26 => self.seleccionar_todo(),
+            27 => self.invertir_seleccion(),
+            28 => self.eliminar_seleccion(),
+            40 => self.zoom_al_centro(true),
+            41 => self.zoom_al_centro(false),
+            42 => self.poner_zoom(1.0, centro.0, centro.1),
+            43 => self.ajustar_a_ventana(),
+            44..=46 => {
+                match id {
+                    44 => self.reglas = !self.reglas,
+                    45 => self.cuadricula = !self.cuadricula,
+                    _ => self.barra_estado = !self.barra_estado,
+                }
+                self.guardar_ajustes();
+            }
+            47 => return self.pantalla_completa(true),
+            60 => self.usar(Herramienta::Rectangular),
+            61 => self.usar(Herramienta::Libre),
+            62 => {
+                self.transparente = !self.transparente;
+                self.redibujar_seleccion();
+            }
+            80 => self.transformar(|m| m.girar(1)),
+            81 => self.transformar(|m| m.girar(3)),
+            82 => self.transformar(|m| m.girar(2)),
+            83 => self.transformar(|m| m.voltear(true)),
+            84 => self.transformar(|m| m.voltear(false)),
+            90..=98 => {
+                self.usar(Herramienta::Pincel);
+                self.pincel = Pincel::TODOS[id as usize - 90];
+            }
+            100 | 101 => {
+                self.contorno = id == 101;
+                self.redibujar_forma();
+            }
+            102 | 103 => {
+                self.relleno = id == 103;
+                self.redibujar_forma();
+            }
+            110..=120 => self.poner_zoom(ZOOMS[ZOOMS.len() - 1 - (id as usize - 110)], centro.0, centro.1),
+            130..=139 => {
+                self.fuente.familia = FAMILIAS[id as usize - 130].into();
+                self.redibujar_texto();
+            }
+            150..=165 => {
+                self.fuente.tamano = TAMANOS[id as usize - 150];
+                self.redibujar_texto();
+            }
+            198 => {
+                let r = self.zonas.rect(Z::MenuFiguras).unwrap_or_default();
+                let resto = Forma::TODAS.iter().enumerate().skip(12).map(|(i, f)| Elemento::item(200 + i as u32, f.nombre()).opcion(self.figura == *f)).collect();
+                self.menu = Some(Menu::de_barra(r.x, r.abajo() + 2.0, resto).con_ancho(270.0));
+            }
+            200..=222 => {
+                self.usar(Herramienta::Forma);
+                self.figura = Forma::TODAS[id as usize - 200];
+            }
+            _ => {}
+        }
+        Respuesta::pintar()
+    }
 }
