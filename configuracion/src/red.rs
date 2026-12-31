@@ -18,3 +18,18 @@ use windows::Win32::Networking::WinSock::{AF_INET, AF_INET6, AF_UNSPEC, SOCKADDR
 use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
 use windows::core::{BOOL, HSTRING, PCWSTR};
 
+const INTERNET: &str = r"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
+
+pub fn pagina(id: &str) -> Vec<Fila> {
+    match id {
+        "red" => estado(),
+        "red/wifi" => wifi(),
+        "red/ethernet" => ethernet(),
+        "red/vpn" => vpn(),
+        "red/cobertura" => cobertura(),
+        "red/avion" => avion(),
+        "red/proxy" => proxy(),
+        "red/avanzada" => avanzada(),
+        _ => Vec::new(),
+    }
+}
