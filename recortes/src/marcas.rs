@@ -25,3 +25,37 @@ pub struct Marca {
     /// En píxeles de la captura sin recortar. Las formas guardan de dónde a dónde.
     pub puntos: Vec<(f32, f32)>,
 }
+
+/// Una zona de la captura: x, y, ancho y alto.
+pub type Zona = (u32, u32, u32, u32);
+
+impl Marca {
+    /// Las líneas quebradas que la dibujan.
+    pub fn lineas(&self) -> Vec<Vec<(f32, f32)>> {
+        let Tipo::Forma(forma) = self.tipo else { return vec![self.puntos.clone()] };
+        let (Some(&a), Some(&b)) = (self.puntos.first(), self.puntos.last()) else { return Vec::new() };
+        match forma {
+            Forma::Linea => vec![vec![a, b]],
+            Forma::Flecha => {
+                let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+                let largo = dx.hypot(dy);
+                if largo < 1.0 {
+                    return vec![vec![a, b]];
+                }
+                let punta = (self.grosor * 4.0).max(14.0).min(largo);
+                let angulo = dy.atan2(dx);
+                let ala = |giro: f32| {
+                    let g = angulo + std::f32::consts::PI + giro;
+                    (b.0 + punta * g.cos(), b.1 + punta * g.sin())
+                };
+                vec![vec![a, b], vec![ala(0.5), b, ala(-0.5)]]
+            }
+            Forma::Rectangulo => vec![vec![a, (b.0, a.1), b, (a.0, b.1), a]],
+            Forma::Elipse => {
+                let (cx, cy, rx, ry) = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0, (b.0 - a.0).abs() / 2.0, (b.1 - a.1).abs() / 2.0);
+                vec![(0..=96).map(|i| (i as f32 / 96.0 * std::f32::consts::TAU).sin_cos()).map(|(s, c)| (cx + rx * c, cy + ry * s)).collect()]
+            }
+        }
+    }
+
+}
