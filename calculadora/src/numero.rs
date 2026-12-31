@@ -666,3 +666,13 @@ fn gamma(x: f64) -> f64 {
     let a = C.iter().enumerate().skip(1).fold(C[0], |a, (i, c)| a + c / (x + i as f64));
     (2.0 * std::f64::consts::PI).sqrt() * t.powf(x + 0.5) * (-t).exp() * a
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    fn n(s: &str) -> Num {
+        Num::leer(s).unwrap()
+    }
+
+}
