@@ -628,4 +628,29 @@ impl Recortes {
         ((x - self.destino.x) * k + o.0, (y - self.destino.y) * k + o.1)
     }
 
+    /// Cuántos píxeles de la captura mide un DIP en pantalla.
+    pub fn px_por_dip(&self) -> f32 {
+        self.doc.as_ref().map_or(1.0, |d| d.vista.px.ancho as f32 / self.destino.w.max(1.0))
+    }
+
+    fn empezar_en_imagen(&mut self, x: f32, y: f32) {
+        let p = self.en_imagen(x, y);
+        let k = self.px_por_dip();
+        let tipo = match self.herramienta {
+            Herramienta::Boli => Some((Tipo::Boli, self.boli)),
+            Herramienta::Resaltador => Some((Tipo::Resaltador, self.resaltador)),
+            Herramienta::Formas => Some((Tipo::Forma(self.forma), self.formas)),
+            _ => None,
+        };
+        if let Some((tipo, (color, grosor))) = tipo {
+            // El grosor es el que se ve en pantalla.
+            self.trazo = Some(Marca { tipo, color: COLORES[color], grosor: grosor * k.max(1.0), puntos: vec![p] });
+        } else if self.herramienta == Herramienta::Recorte {
+            self.marco = Some((p, p));
+        } else if self.herramienta == Herramienta::Borrador {
+            self.borrar(p);
+        }
+        self.arrastrando = true;
+    }
+
 }
