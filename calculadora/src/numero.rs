@@ -705,4 +705,17 @@ mod pruebas {
         assert_eq!(n("-30").comparar(&n("-4")), std::cmp::Ordering::Less);
     }
 
+    #[test]
+    fn raices_y_potencias() {
+        assert_eq!(ver(n("2").raiz()), "1.4142135623730950488016887242097");
+        assert_eq!(ver(n("144").raiz()), "12");
+        assert_eq!(ver(n("27").raiz_n(&n("3"))), "3");
+        assert_eq!(ver(n("-8").raiz_n(&n("3"))), "-2");
+        assert_eq!(ver(n("2").elevado(&n("10"))), "1024");
+        assert_eq!(ver(n("2").elevado(&n("-2"))), "0.25");
+        assert_eq!(ver(n("2").elevado(&n("0.5"))), "1.4142135623730950488016887242097");
+        assert_eq!(n("-4").raiz(), Err(Error::Invalida));
+        assert_eq!(n("10").elevado(&n("20000")), Err(Error::Desbordamiento));
+    }
+
 }
