@@ -133,4 +133,106 @@ impl Paint {
         *hex = campo(format!("#{:06X}", de_hsv(*h, *s, *v)));
     }
 
+    pub fn evento_de_dialogo(&mut self, e: Evento) -> Respuesta {
+        match e {
+            Evento::Mover { x, y } => {
+                let cambio = self.zonas.mover(x, y);
+                if let Accion::Control(z) = self.accion {
+                    self.elegir_en_cuadro(z, x, y);
+                    return Respuesta::pintar();
+                }
+                return Respuesta::si(cambio);
+            }
+            Evento::Pulsar { x, y } | Evento::DobleClic { x, y } => match self.zonas.en(x, y) {
+                Some(Z::Aceptar) => self.aceptar_dialogo(),
+                Some(Z::Cancelar) => self.dialogo = None,
+                Some(Z::Campo(i)) => {
+                    // El campo cuenta desde donde empieza su texto.
+                    let x = x - self.zonas.rect(Z::Campo(i)).map_or(0.0, |r| r.x) - RELLENO;
+                    match &mut self.dialogo {
+                        Some(Dialogo::Tamano { campos, foco, .. }) => {
+                            *foco = i;
+                            campos.iter_mut().enumerate().for_each(|(n, c)| c.enfocado = n == i);
+                            campos[i].clic(x);
+                        }
+                        Some(Dialogo::Propiedades { campos, foco }) => {
+                            *foco = i;
+                            campos.iter_mut().enumerate().for_each(|(n, c)| c.enfocado = n == i);
+                            campos[i].clic(x);
+                        }
+                        Some(Dialogo::Colores { hex, .. }) => {
+                            hex.enfocado = true;
+                            hex.clic(x);
+                        }
+                        None => {}
+                    }
+                }
+                Some(Z::Unidad(px)) => {
+                    let (w, h) = self.medida();
+                    if let Some(Dialogo::Tamano { campos, pixeles, .. }) = &mut self.dialogo {
+                        *pixeles = px;
+                        campos[0] = campo(if px { w } else { 100.0 });
+                        campos[1] = campo(if px { h } else { 100.0 });
+                    }
+                }
+                Some(Z::Proporcion) => {
+                    if let Some(Dialogo::Tamano { proporcion, .. }) = &mut self.dialogo {
+                        *proporcion = !*proporcion;
+                    }
+                }
+                Some(z @ (Z::Matiz | Z::Saturacion)) => {
+                    self.accion = Accion::Control(z);
+                    self.elegir_en_cuadro(z, x, y);
+                }
+                _ => {}
+            },
+            Evento::Soltar { .. } => self.accion = Accion::Nada,
+            Evento::Caracter(c) => {
+                match &mut self.dialogo {
+                    Some(Dialogo::Tamano { campos, foco, .. }) if c.is_ascii_digit() || "-.,".contains(c) => campos[*foco].caracter(c),
+                    Some(Dialogo::Propiedades { campos, foco }) if c.is_ascii_digit() => campos[*foco].caracter(c),
+                    Some(Dialogo::Colores { h, s, v, hex }) if c.is_ascii_hexdigit() || c == '#' => {
+                        hex.caracter(c);
+                        if let Some(n) = de_hex(&hex.cadena()) {
+                            (*h, *s, *v) = a_hsv(n);
+                        }
+                    }
+                    _ => {}
+                }
+                self.acompanar();
+            }
+            Evento::Tecla { vk, ctrl, mayus } => match vk {
+                0x0D => self.aceptar_dialogo(),
+                0x1B => self.dialogo = None,
+                0x09 => {
+                    let paso = if mayus { -1i32 } else { 1 };
+                    match &mut self.dialogo {
+                        Some(Dialogo::Tamano { campos, foco, .. }) => {
+                            *foco = (*foco as i32 + paso).rem_euclid(4) as usize;
+                            campos.iter_mut().enumerate().for_each(|(n, c)| c.enfocado = n == *foco);
+                        }
+                        Some(Dialogo::Propiedades { campos, foco }) => {
+                            *foco = 1 - *foco;
+                            campos.iter_mut().enumerate().for_each(|(n, c)| c.enfocado = n == *foco);
+                        }
+                        _ => {}
+                    }
+                }
+                _ => {
+                    let hwnd = self.hwnd;
+                    match &mut self.dialogo {
+                        Some(Dialogo::Tamano { campos, foco, .. }) => campos[*foco].tecla(vk, ctrl, mayus, hwnd),
+                        Some(Dialogo::Propiedades { campos, foco }) => campos[*foco].tecla(vk, ctrl, mayus, hwnd),
+                        Some(Dialogo::Colores { hex, .. }) => hex.tecla(vk, ctrl, mayus, hwnd),
+                        None => {}
+                    };
+                    self.acompanar();
+                }
+            },
+            Evento::Refrescar => return self.al_volver(),
+            _ => return Respuesta::nada(),
+        }
+        Respuesta::pintar()
+    }
+
 }
