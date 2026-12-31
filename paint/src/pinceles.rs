@@ -117,3 +117,24 @@ pub fn tramo(m: &mut Mascara, pincel: Pincel, a: (f32, f32), b: (f32, f32), gros
         }),
     }
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn todos_dejan_marca_cerca_del_camino() {
+        for p in Pincel::TODOS {
+            let mut m = Mascara::nueva(100, 100);
+            tramo(&mut m, p, (20.0, 50.0), (80.0, 50.0), 12.0, &mut Azar::nuevo(3));
+            assert!(m.v.iter().any(|&c| c > 0), "{p:?} no marcó nada");
+            assert!((0..100).all(|x| m.en(x, 20) == 0 && m.en(x, 80) == 0), "{p:?} marcó lejos");
+        }
+    }
+
+    #[test]
+    fn el_azar_se_repite() {
+        let (mut a, mut b) = (Azar::nuevo(9), Azar::nuevo(9));
+        assert!((0..50).all(|_| a.parte() == b.parte()));
+    }
+}
