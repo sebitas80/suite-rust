@@ -197,3 +197,24 @@ impl Angulo {
         }
     }
 }
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Tecla {
+    Digito(u8),
+    Coma,
+    Signo,
+    Borrar,
+    Ce,
+    C,
+    Igual,
+    Operador(Op),
+    Unaria(Unaria),
+    Porcentaje,
+    Abrir,
+    Cerrar,
+    Pi,
+    E,
+    AlAzar,
+    /// Escribir el exponente (notación científica).
+    Exp,
+}
