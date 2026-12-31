@@ -883,4 +883,18 @@ impl App for Recortes {
         }
     }
 
+    fn es_arrastre(&self, x: f32, y: f32) -> bool {
+        !matches!(self.fase, Fase::Eligiendo(_)) && y < dibujo::BARRAS && self.menu.is_none() && self.zonas.en(x, y).is_none()
+    }
+
+    fn intervalo(&self) -> u32 {
+        if self.al_arrancar || matches!(self.fase, Fase::Esperando(_)) {
+            40
+        } else if self.aviso.is_some() {
+            1000
+        } else {
+            0
+        }
+    }
+
 }
