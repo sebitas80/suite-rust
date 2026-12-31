@@ -115,4 +115,13 @@ impl Paint {
         Respuesta::pintar()
     }
 
+    fn elegir_color(&mut self, c: u32) {
+        if self.segundo {
+            self.color2 = c;
+        } else {
+            self.color1 = c;
+        }
+        self.redibujar_texto();
+    }
+
 }
