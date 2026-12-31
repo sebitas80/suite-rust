@@ -707,4 +707,14 @@ impl Bloc {
         self.buscado = inicial;
     }
 
+    fn abrir_ir_a(&mut self) {
+        self.en_pagina = false;
+        self.busqueda = None;
+        let mut c = Campo::default();
+        let linea = (self.p().vista.cursor.linea + 1).to_string();
+        c.poner(&linea, linea.len());
+        c.enfocado = true;
+        self.ir_a = Some(c);
+    }
+
 }
