@@ -282,4 +282,31 @@ impl Bloc {
         app
     }
 
+    fn recuperar(&mut self) {
+        let (anotadas, activa) = self.sesion.leer();
+        for (i, (a, texto)) in anotadas.into_iter().enumerate() {
+            let en_disco = a.ruta.as_deref().filter(|r| r.exists());
+            let (contenido, codificacion, modificada) = match texto {
+                Some(t) => (t, a.codificacion, true),
+                None => match en_disco.map(archivo::leer) {
+                    Some(Ok((t, c))) => (t, c, false),
+                    _ => continue,
+                },
+            };
+            let mut t = Texto::de(&contenido);
+            if modificada && a.ruta.is_some() {
+                t.marcar_modificado();
+            }
+            let ((l1, c1), (l2, c2)) = a.seleccion;
+            let mut vista = Vista::default();
+            vista.seleccionar(t.valida(Pos { linea: l1, col: c1 }), t.valida(Pos { linea: l2, col: c2 }));
+            vista.arriba = a.arriba;
+            self.siguiente_id = self.siguiente_id.max(a.id + 1);
+            if i == activa {
+                self.activa = self.pestanas.len();
+            }
+            self.pestanas.push(Pestana { id: a.id, texto: t, vista, ruta: a.ruta, codificacion });
+        }
+    }
+
 }
