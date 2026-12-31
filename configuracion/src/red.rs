@@ -550,3 +550,21 @@ struct Zona {
     nombre: String,
     clave: String,
 }
+
+fn manejador_de_zona() -> windows::core::Result<NetworkOperatorTetheringManager> {
+    NetworkOperatorTetheringManager::CreateFromConnectionProfile(&NetworkInformation::GetInternetConnectionProfile()?)
+}
+
+fn leer_zona() -> Option<Zona> {
+    let zona = fondo::en_otro_hilo(|| {
+        let m = manejador_de_zona()?;
+        let c = m.GetCurrentAccessPointConfiguration()?;
+        windows::core::Result::Ok(Zona { encendida: m.TetheringOperationalState()? == TetheringOperationalState::On, nombre: c.Ssid()?.to_string(), clave: c.Passphrase()?.to_string() })
+    })?
+    .ok()?;
+    // En modo de prueba no se muestran el nombre ni la contraseña de verdad.
+    if cambios::en_prueba() {
+        return Some(Zona { nombre: "PC-DE-PRUEBA".into(), clave: "contraseña de prueba".into(), ..zona });
+    }
+    Some(zona)
+}
