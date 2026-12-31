@@ -258,4 +258,28 @@ impl Config {
         }
     }
 
+    fn lista_de_resultados(&mut self, l: &Lienzo) {
+        let Some(b) = self.zonas.rect(Z::Buscar) else { return };
+        let r = Rect::new(b.x, b.abajo() + 4.0, b.w.max(420.0), self.resultados.len() as f32 * OPCION + 8.0);
+        l.redondo(r, 8.0, tema::EMERGENTE);
+        l.contorno(r, 8.0, tema::BORDE_TARJETA);
+        self.zonas.poner(r, Z::Fondo);
+        for (i, (nombre, pagina)) in self.resultados.iter().enumerate() {
+            let f = Rect::new(r.x + 4.0, r.y + 4.0 + i as f32 * OPCION, r.w - 8.0, OPCION - 2.0);
+            if self.zonas.encima(Z::Resultado(i)) {
+                l.redondo(f, 4.0, tema::RESALTE);
+            }
+            let glifo = SECCIONES.iter().find(|s| s.0 == indice::seccion(pagina)).map_or('\u{E713}', |s| s.2);
+            l.icono(glifo, Rect::new(f.x + 6.0, f.y, 24.0, f.h), 14.0, tema::TINTA);
+            // A la derecha, en qué página está, si no es ella misma.
+            let donde = Some(indice::titulo(pagina)).filter(|d| d != nombre);
+            let ancho = donde.as_ref().map_or(0.0, |d| l.ancho_texto(d, Estilo::new(12.0)).min(150.0) + 10.0);
+            l.texto(nombre, Rect::new(f.x + 38.0, f.y, f.w - 44.0 - ancho, f.h), Estilo::new(14.0), tema::TINTA);
+            if let Some(d) = &donde {
+                l.texto(d, Rect::new(f.derecha() - ancho - 4.0, f.y, ancho, f.h), Estilo::new(12.0).der(), tema::TINTA_SUAVE);
+            }
+            self.zonas.poner(f, Z::Resultado(i));
+        }
+    }
+
 }
