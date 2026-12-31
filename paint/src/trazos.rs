@@ -379,4 +379,19 @@ impl Paint {
         self.doc.componer(zona);
     }
 
+    pub fn asentar_forma(&mut self) {
+        if let Some(f) = self.forma_viva.take() {
+            self.doc.anotar(&f.original, f.pintada);
+            self.miniaturas.clear();
+        }
+    }
+
+    pub fn descartar_forma(&mut self) {
+        if let Some(f) = self.forma_viva.take() {
+            let z = f.pintada;
+            let capa = self.doc.mapa_mut();
+            capa.pegar(&f.original.copiar(z), z.x0, z.y0, false);
+            self.doc.componer(z);
+        }
+    }
 }
