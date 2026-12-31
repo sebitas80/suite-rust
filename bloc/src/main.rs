@@ -871,4 +871,51 @@ impl Bloc {
         Respuesta::pintar()
     }
 
+    fn tecla_de_texto(&mut self, vk: u16, ctrl: bool, mayus: bool) -> Respuesta {
+        let p = &mut self.pestanas[self.activa];
+        let (t, v, e) = (&mut p.texto, &mut p.vista, &mut self.editor);
+        let (a, b) = v.seleccion();
+        let elegida = v.hay_seleccion();
+        match vk {
+            0x25 if elegida && !mayus && !ctrl => v.ir(a, false),
+            0x27 if elegida && !mayus && !ctrl => v.ir(b, false),
+            0x25 => v.ir(if ctrl { t.palabra_anterior(v.cursor) } else { t.anterior(v.cursor) }, mayus),
+            0x27 => v.ir(if ctrl { t.palabra_siguiente(v.cursor) } else { t.siguiente(v.cursor) }, mayus),
+            0x26 | 0x28 if ctrl && !mayus => {
+                let dy = if vk == 0x26 { -e.alto_fila } else { e.alto_fila };
+                e.desplazar(t, v, dy);
+                return Respuesta::pintar();
+            }
+            0x26 => e.vertical(t, v, -1, mayus),
+            0x28 => e.vertical(t, v, 1, mayus),
+            0x21 | 0x22 => {
+                let filas = e.filas_visibles() * if vk == 0x21 { -1 } else { 1 };
+                e.vertical(t, v, filas, mayus);
+            }
+            0x24 if ctrl => v.ir(Pos::default(), mayus),
+            0x23 if ctrl => v.ir(t.fin(), mayus),
+            0x24 => e.punta_de_fila(t, v, false, mayus),
+            0x23 => e.punta_de_fila(t, v, true, mayus),
+            _ => {
+                match vk {
+                    0x08 => self.borrar(false, ctrl),
+                    0x2E if mayus => self.cortar(),
+                    0x2E => self.borrar(true, ctrl),
+                    0x2D if ctrl => self.copiar(),
+                    0x2D if mayus => self.pegar(),
+                    0x0D => {
+                        let salto = self.p().texto.salto.texto();
+                        self.insertar(salto, Tipo::Otro);
+                    }
+                    0x09 if !ctrl => self.insertar("\t", Tipo::Escribir),
+                    _ => return Respuesta::nada(),
+                }
+                return Respuesta::pintar();
+            }
+        }
+        p.texto.cortar_union();
+        self.cambiado();
+        Respuesta::pintar()
+    }
+
 }
