@@ -297,4 +297,42 @@ impl Paint {
         self.accion = Accion::Forma;
     }
 
+    fn arrastrar_forma(&mut self, p: (f32, f32)) {
+        let mayus = kit::ventana::mayus_pulsado();
+        let Some(f) = &mut self.forma_viva else { return };
+        match f.agarre {
+            Agarre::Punta => {
+                f.b = if mayus { derecho(f.forma, f.a, p) } else { p };
+                let (a, b) = (f.a, f.b);
+                let tercio = |k: f32| (a.0 + (b.0 - a.0) * k, a.1 + (b.1 - a.1) * k);
+                if f.forma == Forma::Curva && f.etapa == 0 {
+                    f.control = [tercio(1.0 / 3.0), tercio(2.0 / 3.0)];
+                }
+            }
+            Agarre::Mover(desde) => {
+                let (dx, dy) = (p.0 - desde.0, p.1 - desde.1);
+                let correr = |q: &mut (f32, f32)| *q = (q.0 + dx, q.1 + dy);
+                correr(&mut f.a);
+                correr(&mut f.b);
+                f.control.iter_mut().for_each(correr);
+                f.vertices.iter_mut().for_each(correr);
+                f.agarre = Agarre::Mover(p);
+            }
+            Agarre::Control(i) => {
+                f.control[i] = p;
+                // Con un solo doblez, los dos puntos van juntos.
+                if i == 0 && f.etapa < 2 {
+                    f.control[1] = p;
+                }
+            }
+            Agarre::Vertice => {
+                let n = f.vertices.len();
+                let previo = f.vertices[n - 2];
+                f.vertices[n - 1] = if mayus { derecho(f.forma, previo, p) } else { p };
+                f.b = f.vertices[n - 1];
+            }
+        }
+        self.redibujar_forma();
+    }
+
 }
