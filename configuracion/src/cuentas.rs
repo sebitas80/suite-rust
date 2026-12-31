@@ -17,3 +17,18 @@ fn usuario() -> String {
     }
     crate::cambios::de_ancho(&t)
 }
+
+/// (nombre completo, es administrador)
+fn datos(cuenta: &str) -> (String, bool) {
+    let c = HSTRING::from(cuenta);
+    let mut p: *mut u8 = std::ptr::null_mut();
+    unsafe {
+        if NetUserGetInfo(PCWSTR::null(), &c, 11, &mut p) != 0 || p.is_null() {
+            return (String::new(), false);
+        }
+        let u = &*p.cast::<USER_INFO_11>();
+        let r = (u.usri11_full_name.to_string().unwrap_or_default(), u.usri11_priv == USER_PRIV_ADMIN);
+        NetApiBufferFree(Some(p.cast()));
+        r
+    }
+}
