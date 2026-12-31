@@ -177,3 +177,24 @@ fn lupa() -> Vec<Fila> {
         reg('\u{E793}', "Invertir los colores", "", LUPA, "Invert", false),
     ]
 }
+
+fn filtros() -> Vec<Fila> {
+    vec![
+        original('\u{E790}', "Activar el filtro de color", "Desde la Configuración de Windows", "ms-settings:easeofaccess-colorfilter"),
+        reg_lista('\u{E790}', "Filtro", "", FILTROS, "FilterType", 0, &[("Escala de grises", 0), ("Invertido", 1), ("Grises invertidos", 2), ("Deuteranopia (rojo-verde)", 3), ("Protanopia (rojo-verde)", 4), ("Tritanopia (azul-amarillo)", 5)], ""),
+        reg('\u{E765}', "Atajo de teclado para el filtro", "Windows+Ctrl+C lo prende y lo apaga", FILTROS, "HotkeyEnabled", false),
+    ]
+}
+
+fn contraste() -> Vec<Fila> {
+    let mut actual = HIGHCONTRASTW { cbSize: size_of::<HIGHCONTRASTW>() as u32, ..Default::default() };
+    cambios::spi_leer(SPI_GETHIGHCONTRAST, size_of::<HIGHCONTRASTW>() as u32, &mut actual);
+    let activo = actual.dwFlags.0 & HCF_HIGHCONTRASTON.0 != 0;
+    let mut f = vec![valor('\u{E793}', "Tema de contraste", if activo { "Activado" } else { "Ninguno" })];
+    for (nombre, ruta) in temas_en(&carpeta_de_recursos("Ease of Access Themes")) {
+        f.push(boton('\u{E793}', nombre, "", "Aplicar", move || aplicar_tema(&ruta)));
+    }
+    let normal = carpeta_de_recursos("Themes").join("aero.theme");
+    f.push(boton('\u{E771}', "Sin contraste", "Vuelve al tema de Windows", "Aplicar", move || aplicar_tema(&normal)));
+    f
+}
