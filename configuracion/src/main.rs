@@ -236,4 +236,16 @@ impl Config {
         Respuesta::pintar()
     }
 
+    /// Mueve un deslizador y aplica el valor nuevo enseguida.
+    fn deslizar(&mut self, i: usize, x: f32) -> Respuesta {
+        let Some(r) = self.zonas.rect(Z::Control(i)) else { return Respuesta::nada() };
+        let Some(Fila { control: Control::Deslizador(min, max, valor, _, f), .. }) = self.filas.get_mut(i) else { return Respuesta::nada() };
+        let nuevo = *min + (valor_en(r, x) * (*max - *min) as f32).round() as i32;
+        if nuevo != *valor {
+            *valor = nuevo;
+            f(nuevo);
+        }
+        Respuesta::pintar()
+    }
+
 }
