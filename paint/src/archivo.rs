@@ -188,4 +188,26 @@ impl Paint {
 
     // ---------- fondo de escritorio ----------
 
+    /// Pone la imagen de fondo del escritorio: 0 rellenar, 1 mosaico, 2 centrar.
+    pub fn fondo_de_escritorio(&mut self, como: u32) {
+        self.asentar();
+        let dir = crate::carpeta();
+        let _ = std::fs::create_dir_all(&dir);
+        let ruta = dir.join("fondo.bmp");
+        if imagenes::guardar(&sin_transparencia(&self.doc.vista.px), &ruta).is_err() {
+            return;
+        }
+        let (estilo, mosaico) = match como {
+            1 => ("0", "1"),
+            2 => ("0", "0"),
+            _ => ("10", "0"),
+        };
+        for (nombre, valor) in [("WallpaperStyle", estilo), ("TileWallpaper", mosaico)] {
+            escribir_en_escritorio(nombre, valor);
+        }
+        let ruta = HSTRING::from(ruta.as_path());
+        unsafe {
+            let _ = SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, Some(ruta.as_ptr() as *mut _), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+        }
+    }
 }
