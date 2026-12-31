@@ -56,3 +56,13 @@ fn carpetas_de_fondos() -> Vec<PathBuf> {
     v.sort();
     v
 }
+
+fn fondo_actual() -> String {
+    cambios::leer_texto(Raiz::Usuario, ESCRITORIO, "WallPaper").unwrap_or_default()
+}
+
+pub fn poner_fondo(ruta: &str) {
+    cambios::poner_texto(Raiz::Usuario, ESCRITORIO, "WallPaper", ruta);
+    let h = HSTRING::from(ruta);
+    cambios::spi_poner(SPI_SETDESKWALLPAPER, 0, h.as_ptr() as usize, 1);
+}
