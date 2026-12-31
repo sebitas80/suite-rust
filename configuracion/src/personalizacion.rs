@@ -129,3 +129,13 @@ fn fondo() -> Vec<Fila> {
     f.push(original('\u{E713}', "Presentación y más", "Álbumes, cada cuánto cambiar, imagen por monitor", "ms-settings:personalization-background"));
     f
 }
+
+// ---------- colores ----------
+
+fn avisar_colores() {
+    cambios::avisar("ImmersiveColorSet");
+}
+
+fn claro(nombre: &str) -> bool {
+    cambios::leer_u32(Raiz::Usuario, PERSONALIZAR, nombre) != Some(0)
+}
