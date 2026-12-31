@@ -15,3 +15,17 @@ const FAMILIAS: [&str; 16] = [
     "Arial", "Calibri", "Cambria", "Cascadia Code", "Cascadia Mono", "Comic Sans MS", "Consolas", "Courier New", "Georgia", "Impact", "Lucida Console",
     "Segoe UI", "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana",
 ];
+const TAMANOS: [u32; 16] = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
+const ESTILOS: [(&str, bool, bool); 4] = [("Normal", false, false), ("Cursiva", false, true), ("Negrita", true, false), ("Negrita cursiva", true, true)];
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum P {
+    Volver,
+    Tema(u8),
+    Familia,
+    Letra,
+    Tamano,
+    Ajuste,
+    Barra,
+    Continuar(bool),
+}
