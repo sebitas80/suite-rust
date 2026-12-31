@@ -160,3 +160,61 @@ fn tiempo(icono: char, titulo: &str, sub: GUID, ajuste: GUID, corriente: bool) -
         poner(&sub, &ajuste, corriente, opciones[i].1);
     }))
 }
+
+fn accion_de_boton(icono: char, titulo: &str, ajuste: GUID, corriente: bool) -> Option<Fila> {
+    let v = leer(&BOTONES, &ajuste, corriente)?;
+    let opciones = ["No hacer nada", "Suspender", "Hibernar", "Apagar"];
+    Some(lista(icono, titulo, "", textos(&opciones), (v < 4).then_some(v as usize), move |i| {
+        poner(&BOTONES, &ajuste, corriente, i as u32);
+    }))
+}
+
+pub fn pagina() -> Vec<Fila> {
+    let b = bateria();
+    let mut f = Vec::new();
+    if let (true, Some(c)) = (b.hay, b.carga) {
+        let estado = if b.enchufada { "Enchufada" } else { "Con batería" };
+        f.push(barra('\u{E83F}', "Batería", estado, f32::from(c) / 100.0, format!("{c} %")));
+    }
+    if let Some(m) = modo_activo() {
+        f.push(lista('\u{E9D9}', "Modo de energía", "Cuánto rendimiento frente a cuánto consumo", textos(&MODOS.map(|m| m.0)), Some(m), poner_modo));
+    }
+    let planes = planes();
+    if planes.len() > 1 {
+        let activo = plan_activo();
+        let elegida = planes.iter().position(|p| Some(p.0) == activo);
+        let nombres = planes.iter().map(|p| p.1.clone()).collect();
+        let guids: Vec<GUID> = planes.iter().map(|p| p.0).collect();
+        f.push(lista('\u{E945}', "Plan de energía", "", nombres, elegida, move |i| {
+            let g = guids[i];
+            cambios::aplicar("plan", g.to_u128(), || unsafe { PowerSetActiveScheme(None, Some(&g)) == ERROR_SUCCESS });
+        }));
+    }
+    f.push(grupo("Pantalla y suspensión"));
+    let cuando = if b.hay { " (enchufada)" } else { "" };
+    f.extend(tiempo('\u{E7F4}', &format!("Apagar la pantalla después de{cuando}"), PANTALLA, APAGAR_PANTALLA, true));
+    f.extend(tiempo('\u{E708}', &format!("Suspender después de{cuando}"), SUSPENSION, SUSPENDER, true));
+    f.extend(tiempo('\u{E708}', &format!("Hibernar después de{cuando}"), SUSPENSION, HIBERNAR, true));
+    if b.hay {
+        f.extend(tiempo('\u{E7F4}', "Apagar la pantalla después de (con batería)", PANTALLA, APAGAR_PANTALLA, false));
+        f.extend(tiempo('\u{E708}', "Suspender después de (con batería)", SUSPENSION, SUSPENDER, false));
+        f.extend(tiempo('\u{E708}', "Hibernar después de (con batería)", SUSPENSION, HIBERNAR, false));
+    }
+    f.push(grupo("Botones"));
+    f.extend(accion_de_boton('\u{E7E8}', "Al pulsar el botón de encendido", BOTON_ENCENDIDO, true));
+    f.extend(accion_de_boton('\u{E708}', "Al pulsar el botón de suspensión", BOTON_SUSPENDER, true));
+    if b.hay {
+        f.extend(accion_de_boton('\u{E7F8}', "Al cerrar la tapa (enchufada)", CERRAR_TAPA, true));
+        f.extend(accion_de_boton('\u{E7F8}', "Al cerrar la tapa (con batería)", CERRAR_TAPA, false));
+        f.push(original('\u{E863}', "Ahorro de batería", "Cuándo se activa y qué hace", "ms-settings:batterysaver"));
+    }
+    f.push(grupo("Relacionado"));
+    let hiberna = cambios::leer_u32(cambios::Raiz::Equipo, r"SYSTEM\CurrentControlSet\Control\Power", "HibernateEnabled") != Some(0);
+    f.push(interruptor('\u{E708}', "Hibernación", "Permitir apagar guardando lo abierto en el disco (pide permiso de administrador)", hiberna, |si| {
+        cambios::como_admin("powercfg.exe", if si { "/hibernate on" } else { "/hibernate off" });
+    }));
+    f.push(boton('\u{E713}', "Opciones de energía avanzadas", "La ventana clásica", "Abrir", || {
+        cambios::abrir_programa("control.exe", "powercfg.cpl");
+    }));
+    f
+}
