@@ -137,4 +137,37 @@ impl Bloc {
         self.pagina.desplazamiento.pintar(l, tema::TINTA_APAGADA);
     }
 
+    pub(crate) fn pulsar_en_pagina(&mut self, p: P, bajo: Rect) {
+        let lista = |elementos| Some(Menu::nuevo(bajo.x, bajo.abajo() + 2.0, elementos).con_ancho(bajo.w));
+        let base = cmd::DE_PAGINA;
+        match p {
+            P::Volver => self.en_pagina = false,
+            P::Tema(t) => {
+                self.ajustes.tema = t;
+                self.ajustes_cambiados();
+            }
+            P::Familia => {
+                let e = self.pagina.familias.iter().enumerate().map(|(i, f)| Elemento::item(base + FAMILIA + i as u32, f.clone()).opcion(*f == self.ajustes.familia)).collect();
+                self.menu = lista(e);
+            }
+            P::Letra => {
+                let e = ESTILOS.iter().enumerate().map(|(i, s)| Elemento::item(base + LETRA + i as u32, s.0).opcion((s.1, s.2) == (self.ajustes.negrita, self.ajustes.cursiva))).collect();
+                self.menu = lista(e);
+            }
+            P::Tamano => {
+                let e = TAMANOS.iter().map(|&t| Elemento::item(base + TAMANO + t, t.to_string()).opcion(t as f32 == self.ajustes.puntos)).collect();
+                self.menu = lista(e);
+            }
+            P::Ajuste => {
+                self.ajustes.ajuste = !self.ajustes.ajuste;
+                self.ajustes_cambiados();
+            }
+            P::Barra => {
+                self.ajustes.barra_estado = !self.ajustes.barra_estado;
+                self.ajustes.guardar();
+            }
+            P::Continuar(c) => self.poner_continuar(c),
+        }
+    }
+
 }
