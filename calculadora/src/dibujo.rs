@@ -689,4 +689,13 @@ impl Calculadora {
         nav.pintar(l, c.suave);
     }
 
+    /// Caja de lista desplegable cerrada.
+    fn desplegable(&mut self, l: &Lienzo, r: Rect, z: Z, texto: &str, c: Colores) {
+        l.redondo(r, 4.0, if self.zonas.encima(z) { c.numero[1] } else { c.numero[0] });
+        l.contorno(r, 4.0, c.borde);
+        l.texto(texto, Rect::new(r.x + 11.0, r.y, r.w - 38.0, r.h), Estilo::new(14.0), c.tinta);
+        l.icono('\u{E70D}', Rect::new(r.derecha() - 28.0, r.y, 20.0, r.h), 11.0, c.suave);
+        self.zonas.poner(r, z);
+    }
+
 }
