@@ -238,4 +238,63 @@ impl Paint {
 
     // ---------- formas ----------
 
+    fn pulsar_forma(&mut self, p: (f32, f32), color: u32, otro: u32, doble: bool) {
+        // ¿Se agarra la forma que ya está?
+        let margen = 7.0 / self.k();
+        if let Some(f) = &mut self.forma_viva {
+            let cerca = |q: (f32, f32)| (q.0 - p.0).abs() <= margen && (q.1 - p.1).abs() <= margen;
+            if f.forma == Forma::Poligono && !f.cerrado {
+                if doble || f.vertices.first().is_some_and(|&q| cerca(q)) {
+                    f.cerrado = true;
+                } else {
+                    f.vertices.push(p);
+                    f.agarre = Agarre::Vertice;
+                    self.accion = Accion::Forma;
+                }
+                self.redibujar_forma();
+                return;
+            }
+            if f.forma == Forma::Curva && f.etapa < 2 {
+                f.agarre = Agarre::Control(f.etapa as usize);
+                f.etapa += 1;
+                self.accion = Accion::Forma;
+                self.arrastrar_forma(p);
+                return;
+            }
+            if let Some(i) = f.asas().iter().position(|&q| cerca(q))
+                && f.forma != Forma::Poligono
+            {
+                // La punta agarrada pasa a ser `b` y la opuesta `a`.
+                let asas = f.asas();
+                let opuesta = if asas.len() == 2 { asas[1 - i] } else { asas[(i + 2) % 4] };
+                (f.a, f.b) = (opuesta, asas[i]);
+                f.agarre = Agarre::Punta;
+                self.accion = Accion::Forma;
+                return;
+            }
+            let c = f.caja();
+            if c.contiene(p.0 as i32, p.1 as i32) {
+                f.agarre = Agarre::Mover(p);
+                self.accion = Accion::Forma;
+                return;
+            }
+        }
+        self.asentar();
+        self.forma_viva = Some(FormaViva {
+            forma: self.figura,
+            a: p,
+            b: p,
+            control: [p, p],
+            etapa: 0,
+            vertices: vec![p, p],
+            cerrado: false,
+            original: self.doc.mapa().clone(),
+            color_contorno: color,
+            color_relleno: otro,
+            pintada: Zona::default(),
+            agarre: if self.figura == Forma::Poligono { Agarre::Vertice } else { Agarre::Punta },
+        });
+        self.accion = Accion::Forma;
+    }
+
 }
