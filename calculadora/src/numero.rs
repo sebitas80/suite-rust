@@ -137,4 +137,14 @@ impl Num {
         Num::crear(neg, d, exponente.saturating_sub(decimal.len() as i32)).ok()
     }
 
+    pub fn pi() -> Num {
+        Self::leer(PI).unwrap_or_default()
+    }
+    pub fn e() -> Num {
+        Self::leer(E).unwrap_or_default()
+    }
+    fn ln10() -> Num {
+        Self::leer(LN10).unwrap_or_default()
+    }
+
 }
