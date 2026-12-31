@@ -190,4 +190,45 @@ impl Calculadora {
         l.texto(texto, r, estilo.centro(), if habilitado { c.tinta } else { c.apagada });
     }
 
+    /// Un botón del teclado.
+    #[allow(clippy::too_many_arguments)]
+    fn boton(&mut self, l: &Lienzo, r: Rect, z: Z, texto: &str, clase: Clase, habilitado: bool, c: Colores) {
+        let estado = if !habilitado {
+            0
+        } else if self.pulsado == Some(z) && self.zonas.encima(z) {
+            2
+        } else if self.zonas.encima(z) {
+            1
+        } else {
+            0
+        };
+        let fondo = match clase {
+            Clase::Numero => c.numero[estado],
+            Clase::Funcion => c.funcion[estado],
+            Clase::Igual => Color { a: [1.0, 0.9, 0.8][estado], ..c.acento },
+        };
+        l.redondo(r, 4.0, fondo);
+        if clase != Clase::Igual {
+            l.contorno(r, 4.0, c.borde);
+        }
+        let color = match (habilitado, clase) {
+            (false, _) => c.apagada,
+            (_, Clase::Igual) => c.sobre_acento,
+            _ => c.tinta,
+        };
+        let primero = texto.chars().next().unwrap_or(' ');
+        if ('\u{E000}'..='\u{F8FF}').contains(&primero) {
+            l.icono(primero, r, (r.h * 0.34).clamp(12.0, 18.0), color);
+        } else {
+            let numero = clase == Clase::Numero;
+            let base = if numero { (r.h * 0.4).clamp(14.0, 24.0) } else { (r.h * 0.34).clamp(12.0, 17.0) };
+            let estilo = Estilo::new(base).centro();
+            let estilo = if numero { estilo.negrita() } else { estilo };
+            l.texto(texto, r, ajustar(l, texto, estilo, 10.0, base, r.w - 4.0), color);
+        }
+        if habilitado {
+            self.zonas.poner(r, z);
+        }
+    }
+
 }
