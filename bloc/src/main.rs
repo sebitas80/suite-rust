@@ -523,4 +523,15 @@ impl Bloc {
         }
     }
 
+    /// Cambia si se sigue con lo de la última vez. Al apagarlo se vacía la sesión guardada.
+    fn poner_continuar(&mut self, si: bool) {
+        self.ajustes.continuar = si;
+        self.ajustes.guardar();
+        if !si && self.persistir {
+            let _ = self.sesion.guardar(&[], 0, &[]);
+        }
+        self.persistir = si && self.primera;
+        self.anotar();
+    }
+
 }
