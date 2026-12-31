@@ -164,3 +164,21 @@ impl Unaria {
         }
     }
 }
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Angulo {
+    #[default]
+    Grados,
+    Radianes,
+    Gradianes,
+}
+
+impl Angulo {
+    pub fn texto(self) -> &'static str {
+        match self {
+            Angulo::Grados => "DEG",
+            Angulo::Radianes => "RAD",
+            Angulo::Gradianes => "GRAD",
+        }
+    }
+}
