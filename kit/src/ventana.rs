@@ -193,9 +193,15 @@ pub fn ejecutar(op: Opciones, crear: impl FnOnce(HWND) -> Box<dyn App>) -> Resul
         SetWindowLongPtrW(ventana, GWLP_USERDATA, Rc::into_raw(estado.clone()) as isize);
         ajustar_temporizador(ventana, &estado);
         SetWindowPos(ventana, None, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER)?;
-        let _ = ShowWindow(ventana, if op.maximizada { SW_SHOWMAXIMIZED } else { SW_SHOWNORMAL });
-        // Abierta por una tarea programada no queda adelante sola (el lanzador le cede el derecho).
-        let _ = SetForegroundWindow(ventana);
+        if std::env::var_os("SUITE_DISCRETO").is_some() {
+            // Para las pruebas: se abre detrás de todo y sin quitarle el foco a lo que se esté usando.
+            let _ = ShowWindow(ventana, SW_SHOWNOACTIVATE);
+            let _ = SetWindowPos(ventana, Some(HWND_BOTTOM), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        } else {
+            let _ = ShowWindow(ventana, if op.maximizada { SW_SHOWMAXIMIZED } else { SW_SHOWNORMAL });
+            // Abierta por una tarea programada no queda adelante sola (el lanzador le cede el derecho).
+            let _ = SetForegroundWindow(ventana);
+        }
         let _ = UpdateWindow(ventana);
 
         let mut msg = MSG::default();
