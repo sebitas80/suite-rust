@@ -109,3 +109,14 @@ impl Seleccion {
         Some((ax.min(bx), ay.min(by), (ax - bx).abs(), (ay - by).abs()))
     }
 }
+
+pub struct Documento {
+    pub base: Pixeles,
+    pub marcas: Vec<Marca>,
+    pub recorte: Option<Zona>,
+    pasado: Vec<(Vec<Marca>, Option<Zona>)>,
+    futuro: Vec<(Vec<Marca>, Option<Zona>)>,
+    /// La captura con todo lo anotado.
+    pub vista: EnPantalla,
+    pub archivo: Option<PathBuf>,
+}
