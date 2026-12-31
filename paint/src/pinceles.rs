@@ -43,4 +43,18 @@ impl Azar {
         Azar(semilla | 1)
     }
 
+    /// Entre 0 y 1 (sin llegar a 1).
+    pub fn parte(&mut self) -> f32 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 17;
+        self.0 ^= self.0 << 5;
+        (self.0 >> 8) as f32 / (1u32 << 24) as f32
+    }
+}
+
+/// Grano fijo de cada píxel (de 0 a 255), como el del papel.
+fn grano(x: i32, y: i32) -> u32 {
+    let h = (x as u32).wrapping_mul(374_761_393) ^ (y as u32).wrapping_mul(668_265_263);
+    let h = (h ^ (h >> 13)).wrapping_mul(1_274_126_177);
+    (h ^ (h >> 16)) & 255
 }
