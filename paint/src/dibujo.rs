@@ -157,4 +157,21 @@ impl Paint {
         }
     }
 
+    /// Botón plano con un icono; resalta al pasar y marca si está elegido.
+    pub fn boton(&mut self, l: &Lienzo, r: Rect, z: Z, glifo: char, tam: f32, habilitado: bool, elegido: bool) {
+        if elegido {
+            l.redondo(r, 4.0, tema::TARJETA);
+            l.contorno(r, 4.0, tema::BORDE_TARJETA);
+            l.redondo(Rect::new(r.x + r.w / 2.0 - 8.0, r.abajo() - 3.0, 16.0, 3.0), 1.5, tema::acento());
+        } else if habilitado && self.zonas.encima(z) {
+            l.redondo(r, 4.0, tema::RESALTE);
+        }
+        if glifo != ' ' {
+            l.icono(glifo, r, tam, if habilitado { tema::TINTA } else { tema::TINTA_APAGADA });
+        }
+        if habilitado {
+            self.zonas.poner(r, z);
+        }
+    }
+
 }
