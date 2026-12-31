@@ -18,3 +18,21 @@ pub fn dias_del_mes(anio: i32, mes: u32) -> u32 {
         _ => 31,
     }
 }
+
+impl Fecha {
+    pub fn nueva(anio: i32, mes: u32, dia: u32) -> Fecha {
+        Fecha { anio, mes, dia }
+    }
+
+    /// Días desde el 1/1/1970 (algoritmo de Howard Hinnant).
+    pub fn numero(self) -> i64 {
+        let a = i64::from(self.anio) - i64::from(self.mes <= 2);
+        let era = a.div_euclid(400);
+        let ae = a - era * 400;
+        let m = i64::from(self.mes);
+        let da = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + i64::from(self.dia) - 1;
+        let de = ae * 365 + ae / 4 - ae / 100 + da;
+        era * 146_097 + de - 719_468
+    }
+
+}
