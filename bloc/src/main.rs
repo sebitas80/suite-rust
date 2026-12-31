@@ -739,4 +739,16 @@ impl Bloc {
         self.ir_a = None;
     }
 
+    fn imprimir(&mut self) -> Respuesta {
+        let p = self.p();
+        let (nombre, contenido) = (p.nombre(), p.texto.todo());
+        let (mut fuente, puntos, margenes) = (self.ajustes.fuente(), self.ajustes.puntos, self.ajustes.margenes);
+        fuente.tam = puntos;
+        Respuesta::luego(move |h| {
+            if let Err(e) = imprimir::imprimir(h, &nombre, &contenido, &fuente, puntos, margenes) {
+                shell::avisar_error(h, "Bloc de notas", "No se pudo imprimir", e);
+            }
+        })
+    }
+
 }
