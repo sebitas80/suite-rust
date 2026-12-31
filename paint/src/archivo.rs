@@ -97,4 +97,26 @@ impl Paint {
         Respuesta::pintar()
     }
 
+    pub fn guardar(&mut self, s: Siguiente) -> Respuesta {
+        self.asentar();
+        match self.archivo.clone() {
+            Some(r) if self.guardar_en(&r) => self.seguir(s),
+            _ => self.guardar_como(s),
+        }
+    }
+
+    pub fn guardar_como(&mut self, s: Siguiente) -> Respuesta {
+        self.asentar();
+        let salida = self.elegido.clone();
+        let base = self.archivo.as_ref().and_then(|a| a.file_stem()).map_or_else(|| "Sin título".into(), |n| n.to_string_lossy().into_owned());
+        let nombre = format!("{base}.png");
+        let carpeta = self.archivo.as_ref().and_then(|a| a.parent().map(Path::to_path_buf));
+        Respuesta::luego(move |v| {
+            let formatos = [("PNG", "*.png"), ("JPEG", "*.jpg;*.jpeg"), ("BMP", "*.bmp"), ("GIF", "*.gif"), ("TIFF", "*.tif;*.tiff")];
+            if let Some(r) = shell::guardar_como(v, carpeta.as_deref(), &nombre, &formatos) {
+                *salida.borrow_mut() = Some(Elegido::Guardar(r, s));
+            }
+        })
+    }
+
 }
