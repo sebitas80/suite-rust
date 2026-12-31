@@ -348,3 +348,16 @@ fn conectar_nueva(nombre: String, clave: String, wpa3: bool) {
         shell::avisar_error(crate::hwnd(), "Configuración", "No se pudo agregar la red", "Revisá la contraseña (al menos 8 letras).");
     }
 }
+
+/// La red para la que se está escribiendo la contraseña.
+static PIDIENDO: Mutex<String> = Mutex::new(String::new());
+
+fn pidiendo() -> String {
+    PIDIENDO.lock().map(|p| p.clone()).unwrap_or_default()
+}
+
+fn pedir_clave(red: String) {
+    if let Ok(mut p) = PIDIENDO.lock() {
+        *p = red;
+    }
+}
