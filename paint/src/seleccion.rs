@@ -292,4 +292,25 @@ impl Paint {
         self.limitar_desplazamiento();
     }
 
+    /// Deja solo lo seleccionado.
+    pub fn recortar_seleccion(&mut self) {
+        let Some(s) = &self.seleccion else { return };
+        let (caja, contorno) = (s.caja, s.contorno.clone());
+        self.asentar();
+        let caja = caja.cortar(self.doc.entera());
+        if caja.vacia() {
+            return;
+        }
+        self.doc.cambiar(|capas, _| {
+            for c in capas.iter_mut() {
+                c.mapa = c.mapa.copiar(caja);
+                if let Some(p) = &contorno {
+                    enmascarar(&mut c.mapa, p);
+                }
+            }
+        });
+        self.miniaturas.clear();
+        self.desp = (0.0, 0.0);
+    }
+
 }
