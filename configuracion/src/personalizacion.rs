@@ -504,3 +504,16 @@ fn instalar(archivos: Vec<PathBuf>) {
     }
     avisar_fuentes();
 }
+
+fn desinstalar(etiqueta: String, ruta: PathBuf) {
+    if !shell::preguntar(crate::hwnd(), "Configuración", &format!("¿Desinstalar la fuente \"{etiqueta}\"?"), "Se borra el archivo de la fuente de tu usuario.", "Desinstalar") {
+        return;
+    }
+    cambios::aplicar(&format!("fuente:quitar:{etiqueta}"), 1, || unsafe {
+        let _ = RemoveFontResourceW(&HSTRING::from(ruta.as_path()));
+        let _ = std::fs::remove_file(&ruta);
+        true
+    });
+    cambios::borrar_valor(Raiz::Usuario, FUENTES, &etiqueta);
+    avisar_fuentes();
+}
