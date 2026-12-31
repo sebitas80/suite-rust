@@ -171,3 +171,13 @@ pub fn enmascarar(px: &mut Pixeles, contorno: &[(f32, f32)]) {
         fila[desde * 4..].fill(0);
     }
 }
+
+/// La captura con su recorte y sus marcas, lista para mostrar o guardar.
+pub fn componer(base: &Pixeles, marcas: &[Marca], recorte: Option<Zona>) -> Pixeles {
+    let z = recorte.unwrap_or((0, 0, base.ancho, base.alto));
+    let mut salida = recortar(base, z);
+    for m in marcas {
+        pintar(&mut salida, m, (z.0 as f32, z.1 as f32));
+    }
+    salida
+}
