@@ -274,4 +274,50 @@ impl Texto {
         self.lineas.splice(a.linea + 1..a.linea + 1, nuevas);
     }
 
+    /// Cambia lo que hay entre `a` y `b` por `nuevo`. `antes` es la selección que había (para deshacer).
+    /// Devuelve dónde termina lo puesto.
+    pub fn reemplazar(&mut self, a: Pos, b: Pos, nuevo: Trozo, tipo: Tipo, antes: (Pos, Pos)) -> Pos {
+        let fin = fin_de(a, &nuevo);
+        if a == b && nuevo.len() == 1 && nuevo[0].0.is_empty() {
+            return fin;
+        }
+        if self.guardado.is_some_and(|g| g > self.hechos.len()) {
+            self.guardado = None;
+        }
+        self.deshechos.clear();
+        let quitado = self.sacar(a, b);
+        self.meter(a, &nuevo);
+        let cortado = std::mem::take(&mut self.cortado);
+        if !cortado
+            && tipo != Tipo::Otro
+            && let Some(u) = self.hechos.last_mut()
+            && u.tipo == tipo
+            && u.puesto.len() == 1
+            && u.quitado.len() == 1
+            && nuevo.len() == 1
+            && quitado.len() == 1
+        {
+            let (previo, escrito) = (&u.puesto[0].0, &nuevo[0].0);
+            // Cada palabra se deshace por separado.
+            let otra_palabra = escrito.starts_with(' ') && !previo.ends_with(' ');
+            if tipo == Tipo::Escribir && quitado[0].0.is_empty() && a == fin_de(u.inicio, &u.puesto) && !otra_palabra {
+                u.puesto[0].0.push_str(escrito);
+                return fin;
+            }
+            if tipo == Tipo::Borrar && escrito.is_empty() && previo.is_empty() {
+                if b == u.inicio {
+                    u.quitado[0].0.insert_str(0, &quitado[0].0);
+                    u.inicio = a;
+                    return fin;
+                }
+                if a == u.inicio {
+                    u.quitado[0].0.push_str(&quitado[0].0);
+                    return fin;
+                }
+            }
+        }
+        self.hechos.push(Cambio { inicio: a, quitado, puesto: nuevo, antes, tipo });
+        fin
+    }
+
 }
