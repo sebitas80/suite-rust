@@ -258,4 +258,46 @@ impl Editor {
         (Pos { linea: i, col: de_u16(t.linea(i), u) }, atras)
     }
 
+    /// Clic (o arrastre, con `extender`) sobre el texto.
+    pub fn apuntar(&mut self, t: &Texto, v: &mut Vista, x: f32, y: f32, extender: bool) {
+        let (p, atras) = self.en(t, v, x, y);
+        v.ir(p, extender);
+        v.atras = atras;
+    }
+
+    /// Sube o baja `filas` filas conservando la columna.
+    pub fn vertical(&mut self, t: &Texto, v: &mut Vista, filas: i32, extender: bool) {
+        let c = self.del_cursor(t, v);
+        let x = v.x_deseada.unwrap_or(c.x);
+        let (mut linea, mut y) = (v.cursor.linea, c.y + c.h / 2.0);
+        let mut movido = false;
+        for _ in 0..filas.unsigned_abs() {
+            if filas > 0 {
+                if y + c.h < self.alto(t, linea) {
+                    y += c.h;
+                } else if linea + 1 < t.lineas().len() {
+                    (linea, y) = (linea + 1, c.h / 2.0);
+                } else {
+                    break;
+                }
+            } else if y - c.h > 0.0 {
+                y -= c.h;
+            } else if linea > 0 {
+                linea -= 1;
+                y = self.alto(t, linea) - c.h / 2.0;
+            } else {
+                break;
+            }
+            movido = true;
+        }
+        if movido {
+            let (u, atras) = self.parrafo(t, linea).en(x, y);
+            v.ir(Pos { linea, col: de_u16(t.linea(linea), u) }, extender);
+            v.atras = atras;
+        } else if !extender {
+            v.ir(v.cursor, false);
+        }
+        v.x_deseada = Some(x);
+    }
+
 }
