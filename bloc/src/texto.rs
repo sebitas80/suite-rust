@@ -64,3 +64,15 @@ pub fn partir(s: &str) -> Trozo {
     t.push((resto.to_string(), Salto::Nada));
     t
 }
+
+pub fn unir(t: &Trozo) -> String {
+    t.iter().flat_map(|(s, fin)| [s.as_str(), fin.texto()]).collect()
+}
+
+/// Todos los saltos pasan a ser `salto` (lo pegado toma el del documento).
+pub fn con_salto(mut t: Trozo, salto: Salto) -> Trozo {
+    for (_, s) in t.iter_mut().filter(|p| p.1 != Salto::Nada) {
+        *s = salto;
+    }
+    t
+}
