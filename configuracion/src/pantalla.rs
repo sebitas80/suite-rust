@@ -25,3 +25,43 @@ pub fn adaptadores() -> Vec<String> {
     v.dedup();
     v
 }
+
+/// Un camino de la configuración de pantallas: qué dispositivo de dibujo va a qué monitor.
+struct Camino {
+    dispositivo: String,
+    monitor: String,
+    fuente: (windows::Win32::Foundation::LUID, u32),
+    interno: bool,
+}
+
+fn caminos() -> Vec<Camino> {
+    unsafe {
+        let (mut n, mut m) = (0u32, 0u32);
+        if GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut n, &mut m).0 != 0 {
+            return Vec::new();
+        }
+        let mut rutas = vec![DISPLAYCONFIG_PATH_INFO::default(); n as usize];
+        let mut modos = vec![DISPLAYCONFIG_MODE_INFO::default(); m as usize];
+        if QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &mut n, rutas.as_mut_ptr(), &mut m, modos.as_mut_ptr(), None).0 != 0 {
+            return Vec::new();
+        }
+        rutas.truncate(n as usize);
+        rutas
+            .iter()
+            .map(|r| {
+                let mut fuente = DISPLAYCONFIG_SOURCE_DEVICE_NAME::default();
+                fuente.header = DISPLAYCONFIG_DEVICE_INFO_HEADER { r#type: DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME, size: size_of_val(&fuente) as u32, adapterId: r.sourceInfo.adapterId, id: r.sourceInfo.id };
+                DisplayConfigGetDeviceInfo(&mut fuente.header);
+                let mut destino = DISPLAYCONFIG_TARGET_DEVICE_NAME::default();
+                destino.header = DISPLAYCONFIG_DEVICE_INFO_HEADER { r#type: DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME, size: size_of_val(&destino) as u32, adapterId: r.targetInfo.adapterId, id: r.targetInfo.id };
+                DisplayConfigGetDeviceInfo(&mut destino.header);
+                Camino {
+                    dispositivo: de_ancho(&fuente.viewGdiDeviceName),
+                    monitor: de_ancho(&destino.monitorFriendlyDeviceName),
+                    fuente: (r.sourceInfo.adapterId, r.sourceInfo.id),
+                    interno: r.targetInfo.outputTechnology == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL,
+                }
+            })
+            .collect()
+    }
+}
