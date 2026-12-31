@@ -285,4 +285,16 @@ impl Num {
         Num::leer(&format!("{v:.16e}")).ok_or(Error::Invalida)
     }
 
+    /// Sin la parte decimal (hacia cero).
+    pub fn truncado(&self) -> Num {
+        if self.es_entero() {
+            return self.clone();
+        }
+        let quitar = (-self.exp) as usize;
+        if quitar >= self.d.len() {
+            return Num::cero();
+        }
+        Num::crear(self.neg, self.d[quitar..].to_vec(), 0).unwrap_or_default()
+    }
+
 }
