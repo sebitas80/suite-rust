@@ -335,4 +335,16 @@ impl Bloc {
         }
     }
 
+    fn ensuciar(&mut self) {
+        self.sucio = Some(Instant::now());
+    }
+
+    fn p(&self) -> &Pestana {
+        &self.pestanas[self.activa]
+    }
+
+    fn avisar(&mut self, texto: impl Into<String>) {
+        self.aviso = Some((texto.into(), Instant::now()));
+    }
+
 }
