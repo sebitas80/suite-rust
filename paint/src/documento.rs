@@ -197,4 +197,20 @@ impl Documento {
         });
     }
 
+    pub fn duplicar_capa(&mut self) {
+        self.cambiar(|capas, activa| {
+            capas.insert(*activa + 1, capas[*activa].clone());
+            *activa += 1;
+        });
+    }
+
+    pub fn eliminar_capa(&mut self) {
+        if self.capas.len() > 1 {
+            self.cambiar(|capas, activa| {
+                capas.remove(*activa);
+                *activa = activa.saturating_sub(1);
+            });
+        }
+    }
+
 }
