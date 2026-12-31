@@ -34,3 +34,22 @@ pub fn leer() -> Vec<Antena> {
     }
     v
 }
+
+pub fn buscar(clase: RadioKind) -> Option<Antena> {
+    leer().into_iter().find(|a| a.clase == clase)
+}
+
+pub fn poner(clase: RadioKind, si: bool) -> bool {
+    cambios::aplicar(&clave(clase), si, || {
+        en_otro_hilo(move || {
+            let _ = Radio::RequestAccessAsync()?.join()?;
+            for r in Radio::GetRadiosAsync()?.join()? {
+                if r.Kind()? == clase {
+                    r.SetStateAsync(if si { RadioState::On } else { RadioState::Off })?.join()?;
+                }
+            }
+            windows::core::Result::Ok(())
+        })
+        .is_some_and(|r| r.is_ok())
+    })
+}
