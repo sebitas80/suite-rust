@@ -22,3 +22,13 @@ pub fn configurar_pagina(v: HWND, m: Margenes) -> Option<Margenes> {
     unsafe { soltar(d.hDevMode, d.hDevNames) };
     hecho.then(|| [d.rtMargin.left, d.rtMargin.top, d.rtMargin.right, d.rtMargin.bottom])
 }
+
+unsafe fn soltar(modo: windows::Win32::Foundation::HGLOBAL, nombres: windows::Win32::Foundation::HGLOBAL) {
+    unsafe {
+        for h in [modo, nombres] {
+            if !h.is_invalid() {
+                let _ = GlobalFree(Some(h));
+            }
+        }
+    }
+}
