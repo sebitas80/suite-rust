@@ -49,3 +49,21 @@ fn inicio() -> Vec<Fila> {
     f.push(original('\u{E713}', "Abrir la Configuración de Windows", "La original, por si falta algo", "ms-settings:"));
     f
 }
+
+/// (título de una página o de una de sus filas, página) para el buscador.
+pub fn indice_de_busqueda() -> Vec<(String, String)> {
+    let mut v: Vec<(String, String)> = SECCIONES.iter().map(|s| (s.1.to_string(), s.0.to_string())).collect();
+    for p in indice::PAGINAS {
+        v.push((p.1.to_string(), p.0.to_string()));
+        // Las que tardan en armarse se encuentran solo por su nombre.
+        if ["apps/instaladas", "red/wifi", "update/historial", "dispositivos/bluetooth", "dispositivos/camaras"].contains(&p.0) {
+            continue;
+        }
+        for f in cargar(p.0) {
+            if !matches!(f.control, Control::Pagina(_)) && !f.titulo.is_empty() {
+                v.push((f.titulo, p.0.to_string()));
+            }
+        }
+    }
+    v
+}
