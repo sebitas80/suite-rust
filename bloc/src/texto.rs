@@ -363,4 +363,24 @@ impl Texto {
         self.cortado = true;
     }
 
+    pub fn anterior(&self, p: Pos) -> Pos {
+        if p.col == 0 {
+            return match p.linea {
+                0 => p,
+                n => Pos { linea: n - 1, col: self.lineas[n - 1].texto.len() },
+            };
+        }
+        let s = &self.lineas[p.linea].texto;
+        let mut letras = s[..p.col].char_indices().rev().peekable();
+        let mut col = 0;
+        while let Some((i, c)) = letras.next() {
+            col = i;
+            let unida = letras.peek().is_some_and(|&(_, a)| a == '\u{200D}');
+            if !combinante(c) && !unida {
+                break;
+            }
+        }
+        Pos { linea: p.linea, col }
+    }
+
 }
