@@ -876,4 +876,20 @@ impl Calc {
         self.poner_operando(negado, Some(texto));
     }
 
+    /// Lo pegado desde el portapapeles; devuelve si era un número.
+    pub fn pegar(&mut self, s: &str) -> bool {
+        let limpio: String = s.trim().chars().filter(|c| !c.is_whitespace() && Some(*c) != self.miles).map(|c| if c == self.coma { '.' } else { c }).collect();
+        if self.modo == Modo::Programador {
+            let Ok(v) = i128::from_str_radix(&limpio, self.base) else { return false };
+            let v = self.envolver(v) as i64;
+            self.error = None;
+            self.poner_operando(Num::entero(v), None);
+            return true;
+        }
+        let Some(n) = Num::leer(&limpio) else { return false };
+        self.error = None;
+        self.poner_operando(n, None);
+        true
+    }
+
 }
