@@ -120,3 +120,20 @@ pub struct Documento {
     pub vista: EnPantalla,
     pub archivo: Option<PathBuf>,
 }
+
+impl Documento {
+    pub fn nuevo(base: Pixeles, archivo: Option<PathBuf>) -> Documento {
+        Documento { vista: EnPantalla::nueva(base.clone()), base, marcas: Vec::new(), recorte: None, pasado: Vec::new(), futuro: Vec::new(), archivo }
+    }
+    pub fn recomponer(&mut self) {
+        self.vista = EnPantalla::nueva(marcas::componer(&self.base, &self.marcas, self.recorte));
+    }
+    /// Antes de un cambio: para poder deshacerlo.
+    pub fn anotar(&mut self) {
+        self.pasado.push((self.marcas.clone(), self.recorte));
+        if self.pasado.len() > 200 {
+            self.pasado.remove(0);
+        }
+        self.futuro.clear();
+    }
+}
