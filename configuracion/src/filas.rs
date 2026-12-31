@@ -110,3 +110,16 @@ pub fn reg_lista(icono: char, titulo: &str, detalle: &str, ruta: &'static str, n
         }
     })
 }
+
+/// Las cosas de `HKLM` que piden permisos, como interruptor.
+pub fn reg_equipo(icono: char, titulo: &str, detalle: &str, ruta: &'static str, nombre: &'static str, valores: (u32, u32), por_defecto: bool) -> Fila {
+    let actual = cambios::leer_u32(Raiz::Equipo, ruta, nombre).map_or(por_defecto, |v| v != valores.1);
+    interruptor(icono, titulo, format!("{detalle}{}(pide permiso de administrador)", if detalle.is_empty() { "" } else { " " }), actual, move |si| {
+        cambios::poner_u32(Raiz::Equipo, ruta, nombre, if si { valores.0 } else { valores.1 });
+    })
+}
+
+/// Las opciones como `Vec<String>`.
+pub fn textos(o: &[&str]) -> Vec<String> {
+    o.iter().map(|s| s.to_string()).collect()
+}
