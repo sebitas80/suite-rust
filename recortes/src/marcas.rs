@@ -225,4 +225,14 @@ mod pruebas {
         assert!(e.tocada(20.0, 5.0, 0.5) && !e.tocada(10.0, 5.0, 0.5));
     }
 
+    #[test]
+    fn recorte_y_marcas_fuera() {
+        let base = blanca(30, 30);
+        let z = componer(&base, &[marca(Tipo::Boli, 0, 6.0, &[(12.0, 12.0)]), marca(Tipo::Boli, 0, 4.0, &[(-50.0, -50.0), (-40.0, -40.0)])], Some((10, 10, 8, 6)));
+        assert_eq!((z.ancho, z.alto), (8, 6));
+        assert_eq!(en(&z, 2, 2), [0, 0, 0, 255]);
+        assert_eq!(en(&z, 7, 5), [255, 255, 255, 255]);
+        assert_eq!((recortar(&base, (25, 25, 100, 100)).ancho, recortar(&base, (99, 0, 1, 1)).ancho), (5, 1));
+    }
+
 }
