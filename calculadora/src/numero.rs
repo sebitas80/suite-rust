@@ -168,4 +168,19 @@ impl Num {
         Num { neg: false, ..self.clone() }
     }
 
+    /// Multiplica por 10^k.
+    fn correr(&self, k: i32) -> Resultado {
+        Num::crear(self.neg, self.d.clone(), self.exp.saturating_add(k))
+    }
+
+    pub fn comparar(&self, o: &Num) -> Ordering {
+        let signo = |n: &Num| if n.es_cero() { 0 } else if n.neg { -1 } else { 1 };
+        let (a, b) = (signo(self), signo(o));
+        if a != b || a == 0 {
+            return a.cmp(&b);
+        }
+        let tamano = self.magnitud().cmp(&o.magnitud()).then_with(|| self.d.iter().rev().cmp(o.d.iter().rev()));
+        if a < 0 { tamano.reverse() } else { tamano }
+    }
+
 }
