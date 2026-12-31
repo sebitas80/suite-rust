@@ -105,3 +105,18 @@ pub fn texto_diferencia(a: Fecha, b: Fecha) -> (String, Option<String>) {
     let en_dias = plural(total, "día", "días");
     if detalle == en_dias { (detalle, None) } else { (detalle, Some(en_dias)) }
 }
+
+/// Primero los años, después los meses y por último los días, como la de Windows.
+pub fn sumar(f: Fecha, signo: i64, anios: i64, meses: i64, dias: i64) -> Fecha {
+    f.mas_meses(signo * anios * 12).mas_meses(signo * meses).mas_dias(signo * dias)
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    fn f(a: i32, m: u32, d: u32) -> Fecha {
+        Fecha::nueva(a, m, d)
+    }
+
+}
