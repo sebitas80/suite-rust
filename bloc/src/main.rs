@@ -73,4 +73,13 @@ mod cmd {
     pub const GUARDAR_COMO: u32 = 5;
     pub const GUARDAR_TODO: u32 = 6;
     pub const PAGINA: u32 = 7;
+    pub const IMPRIMIR: u32 = 8;
+    pub const CERRAR: u32 = 9;
+    pub const CERRAR_VENTANA: u32 = 10;
+    pub const DESHACER: u32 = 11;
+    pub const REHACER: u32 = 12;
+    pub const CORTAR: u32 = 13;
+    pub const COPIAR: u32 = 14;
+    pub const PEGAR: u32 = 15;
+    pub const ELIMINAR: u32 = 16;
 }
