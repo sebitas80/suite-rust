@@ -478,4 +478,73 @@ impl Paint {
 
     // ---------- teclado ----------
 
+    fn tecla(&mut self, vk: u16, ctrl: bool, mayus: bool) -> Respuesta {
+        // Escribiendo, las flechas y el borrado son del texto.
+        if self.cuadro.is_some() && self.tecla_de_texto(vk, ctrl) {
+            return Respuesta::pintar();
+        }
+        match (vk, ctrl) {
+            (0x4E, true) => return self.puede_perder(archivo::Siguiente::Nuevo),
+            (0x4F, true) => return self.puede_perder(archivo::Siguiente::Abrir(None)),
+            (0x53, true) if mayus => return self.guardar_como(archivo::Siguiente::Nada),
+            (0x53, true) => return self.guardar(archivo::Siguiente::Nada),
+            (0x7B, false) => return self.guardar_como(archivo::Siguiente::Nada),
+            (0x5A, true) if mayus => self.rehacer(),
+            (0x5A, true) => self.deshacer(),
+            (0x59, true) => self.rehacer(),
+            (0x41, true) => self.seleccionar_todo(),
+            (0x43, true) => self.copiar(),
+            (0x58, true) => self.cortar(),
+            (0x56, true) => self.pegar(),
+            (0x2E, false) => self.eliminar_seleccion(),
+            (0x49, true) if mayus => self.invertir_seleccion(),
+            (0x58, false) if mayus => self.invertir_seleccion(),
+            (0x52, true) => {
+                self.reglas = !self.reglas;
+                self.guardar_ajustes();
+            }
+            (0x47, true) => {
+                self.cuadricula = !self.cuadricula;
+                self.guardar_ajustes();
+            }
+            (0x45, true) => self.abrir_propiedades(),
+            (0x57, true) => self.abrir_tamano(),
+            // Re Pág, Av Pág y el 0.
+            (0x21, true) => self.zoom_al_centro(true),
+            (0x22, true) => self.zoom_al_centro(false),
+            (0x30, true) => {
+                let a = self.area;
+                self.poner_zoom(1.0, a.x + a.w / 2.0, a.y + a.h / 2.0);
+            }
+            (0x6B | 0xBB, true) => self.cambiar_grosor(1.0),
+            (0x6D | 0xBD, true) => self.cambiar_grosor(-1.0),
+            (0x7A, false) => return self.pantalla_completa(!self.completa),
+            (0x0D, false) if self.forma_viva.is_some() || self.seleccion.is_some() => self.asentar(),
+            (0x1B, false) => {
+                if self.completa {
+                    return self.pantalla_completa(false);
+                }
+                if self.forma_viva.is_some() {
+                    self.descartar_forma();
+                } else if self.cuadro.is_some() {
+                    self.descartar_texto();
+                } else {
+                    self.asentar();
+                }
+            }
+            (0x25..=0x28, false) if self.seleccion.is_some() => {
+                let paso = if mayus { 10 } else { 1 };
+                let (dx, dy) = match vk {
+                    0x25 => (-paso, 0),
+                    0x26 => (0, -paso),
+                    0x27 => (paso, 0),
+                    _ => (0, paso),
+                };
+                self.correr_seleccion(dx, dy);
+            }
+            _ => return Respuesta::nada(),
+        }
+        Respuesta::pintar()
+    }
+
 }
