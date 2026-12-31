@@ -79,4 +79,22 @@ impl Paint {
         Respuesta::luego(move |v| *salida.borrow_mut() = Some(Elegido::Pregunta(shell::preguntar_guardar(v, "Paint", &texto), s)))
     }
 
+    fn seguir(&mut self, s: Siguiente) -> Respuesta {
+        match s {
+            Siguiente::Nada => {}
+            Siguiente::Nuevo => self.poner_documento(Mapa::nuevo(NUEVA.0, NUEVA.1, BLANCO), None),
+            Siguiente::Abrir(Some(r)) => self.abrir(&r),
+            Siguiente::Abrir(None) => {
+                let salida = self.elegido.clone();
+                return Respuesta::luego(move |v| {
+                    if let Some(r) = shell::elegir_archivos(v, &[IMAGENES], false).into_iter().next() {
+                        *salida.borrow_mut() = Some(Elegido::Abrir(r));
+                    }
+                });
+            }
+            Siguiente::Cerrar => return Respuesta::luego(ventana::destruir),
+        }
+        Respuesta::pintar()
+    }
+
 }
