@@ -62,7 +62,7 @@ PIEZAS = {
     "reproductor": {"nombre": "Reproductor multimedia", "exe": "reproductor.exe", "tipos": MULTIMEDIA, "progid": "SuiteRust.Reproductor",
                     "reemplazo": "Windows te va a pedir que lo elijas en Configuración."},
     "explorador": {"nombre": "Explorador de archivos", "exe": "explorador.exe",
-                   "reemplazo": "Las carpetas y Win+E abren este. El escritorio y la barra siguen siendo de Windows."},
+                   "reemplazo": "Las carpetas abren este. Según tu versión de Windows, Win+E puede seguir abriendo el de Windows."},
     "bloc": {"nombre": "Bloc de notas", "exe": "bloc.exe", "tipos": TEXTOS, "progid": "SuiteRust.Bloc",
              "reemplazo": "Windows te va a pedir que lo elijas en Configuración."},
     "calculadora": {"nombre": "Calculadora", "exe": "calculadora.exe",
