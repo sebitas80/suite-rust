@@ -357,4 +357,17 @@ impl Paint {
         self.limitar_desplazamiento();
     }
 
+    /// El siguiente nivel de zoom hacia arriba o hacia abajo.
+    pub fn paso_de_zoom(&mut self, acercar: bool, x: f32, y: f32) {
+        let z = if acercar { ZOOMS.iter().copied().find(|&z| z > self.zoom * 1.01) } else { ZOOMS.iter().rev().copied().find(|&z| z < self.zoom * 0.99) };
+        if let Some(z) = z {
+            self.poner_zoom(z, x, y);
+        }
+    }
+
+    pub fn zoom_al_centro(&mut self, acercar: bool) {
+        let a = self.area;
+        self.paso_de_zoom(acercar, a.x + a.w / 2.0, a.y + a.h / 2.0);
+    }
+
 }
