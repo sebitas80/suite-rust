@@ -253,3 +253,20 @@ fn brillo_externo(dispositivo: &str) -> Option<(u32, u32, u32)> {
 
 /// Preguntar tarda, así que se hace una vez y en otro hilo.
 static BRILLOS: fondo::Guardado<Vec<(String, (u32, u32, u32))>> = fondo::Guardado::nuevo();
+
+/// Un solo hilo escribe el brillo: si llegan muchos pedidos juntos, vale el último.
+fn escritor() -> &'static Sender<(String, u32)> {
+    static ESCRITOR: OnceLock<Sender<(String, u32)>> = OnceLock::new();
+    ESCRITOR.get_or_init(|| {
+        let (tx, rx) = channel::<(String, u32)>();
+        std::thread::spawn(move || {
+            while let Ok(mut p) = rx.recv() {
+                while let Ok(q) = rx.try_recv() {
+                    p = q;
+                }
+                con_monitor(&p.0, |h| Some(unsafe { SetMonitorBrightness(h, p.1) }));
+            }
+        });
+        tx
+    })
+}
