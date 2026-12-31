@@ -188,3 +188,67 @@ fn poner_acento(c: u32) {
     cambios::poner_u32(Raiz::Usuario, ACENTO, "StartColorMenu", abgr(u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b)));
     avisar_colores();
 }
+
+fn acento_actual() -> Option<u32> {
+    cambios::leer_u32(Raiz::Usuario, DWM, "AccentColor").map(|v| (v & 0xFF) << 16 | (v & 0xFF00) | (v >> 16) & 0xFF)
+}
+
+fn colores() -> Vec<Fila> {
+    let (windows, apps) = (claro("SystemUsesLightTheme"), claro("AppsUseLightTheme"));
+    let modo = match (windows, apps) {
+        (true, true) => 0,
+        (false, false) => 1,
+        _ => 2,
+    };
+    let modo = cambios::falso("modo").and_then(|v| v.parse().ok()).unwrap_or(modo);
+    let mut f = vec![lista('\u{E790}', "Elegí tu modo", "Los colores de Windows y de las aplicaciones", textos(&["Claro", "Oscuro", "Personalizado"]), Some(modo), |i| {
+        cambios::aplicar("modo", i, || true);
+        if i < 2 {
+            poner_claro("SystemUsesLightTheme", i == 0);
+            poner_claro("AppsUseLightTheme", i == 0);
+        }
+    })];
+    if modo == 2 {
+        for (titulo, nombre, si) in [("Modo predeterminado de Windows", "SystemUsesLightTheme", windows), ("Modo predeterminado de las aplicaciones", "AppsUseLightTheme", apps)] {
+            f.push(lista('\u{E793}', titulo, "", textos(&["Claro", "Oscuro"]), Some(usize::from(!si)), move |i| poner_claro(nombre, i == 0)));
+        }
+    }
+    f.push(interruptor('\u{E7B3}', "Efectos de transparencia", "Ventanas y superficies translúcidas", cambios::leer_u32(Raiz::Usuario, PERSONALIZAR, "EnableTransparency") != Some(0), |si| {
+        cambios::poner_u32(Raiz::Usuario, PERSONALIZAR, "EnableTransparency", u32::from(si));
+        avisar_colores();
+    }));
+    f.push(grupo("Color de énfasis"));
+    let automatico = cambios::leer_u32(Raiz::Usuario, ESCRITORIO, "AutoColorization") == Some(1);
+    f.push(interruptor('\u{E771}', "Color de énfasis automático", "Se toma de la imagen de fondo", automatico, |si| {
+        cambios::poner_u32(Raiz::Usuario, ESCRITORIO, "AutoColorization", u32::from(si));
+        avisar_colores();
+    }));
+    if !automatico {
+        let actual = acento_actual();
+        let mut nombres: Vec<String> = PALETA.iter().map(|p| p.0.to_string()).collect();
+        let mut elegida = actual.and_then(|a| PALETA.iter().position(|p| p.1 == a));
+        if elegida.is_none()
+            && let Some(a) = actual
+        {
+            nombres.push(format!("Personalizado (#{a:06X})"));
+            elegida = Some(PALETA.len());
+        }
+        f.push(lista('\u{E790}', "Colores de Windows", "", nombres, elegida, |i| {
+            if let Some(p) = PALETA.get(i) {
+                poner_acento(p.1);
+            }
+        }));
+        f.push(texto('\u{E8D2}', "Color personalizado", "Código hexadecimal, por ejemplo #2D7D9A. Entrar para aplicar", actual.map_or_else(String::new, |a| format!("#{a:06X}")), |t| {
+            let t = t.trim().trim_start_matches('#');
+            if t.len() == 6
+                && let Ok(c) = u32::from_str_radix(t, 16)
+            {
+                poner_acento(c);
+            }
+        }));
+    }
+    f.push(reg_avisa('\u{E90E}', "Mostrar el color de énfasis en Inicio y la barra de tareas", "Solo en modo oscuro", PERSONALIZAR, "ColorPrevalence", false, "ImmersiveColorSet"));
+    f.push(reg_avisa('\u{E737}', "Mostrar el color de énfasis en las barras de título y los bordes", "", DWM, "ColorPrevalence", false, "ImmersiveColorSet"));
+    f.push(crate::filas::pagina('\u{E793}', "Temas de contraste", "En Accesibilidad", "accesibilidad/contraste"));
+    f
+}
