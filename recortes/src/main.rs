@@ -592,4 +592,17 @@ impl Recortes {
         Respuesta::pintar()
     }
 
+    /// El deslizador de grosor de la herramienta elegida.
+    fn poner_grosor(&mut self, x: f32) {
+        let Some(r) = self.zonas.rect(Z::Grosor) else { return };
+        let (menor, mayor) = dibujo::limites(self.herramienta);
+        let grosor = (menor + kit::controles::valor_en(r, x) * (mayor - menor)).round();
+        match self.herramienta {
+            Herramienta::Boli => self.boli.1 = grosor,
+            Herramienta::Resaltador => self.resaltador.1 = grosor,
+            Herramienta::Formas => self.formas.1 = grosor,
+            _ => {}
+        }
+    }
+
 }
