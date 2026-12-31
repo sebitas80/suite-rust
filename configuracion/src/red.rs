@@ -370,3 +370,85 @@ fn glifo_de_senal(s: u32) -> char {
         _ => '\u{E701}',
     }
 }
+
+fn wifi() -> Vec<Fila> {
+    let radio = radios::buscar(RadioKind::WiFi);
+    let w = abrir_wlan();
+    if radio.is_none() && w.is_none() {
+        return vec![valor('\u{E701}', "Este equipo no tiene Wi-Fi", "")];
+    }
+    let encendida = radio.as_ref().is_none_or(|a| a.encendida);
+    let mut f = vec![interruptor('\u{E701}', "Wi-Fi", "", encendida, |si| {
+        radios::poner(RadioKind::WiFi, si);
+    })];
+    let Some(w) = w else { return f };
+    if encendida {
+        match redes(&w) {
+            Err(5) => {
+                f.push(valor('\u{E81D}', "Windows necesita la ubicación activada para listar las redes", ""));
+                f.push(crate::filas::pagina('\u{E81D}', "Permisos de ubicación", "En Privacidad", "privacidad/permisos/location"));
+            }
+            Err(e) => f.push(valor('\u{E783}', format!("No se pudieron leer las redes (error {e})"), "")),
+            Ok(v) => {
+                f.push(grupo("Redes disponibles"));
+                if v.is_empty() {
+                    f.push(valor('\u{E701}', "No se ve ninguna red", ""));
+                }
+                for r in v {
+                    let conectada = cambios::falso("wifi:conectada").map_or(r.conectada, |x| x == r.ssid);
+                    let detalle = format!("{}{}", if r.segura { "Segura" } else { "Abierta" }, if conectada { " · Conectada" } else if !r.perfil.is_empty() { " · Conocida" } else { "" });
+                    let glifo = glifo_de_senal(r.senal);
+                    let nombre = r.ssid.clone();
+                    f.push(if conectada {
+                        boton(glifo, r.ssid.clone(), detalle, "Desconectar", || {
+                            cambios::aplicar("wifi:conectada", "", || abrir_wlan().is_some_and(|w| unsafe { WlanDisconnect(w.h, &w.interfaz, None) } == 0));
+                        })
+                    } else if !r.perfil.is_empty() {
+                        let p = r.perfil.clone();
+                        boton(glifo, r.ssid.clone(), detalle, "Conectar", move || conectar(p.clone()))
+                    } else if !r.segura {
+                        let n = nombre.clone();
+                        boton(glifo, r.ssid.clone(), detalle, "Conectar", move || conectar_nueva(n.clone(), String::new(), false))
+                    } else {
+                        let n = nombre.clone();
+                        boton(glifo, r.ssid.clone(), detalle, "Conectar", move || pedir_clave(n.clone()))
+                    });
+                    if pidiendo() == nombre && r.perfil.is_empty() {
+                        let wpa3 = r.wpa3;
+                        f.push(texto('\u{E72E}', "Contraseña de la red", "Escribila y apretá Entrar", "", move |clave| {
+                            pedir_clave(String::new());
+                            conectar_nueva(nombre.clone(), clave, wpa3);
+                        }));
+                    }
+                }
+            }
+        }
+        f.push(boton('\u{E72C}', "Buscar redes de nuevo", "", "Buscar", || {
+            if let Some(w) = abrir_wlan() {
+                unsafe {
+                    WlanScan(w.h, &w.interfaz, None, None, None);
+                }
+            }
+        }));
+    }
+    let guardadas = perfiles(&w);
+    if !guardadas.is_empty() {
+        f.push(grupo("Redes conocidas"));
+        for p in guardadas {
+            if cambios::falso(&format!("wifi:olvidar:{p}")).is_some() {
+                continue;
+            }
+            let n = p.clone();
+            f.push(boton('\u{E701}', p, "", "Olvidar", move || {
+                if shell::preguntar(crate::hwnd(), "Configuración", &format!("¿Olvidar la red \"{n}\"?"), "Para volver a conectarte vas a necesitar la contraseña.", "Olvidar") {
+                    let n2 = n.clone();
+                    cambios::aplicar(&format!("wifi:olvidar:{n}"), 1, || {
+                        abrir_wlan().is_some_and(|w| unsafe { WlanDeleteProfile(w.h, &w.interfaz, &HSTRING::from(n2), None) } == 0)
+                    });
+                }
+            }));
+        }
+    }
+    f.push(original('\u{E713}', "Más opciones de Wi-Fi", "Direcciones aleatorias, propiedades, uso de datos", "ms-settings:network-wifi"));
+    f
+}
