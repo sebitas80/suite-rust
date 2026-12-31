@@ -114,3 +114,31 @@ pub fn nombre_de_clave(clave: &str) -> String {
     let partes: Vec<&str> = c.split('.').filter(|p| !relleno(p)).collect();
     if partes.is_empty() { c.to_string() } else { partes.join(" ") }
 }
+
+fn nombre_de_app(clave: &str) -> String {
+    crate::apps::nombre_visible(clave).or_else(|| crate::apps::nombre_visible(&format!("{clave}!App"))).unwrap_or_else(|| nombre_de_clave(clave))
+}
+
+fn notificaciones() -> Vec<Fila> {
+    let todas = r"Software\Microsoft\Windows\CurrentVersion\PushNotifications";
+    let mut f = vec![
+        reg_avisa('\u{EA8F}', "Notificaciones", "Avisos de aplicaciones y otros remitentes", todas, "ToastEnabled", true, "Policy"),
+        reg('\u{E767}', "Permitir que las notificaciones reproduzcan sonidos", "", NOTIFICACIONES, "NOC_GLOBAL_SETTING_ALLOW_NOTIFICATION_SOUND", true),
+        reg('\u{E72E}', "Mostrar notificaciones en la pantalla de bloqueo", "", NOTIFICACIONES, "NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK", true),
+        reg('\u{E717}', "Mostrar recordatorios y llamadas en la pantalla de bloqueo", "", NOTIFICACIONES, "NOC_GLOBAL_SETTING_ALLOW_CRITICAL_TOASTS_ABOVE_LOCK", true),
+        original('\u{E708}', "No molestar", "Reglas automáticas y prioridades", "ms-settings:notifications"),
+        grupo("Notificaciones de cada aplicación"),
+    ];
+    let mut apps = cambios::subclaves(Raiz::Usuario, NOTIFICACIONES);
+    apps.retain(|a| !a.starts_with("Windows.SystemToast"));
+    let mut apps: Vec<(String, String)> = apps.into_iter().map(|a| (nombre_de_app(&a), a)).collect();
+    apps.sort_by_key(|a| a.0.to_lowercase());
+    for (nombre, a) in apps {
+        let ruta = format!(r"{NOTIFICACIONES}\{a}");
+        let si = cambios::leer_u32(Raiz::Usuario, &ruta, "Enabled").is_none_or(|v| v != 0);
+        f.push(interruptor('\u{ECAA}', nombre, "", si, move |si| {
+            cambios::poner_u32(Raiz::Usuario, &ruta, "Enabled", u32::from(si));
+        }));
+    }
+    f
+}
