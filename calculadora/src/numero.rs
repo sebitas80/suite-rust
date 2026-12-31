@@ -728,4 +728,18 @@ mod pruebas {
         assert_eq!(n("0").ln(), Err(Error::Invalida));
     }
 
+    #[test]
+    fn trigonometria() {
+        let grados = |g: &str| n(g).por(&Num::pi()).unwrap().entre(&n("180")).unwrap();
+        assert_eq!(ver(grados("30").seno()), "0.5");
+        assert_eq!(ver(grados("180").seno()), "0");
+        assert_eq!(ver(grados("90").coseno()), "0");
+        assert_eq!(ver(grados("45").tangente()), "1");
+        assert_eq!(grados("90").tangente(), Err(Error::Invalida));
+        assert_eq!(ver(n("1").seno()), "0.8414709848078965066525023216303");
+        assert_eq!(ver(n("1").arcotangente().and_then(|a| a.por(&n("4")))), ver(Ok(Num::pi())));
+        assert_eq!(ver(n("0.5").arcoseno().and_then(|a| a.por(&n("6")))), ver(Ok(Num::pi())));
+        assert_eq!(n("2").arcoseno(), Err(Error::Invalida));
+    }
+
 }
