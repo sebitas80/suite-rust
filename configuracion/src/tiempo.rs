@@ -81,3 +81,16 @@ fn zonas() -> Vec<(String, String)> {
     v.sort_by(|a, b| a.2.cmp(&b.2).then_with(|| a.1.cmp(&b.1)));
     v.into_iter().map(|z| (z.0, z.1)).collect()
 }
+
+/// Los minutos de "(UTC-03:00) …".
+pub fn diferencia(nombre: &str) -> i32 {
+    let Some(resto) = nombre.split("UTC").nth(1) else { return 0 };
+    let signo = match resto.chars().next() {
+        Some('+') => 1,
+        Some('-') => -1,
+        _ => return 0,
+    };
+    let horas: i32 = resto.get(1..3).and_then(|h| h.parse().ok()).unwrap_or(0);
+    let minutos: i32 = resto.get(4..6).and_then(|m| m.parse().ok()).unwrap_or(0);
+    signo * (horas * 60 + minutos)
+}
