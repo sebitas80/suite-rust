@@ -998,4 +998,16 @@ mod pruebas {
         }
     }
 
+    fn de(modo: Modo, s: &str) -> (String, String) {
+        let mut c = Calc::nueva();
+        c.modo = modo;
+        teclas(&mut c, s);
+        (c.pantalla(), c.expresion())
+    }
+
+    fn p(s: &str) -> (&'static str, &'static str) {
+        let (a, b) = s.split_once(" | ").unwrap_or((s, ""));
+        (a.to_string().leak(), b.to_string().leak())
+    }
+
 }
