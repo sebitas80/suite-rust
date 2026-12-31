@@ -128,4 +128,19 @@ impl Paint {
         }
     }
 
+    pub fn soltar_seleccion(&mut self, accion: Accion) {
+        if let Accion::Marcando { camino, .. } = accion
+            && self.herramienta == Herramienta::Libre
+            && camino.len() > 2
+        {
+            let caja = Zona::de_puntos(&camino, 0.0).cortar(self.doc.entera());
+            if caja.ancho() > 1 && caja.alto() > 1 {
+                let contorno = camino.iter().map(|p| ((p.0 - caja.x0 as f32) / caja.ancho() as f32, (p.1 - caja.y0 as f32) / caja.alto() as f32)).collect();
+                self.seleccion = Some(Seleccion::nueva(caja, Some(contorno)));
+            }
+        }
+    }
+
+    // ---------- lo que se hace con la selección ----------
+
 }
