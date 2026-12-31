@@ -103,3 +103,19 @@ fn estrella(puntas: u32, adentro: f32) -> Vec<(f32, f32)> {
         .collect();
     ajustar(p)
 }
+
+fn regular(lados: u32) -> Vec<(f32, f32)> {
+    ajustar((0..lados).map(|i| {
+        let t = -PI / 2.0 + i as f32 * TAU / lados as f32;
+        (t.cos(), t.sin())
+    }).collect())
+}
+
+/// Estira los puntos para que toquen los cuatro bordes del cuadrado 0..1.
+fn ajustar(mut p: Vec<(f32, f32)>) -> Vec<(f32, f32)> {
+    let c = p.iter().fold((f32::MAX, f32::MAX, f32::MIN, f32::MIN), |c, q| (c.0.min(q.0), c.1.min(q.1), c.2.max(q.0), c.3.max(q.1)));
+    for q in &mut p {
+        *q = ((q.0 - c.0) / (c.2 - c.0), (q.1 - c.1) / (c.3 - c.1));
+    }
+    p
+}
