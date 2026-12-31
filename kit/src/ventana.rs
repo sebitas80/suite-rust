@@ -370,6 +370,12 @@ pub fn pantalla_completa(v: HWND, si: bool) {
 thread_local! {
     static MINIMO: Cell<(f32, f32)> = const { Cell::new((560.0, 380.0)) };
     static ANTES_DE_MINI: Cell<Option<WINDOWPLACEMENT>> = const { Cell::new(None) };
+    static MINIMO_ANTES: Cell<(f32, f32)> = const { Cell::new((560.0, 380.0)) };
+}
+
+/// El tamaño más chico al que se puede achicar la ventana (por defecto 560×380).
+pub fn minimo(ancho: f32, alto: f32) {
+    MINIMO.set((ancho, alto));
 }
 
 /// Ventanita siempre visible (minirreproductor): solo con el botón de cerrar.
@@ -381,6 +387,7 @@ pub fn ventanita(v: HWND, si: bool, ancho: f32, alto: f32) {
             let mut antes = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
             let _ = GetWindowPlacement(v, &mut antes);
             ANTES_DE_MINI.set(Some(antes));
+            MINIMO_ANTES.set(MINIMO.get());
             MINIMO.set((ancho.min(360.0), alto.min(220.0)));
             let _ = ShowWindow(v, SW_RESTORE);
             // El estilo se lee después de restaurar: si conserva WS_MAXIMIZE, luego no vuelve a maximizar.
@@ -393,7 +400,7 @@ pub fn ventanita(v: HWND, si: bool, ancho: f32, alto: f32) {
             // Abajo a la derecha, sin tapar la barra de tareas.
             let _ = SetWindowPos(v, Some(HWND_TOPMOST), m.rcWork.right - w - 16, m.rcWork.bottom - h - 16, w, h, SWP_FRAMECHANGED);
         } else {
-            MINIMO.set((560.0, 380.0));
+            MINIMO.set(MINIMO_ANTES.get());
             let estilo = GetWindowLongPtrW(v, GWL_STYLE) as u32;
             SetWindowLongPtrW(v, GWL_STYLE, (estilo | cajas) as isize);
             let _ = SetWindowPos(v, Some(HWND_NOTOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
