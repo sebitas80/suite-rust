@@ -59,4 +59,35 @@ impl Tipografo {
         }
     }
 
+    /// Ancho de un carácter típico: para calcular cuántas filas ocupa un renglón sin armarlo.
+    pub fn ancho_medio(&self, f: &Fuente) -> f32 {
+        let Ok((formato, espacio)) = self.formato(f) else { return f.tam / 2.0 };
+        let muestra: Vec<u16> = "abcdefghij klmnopqrst uvwxyz 0123".encode_utf16().collect();
+        unsafe { self.medir(&muestra, &formato).map_or(espacio, |m| m.widthIncludingTrailingWhitespace / muestra.len() as f32) }
+    }
+
+    /// `ancho`: dónde cortar las filas; `None` = sin ajuste de línea.
+    pub fn parrafo(&self, texto: &str, f: &Fuente, ancho: Option<f32>) -> Option<Parrafo> {
+        let (formato, _) = self.formato(f).ok()?;
+        let w: Vec<u16> = texto.encode_utf16().collect();
+        unsafe {
+            let d = self.dw.CreateTextLayout(&w, &formato, ancho.unwrap_or(100_000.0).max(1.0), 100_000.0).ok()?;
+            d.SetWordWrapping(if ancho.is_some() { DWRITE_WORD_WRAPPING_EMERGENCY_BREAK } else { DWRITE_WORD_WRAPPING_NO_WRAP }).ok()?;
+            let mut m = DWRITE_TEXT_METRICS::default();
+            d.GetMetrics(&mut m).ok()?;
+            let mut filas = vec![0];
+            if m.lineCount > 1 {
+                let mut medidas = vec![DWRITE_LINE_METRICS::default(); m.lineCount as usize];
+                let mut n = 0;
+                d.GetLineMetrics(Some(&mut medidas), &mut n).ok()?;
+                let mut pos = 0;
+                for fila in medidas.iter().take(n as usize - 1) {
+                    pos += fila.length as usize;
+                    filas.push(pos);
+                }
+            }
+            Some(Parrafo { d, ancho: m.widthIncludingTrailingWhitespace, alto: m.height, filas })
+        }
+    }
+
 }
