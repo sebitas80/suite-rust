@@ -151,4 +151,17 @@ impl Paint {
         }
     }
 
+    /// Las asas para agrandar el lienzo.
+    fn dibujar_asas(&mut self, l: &Lienzo, r: Rect) {
+        let asas = [(r.derecha() + 4.0, r.y + r.h / 2.0), (r.x + r.w / 2.0, r.abajo() + 4.0), (r.derecha() + 4.0, r.abajo() + 4.0)];
+        for (i, p) in asas.into_iter().enumerate() {
+            asa(l, p);
+            self.zonas.poner(Rect::new(p.0 - 7.0, p.1 - 7.0, 14.0, 14.0), Z::Asa(i as u8));
+        }
+        if let Accion::Lienzo { tamano, .. } = self.accion {
+            let (w, h) = (tamano.0 as f32 * self.k(), tamano.1 as f32 * self.k());
+            contorno_punteado(l, &[(r.x, r.y), (r.x + w, r.y), (r.x + w, r.y + h), (r.x, r.y + h)]);
+        }
+    }
+
 }
