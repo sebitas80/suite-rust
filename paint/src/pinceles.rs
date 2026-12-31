@@ -15,3 +15,22 @@ pub enum Pincel {
     LapizNatural,
     Acuarela,
 }
+
+impl Pincel {
+    pub const TODOS: [Pincel; 9] =
+        [Pincel::Redondo, Pincel::Caligrafia1, Pincel::Caligrafia2, Pincel::Aerografo, Pincel::Oleo, Pincel::Crayon, Pincel::Rotulador, Pincel::LapizNatural, Pincel::Acuarela];
+
+    pub fn nombre(self) -> &'static str {
+        match self {
+            Pincel::Redondo => "Pincel",
+            Pincel::Caligrafia1 => "Pluma caligráfica 1",
+            Pincel::Caligrafia2 => "Pluma caligráfica 2",
+            Pincel::Aerografo => "Aerógrafo",
+            Pincel::Oleo => "Pincel de óleo",
+            Pincel::Crayon => "Crayón",
+            Pincel::Rotulador => "Rotulador",
+            Pincel::LapizNatural => "Lápiz natural",
+            Pincel::Acuarela => "Pincel de acuarela",
+        }
+    }
+}
