@@ -333,3 +333,18 @@ pub fn perfil_xml(nombre: &str, clave: &str, wpa3: bool) -> String {
     let n = xml(nombre);
     format!("<?xml version=\"1.0\"?><WLANProfile xmlns=\"http://www.microsoft.com/networking/WLAN/profile/v1\"><name>{n}</name><SSIDConfig><SSID><name>{n}</name></SSID></SSIDConfig><connectionType>ESS</connectionType><connectionMode>auto</connectionMode><MSM><security>{seguridad}</security></MSM></WLANProfile>")
 }
+
+/// Guarda el perfil de una red nueva y se conecta. La contraseña no se anota en ningún lado.
+fn conectar_nueva(nombre: String, clave: String, wpa3: bool) {
+    let bien = cambios::aplicar(&format!("wifi:perfil:{nombre}"), 1, || {
+        let Some(w) = abrir_wlan() else { return false };
+        let perfil = HSTRING::from(perfil_xml(&nombre, &clave, wpa3));
+        let mut motivo = 0;
+        unsafe { WlanSetProfile(w.h, &w.interfaz, 0, &perfil, PCWSTR::null(), BOOL(1).as_bool(), None, &mut motivo) == 0 }
+    });
+    if bien {
+        conectar(nombre);
+    } else {
+        shell::avisar_error(crate::hwnd(), "Configuración", "No se pudo agregar la red", "Revisá la contraseña (al menos 8 letras).");
+    }
+}
