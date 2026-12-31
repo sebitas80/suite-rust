@@ -230,3 +230,36 @@ impl Sesion {
         salida
     }
 }
+
+fn entender(lista: &str) -> (Vec<Anotada>, usize) {
+    let mut pestanas: Vec<Anotada> = Vec::new();
+    let mut activa = 0;
+    for linea in lista.lines() {
+        if linea == "[pestana]" {
+            pestanas.push(Anotada::default());
+            continue;
+        }
+        let Some((clave, v)) = linea.split_once('=') else { continue };
+        let Some(p) = pestanas.last_mut() else {
+            if clave == "activa" {
+                activa = v.parse().unwrap_or(0);
+            }
+            continue;
+        };
+        match clave {
+            "id" => p.id = v.parse().unwrap_or(0),
+            "codificacion" => p.codificacion = v.parse().ok().and_then(|i: usize| Codificacion::TODAS.get(i).copied()).unwrap_or_default(),
+            "propia" => p.propia = v == "1",
+            "arriba" => p.arriba = v.parse().unwrap_or(0),
+            "ruta" => p.ruta = Some(v.into()),
+            "seleccion" => {
+                let n: Vec<usize> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+                if let [a, b, c, d] = n[..] {
+                    p.seleccion = ((a, b), (c, d));
+                }
+            }
+            _ => {}
+        }
+    }
+    (pestanas, activa)
+}
