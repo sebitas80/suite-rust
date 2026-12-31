@@ -309,4 +309,30 @@ impl Bloc {
         }
     }
 
+    /// Anota las pestañas en la sesión.
+    fn anotar(&mut self) {
+        self.sucio = None;
+        self.anotado = Instant::now();
+        if !self.persistir {
+            return;
+        }
+        let pestanas: Vec<Anotada> = self
+            .pestanas
+            .iter()
+            .map(|p| Anotada {
+                id: p.id,
+                ruta: p.ruta.clone(),
+                codificacion: p.codificacion,
+                propia: p.propia(),
+                seleccion: ((p.vista.ancla.linea, p.vista.ancla.col), (p.vista.cursor.linea, p.vista.cursor.col)),
+                arriba: p.vista.arriba,
+            })
+            .collect();
+        let cierres: Vec<_> = self.pestanas.iter().filter(|p| p.propia()).map(|p| (p.id, p.texto.version, move || p.texto.todo())).collect();
+        let textos: Vec<(u64, u64, &dyn Fn() -> String)> = cierres.iter().map(|(i, v, f)| (*i, *v, f as &dyn Fn() -> String)).collect();
+        if let Err(e) = self.sesion.guardar(&pestanas, self.activa, &textos) {
+            self.aviso = Some((format!("No se pudo guardar la sesión: {e}"), Instant::now()));
+        }
+    }
+
 }
