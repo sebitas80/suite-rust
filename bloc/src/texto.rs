@@ -43,3 +43,24 @@ pub struct Linea {
     /// Cambia cada vez que cambia el texto: sirve para no rearmar lo que ya está dibujado.
     pub id: u64,
 }
+
+/// Un pedazo de texto partido en renglones; el último va sin salto.
+pub type Trozo = Vec<(String, Salto)>;
+
+pub fn partir(s: &str) -> Trozo {
+    let mut t = Vec::new();
+    let mut resto = s;
+    while let Some(i) = resto.find(['\r', '\n']) {
+        let salto = if resto[i..].starts_with("\r\n") {
+            Salto::CrLf
+        } else if resto[i..].starts_with('\n') {
+            Salto::Lf
+        } else {
+            Salto::Cr
+        };
+        t.push((resto[..i].to_string(), salto));
+        resto = &resto[i + salto.texto().len()..];
+    }
+    t.push((resto.to_string(), Salto::Nada));
+    t
+}
