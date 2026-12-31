@@ -57,3 +57,16 @@ pub fn texto(icono: char, titulo: impl Into<String>, detalle: impl Into<String>,
 pub fn boton(icono: char, titulo: impl Into<String>, detalle: impl Into<String>, rotulo: impl Into<String>, f: impl Fn() + 'static) -> Fila {
     fila(icono, titulo, detalle, Control::Boton(rotulo.into(), Rc::new(f)))
 }
+
+pub fn valor(icono: char, titulo: impl Into<String>, v: impl Into<String>) -> Fila {
+    fila(icono, titulo, "", Control::Valor(v.into()))
+}
+
+pub fn pagina(icono: char, titulo: impl Into<String>, detalle: impl Into<String>, id: impl Into<String>) -> Fila {
+    fila(icono, titulo, detalle, Control::Pagina(id.into()))
+}
+
+/// Lo que solo se puede cambiar (o conviene ver) en la Configuración de Windows.
+pub fn original(icono: char, titulo: impl Into<String>, detalle: impl Into<String>, uri: impl Into<String>) -> Fila {
+    fila(icono, titulo, detalle, Control::Original(uri.into()))
+}
