@@ -121,6 +121,12 @@ pub fn desplegable(l: &Lienzo, r: Rect, texto: &str, sobre: bool) {
     l.icono('\u{E70D}', Rect::new(r.derecha() - 30.0, r.y, 22.0, r.h), 12.0, tema::TINTA_SUAVE);
 }
 
+/// Fondo de una fila de ajustes (tarjeta de Configuración).
+pub fn tarjeta(l: &Lienzo, r: Rect) {
+    l.redondo(r, 4.0, tema::TARJETA);
+    l.contorno(r, 4.0, tema::BORDE_TARJETA);
+}
+
 /// El valor (0 a 1) que corresponde a una posición del puntero.
 pub fn valor_en(r: Rect, x: f32) -> f32 {
     ((x - r.x - 10.0) / (r.w - 20.0).max(1.0)).clamp(0.0, 1.0)
