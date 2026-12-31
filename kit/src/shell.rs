@@ -217,6 +217,31 @@ pub fn preguntar(ventana: HWND, titulo: &str, principal: &str, texto: &str, boto
     unsafe { TaskDialogIndirect(&config, Some(&mut elegido), None, None).is_ok() && elegido == 100 }
 }
 
+/// "¿Guardar los cambios?": `Some(true)` guardar, `Some(false)` no guardar, `None` cancelar.
+pub fn preguntar_guardar(ventana: HWND, titulo: &str, principal: &str) -> Option<bool> {
+    let (titulo, principal) = (HSTRING::from(titulo), HSTRING::from(principal));
+    let botones = [TASKDIALOG_BUTTON { nButtonID: 100, pszButtonText: w!("Guardar") }, TASKDIALOG_BUTTON { nButtonID: 101, pszButtonText: w!("No guardar") }];
+    let config = TASKDIALOGCONFIG {
+        cbSize: size_of::<TASKDIALOGCONFIG>() as u32,
+        hwndParent: ventana,
+        dwFlags: TDF_POSITION_RELATIVE_TO_WINDOW | TDF_ALLOW_DIALOG_CANCELLATION,
+        pszWindowTitle: PCWSTR(titulo.as_ptr()),
+        pszMainInstruction: PCWSTR(principal.as_ptr()),
+        cButtons: 2,
+        pButtons: botones.as_ptr(),
+        dwCommonButtons: TDCBF_CANCEL_BUTTON,
+        nDefaultButton: 100,
+        ..Default::default()
+    };
+    let mut elegido = 0;
+    unsafe { TaskDialogIndirect(&config, Some(&mut elegido), None, None).ok()? };
+    match elegido {
+        100 => Some(true),
+        101 => Some(false),
+        _ => None,
+    }
+}
+
 unsafe fn poner(formato: u32, datos: &[u8]) {
     unsafe {
         if let Ok(h) = GlobalAlloc(GMEM_MOVEABLE, datos.len()) {
