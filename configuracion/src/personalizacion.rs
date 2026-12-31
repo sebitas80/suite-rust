@@ -333,3 +333,15 @@ fn temas() -> Vec<Fila> {
     f.push(original('\u{E719}', "Más temas en Microsoft Store", "", "ms-windows-store://collection/WindowsThemes"));
     f
 }
+
+// ---------- pantalla de bloqueo y protector ----------
+
+fn bloqueo() -> Vec<Fila> {
+    vec![
+        original('\u{EB9F}', "Imagen de la pantalla de bloqueo", "Contenido destacado, imagen o presentación", "ms-settings:lockscreen"),
+        reg('\u{E734}', "Contenido destacado de Windows", "Una foto distinta cada día", CONTENIDO, "RotatingLockScreenEnabled", false),
+        reg('\u{E946}', "Datos curiosos, consejos y trucos en la pantalla de bloqueo", "", CONTENIDO, "RotatingLockScreenOverlayEnabled", false),
+        reg('\u{E946}', "Sugerencias de Windows en la pantalla de bloqueo", "", CONTENIDO, "SubscribedContent-338387Enabled", false),
+        crate::filas::pagina('\u{E7F4}', "Protector de pantalla", "", "personalizacion/protector"),
+    ]
+}
