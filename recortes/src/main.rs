@@ -912,3 +912,22 @@ impl App for Recortes {
         Respuesta::pintar()
     }
 }
+
+fn main() -> windows::core::Result<()> {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+    }
+    let argumentos: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    let capturar = argumentos.iter().any(|a| a == "--nuevo" || a == "/clip");
+    let imagen = argumentos.iter().find(|a| !a.to_string_lossy().starts_with("--") && *a != "/clip").map(PathBuf::from);
+    ventana::minimo(680.0, 420.0);
+    let op = Opciones { titulo: "Recortes", ancho: 760.0, alto: 520.0, alto_titulo: dibujo::BARRAS, icono: ventana::icono_propio(), ..Default::default() };
+    ventana::ejecutar(op, move |v| {
+        let mut r = Recortes::nuevo_en(v);
+        if let Some(ruta) = &imagen {
+            r.abrir(ruta);
+        }
+        r.al_arrancar = capturar;
+        Box::new(r)
+    })
+}
