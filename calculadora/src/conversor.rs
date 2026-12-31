@@ -252,4 +252,19 @@ mod pruebas {
         convertir(c, i(de), i(a), &Num::leer(x).unwrap()).unwrap().mostrar(12, '.', None, false)
     }
 
+    #[test]
+    fn conversiones_conocidas() {
+        assert_eq!(conv("Longitud", "Pulgadas", "Centímetros", "1"), "2.54");
+        assert_eq!(conv("Longitud", "Millas", "Kilómetros", "10"), "16.09344");
+        assert_eq!(conv("Temperatura", "Celsius", "Fahrenheit", "100"), "212");
+        assert_eq!(conv("Temperatura", "Fahrenheit", "Celsius", "-40"), "-40");
+        assert_eq!(conv("Temperatura", "Celsius", "Kelvin", "0"), "273.15");
+        assert_eq!(conv("Datos", "Gigabytes", "Megabytes", "2"), "2000");
+        assert_eq!(conv("Datos", "Gibibytes", "Mebibytes", "1"), "1024");
+        assert_eq!(conv("Velocidad", "Metros por segundo", "Kilómetros por hora", "10"), "36");
+        assert_eq!(conv("Ángulo", "Grados", "Radianes", "180"), "3.14159265359");
+        assert_eq!(conv("Peso y masa", "Libras", "Onzas", "1"), "16");
+        assert_eq!(conv("Volumen", "Cucharadas (Reino Unido)", "Cucharaditas (Reino Unido)", "1"), "3");
+    }
+
 }
