@@ -679,3 +679,19 @@ impl App for Paint {
         self.doc.modificado().then(|| self.puede_perder(archivo::Siguiente::Cerrar))
     }
 }
+
+fn main() -> windows::core::Result<()> {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+    }
+    let imagen = std::env::args_os().skip(1).find(|a| !a.to_string_lossy().starts_with("--")).map(PathBuf::from);
+    ventana::minimo(760.0, 520.0);
+    let op = Opciones { titulo: "Sin título - Paint", ancho: 1100.0, alto: 740.0, alto_titulo: dibujo::ARRIBA, icono: ventana::icono_propio(), ..Default::default() };
+    ventana::ejecutar(op, move |v| {
+        let mut p = Paint::nuevo_en(v);
+        if let Some(ruta) = &imagen {
+            p.abrir(ruta);
+        }
+        Box::new(p)
+    })
+}
