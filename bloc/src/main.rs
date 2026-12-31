@@ -412,4 +412,22 @@ impl Bloc {
         })
     }
 
+    fn guardar(&mut self, i: usize, seguir: Seguir) -> Respuesta {
+        match self.pestanas[i].ruta.clone() {
+            Some(r) => self.guardar_en(i, r, seguir),
+            None => self.guardar_como(i, seguir),
+        }
+    }
+
+    fn guardar_como(&mut self, i: usize, seguir: Seguir) -> Respuesta {
+        let p = &self.pestanas[i];
+        let (id, nombre, carpeta) = (p.id, nombre_para_guardar(p), p.ruta.as_ref().and_then(|r| r.parent()).map(Path::to_path_buf));
+        let pendiente = self.pendiente.clone();
+        Respuesta::luego(move |h| {
+            if let Some(ruta) = shell::guardar_como(h, carpeta.as_deref(), &nombre, &FILTROS) {
+                pendiente.borrow_mut().push(Pendiente::Guardar { id, ruta, seguir });
+            }
+        })
+    }
+
 }
