@@ -233,3 +233,18 @@ fn bit<T: ConTamano + 'static>(icono: char, titulo: &str, detalle: &str, accione
         cambios::spi_estructura(escribe, size_of::<T>() as u32, &mut n, marcas);
     })
 }
+
+/// Las estructuras de accesibilidad empiezan diciendo cuánto miden.
+trait ConTamano: Copy + Default {
+    fn nueva() -> Self;
+}
+
+macro_rules! con_tamano {
+    ($($t:ty),*) => {$(
+        impl ConTamano for $t {
+            fn nueva() -> Self {
+                Self { cbSize: size_of::<Self>() as u32, ..Default::default() }
+            }
+        }
+    )*};
+}
