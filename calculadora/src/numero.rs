@@ -742,4 +742,16 @@ mod pruebas {
         assert_eq!(n("2").arcoseno(), Err(Error::Invalida));
     }
 
+    #[test]
+    fn factorial_y_redondeos() {
+        assert_eq!(ver(n("5").factorial()), "120");
+        assert_eq!(ver(n("30").factorial()), "2.6525285981219105863630848e+32");
+        assert!(ver(n("0.5").factorial()).starts_with("0.88622692545275"));
+        assert_eq!(n("-1").factorial(), Err(Error::Invalida));
+        assert_eq!(n("10000").factorial(), Err(Error::Desbordamiento));
+        assert_eq!(ver(n("-2.5").piso()), "-3");
+        assert_eq!(ver(n("-2.5").techo()), "-2");
+        assert_eq!(n("-12345").como_i128(), Some(-12345));
+        assert_eq!(n("1.5").como_i128(), None);
+    }
 }
