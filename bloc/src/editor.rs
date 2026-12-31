@@ -150,4 +150,22 @@ impl Editor {
         (total + ARRIBA, antes + v.dentro)
     }
 
+    /// Lleva la vista a una posición de la barra.
+    pub fn ir_a(&mut self, t: &Texto, v: &mut Vista, pos: f32) {
+        let mut antes = 0.0;
+        let n = t.lineas().len();
+        for (i, l) in t.lineas().iter().enumerate() {
+            let alto = self.filas_estimadas(l.texto.len()) * self.alto_fila;
+            if antes + alto > pos || i + 1 == n {
+                v.arriba = i;
+                v.dentro = (pos - antes).max(0.0);
+                let real = self.alto(t, i);
+                v.dentro = v.dentro.min((real - 1.0).max(0.0));
+                break;
+            }
+            antes += alto;
+        }
+        self.acotar(t, v);
+    }
+
 }
