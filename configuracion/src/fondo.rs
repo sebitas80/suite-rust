@@ -15,3 +15,13 @@ pub fn faltan() -> usize {
 pub fn listas() -> usize {
     LISTAS.load(Ordering::SeqCst)
 }
+
+/// (lo leído, si se está leyendo)
+pub struct Guardado<T>(Mutex<(Option<T>, bool)>);
+
+impl<T: Clone + Send + 'static> Guardado<T> {
+    pub const fn nuevo() -> Self {
+        Guardado(Mutex::new((None, false)))
+    }
+
+}
