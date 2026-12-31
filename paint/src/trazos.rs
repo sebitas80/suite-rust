@@ -87,3 +87,23 @@ impl FormaViva {
         }
     }
 }
+
+impl Paint {
+    // ---------- entrada ----------
+
+    pub fn pulsar_lienzo(&mut self, x: f32, y: f32, derecho: bool, doble: bool) -> Respuesta {
+        let p = self.a_imagen(x, y);
+        let (color, otro) = if derecho { (self.color2, self.color1) } else { (self.color1, self.color2) };
+        match self.herramienta {
+            Herramienta::Lapiz | Herramienta::Pincel | Herramienta::Borrador => self.empezar_trazo(p, color),
+            Herramienta::Forma => self.pulsar_forma(p, color, otro, doble),
+            Herramienta::Relleno => self.rellenar_en(p, color),
+            Herramienta::Selector => self.tomar_color(p, derecho),
+            Herramienta::Lupa => self.paso_de_zoom(!derecho, x, y),
+            Herramienta::Texto => self.pulsar_texto(p),
+            Herramienta::Rectangular | Herramienta::Libre => self.pulsar_seleccion(p),
+        }
+        Respuesta::pintar()
+    }
+
+}
