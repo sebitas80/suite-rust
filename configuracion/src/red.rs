@@ -471,3 +471,26 @@ fn ethernet() -> Vec<Fila> {
     }));
     f
 }
+
+// ---------- VPN ----------
+
+fn vpns() -> Vec<String> {
+    unsafe {
+        let (mut bytes, mut cuantas) = (0u32, 0u32);
+        RasEnumEntriesW(PCWSTR::null(), PCWSTR::null(), None, &mut bytes, &mut cuantas);
+        if bytes == 0 {
+            return Vec::new();
+        }
+        let n = (bytes as usize).div_ceil(size_of::<RASENTRYNAMEW>());
+        let mut v = vec![RASENTRYNAMEW::default(); n.max(1)];
+        v[0].dwSize = size_of::<RASENTRYNAMEW>() as u32;
+        bytes = (v.len() * size_of::<RASENTRYNAMEW>()) as u32;
+        if RasEnumEntriesW(PCWSTR::null(), PCWSTR::null(), Some(v.as_mut_ptr()), &mut bytes, &mut cuantas) != 0 {
+            return Vec::new();
+        }
+        v.iter().take(cuantas as usize).map(|e| {
+            let nombre = e.szEntryName;
+            de_ancho(&nombre)
+        }).collect()
+    }
+}
