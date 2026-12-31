@@ -242,3 +242,14 @@ fn con_monitor<T>(dispositivo: &str, f: impl FnOnce(windows::Win32::Foundation::
     }
     r
 }
+
+/// (mínimo, actual, máximo) de un monitor que se deje preguntar.
+fn brillo_externo(dispositivo: &str) -> Option<(u32, u32, u32)> {
+    con_monitor(dispositivo, |h| {
+        let (mut a, mut b, mut c) = (0, 0, 0);
+        (unsafe { GetMonitorBrightness(h, &mut a, &mut b, &mut c) } != 0 && c > a).then_some((a, b, c))
+    })
+}
+
+/// Preguntar tarda, así que se hace una vez y en otro hilo.
+static BRILLOS: fondo::Guardado<Vec<(String, (u32, u32, u32))>> = fondo::Guardado::nuevo();
