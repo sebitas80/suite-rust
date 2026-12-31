@@ -113,3 +113,22 @@ pub fn poner_brillo(v: u32) {
     poner(&PANTALLA, &BRILLO, true, v);
     poner(&PANTALLA, &BRILLO, false, v);
 }
+
+/// El modo de energía usa dos funciones que no están en la biblioteca de Windows para Rust.
+fn funcion_de_powrprof(nombre: windows::core::PCSTR) -> Option<unsafe extern "system" fn() -> isize> {
+    unsafe {
+        let m = LoadLibraryW(w!("powrprof.dll")).ok()?;
+        GetProcAddress(m, nombre)
+    }
+}
+
+fn modo_activo() -> Option<usize> {
+    if let Some(v) = cambios::falso("modo_de_energia") {
+        return v.parse().ok();
+    }
+    let f = funcion_de_powrprof(s!("PowerGetEffectiveOverlayScheme"))?;
+    // SAFETY: es `DWORD PowerGetEffectiveOverlayScheme(GUID*)`.
+    let f: unsafe extern "system" fn(*mut GUID) -> u32 = unsafe { std::mem::transmute(f) };
+    let mut g = GUID::zeroed();
+    (unsafe { f(&mut g) } == 0).then(|| MODOS.iter().position(|m| GUID::from_u128(m.1) == g))?
+}
