@@ -52,3 +52,16 @@ pub fn aplicar(clave: &str, valor: impl ToString, f: impl FnOnce() -> bool) -> b
     }
     true
 }
+
+/// Un texto de Windows (UTF-16 con un cero al final).
+pub fn de_ancho(w: &[u16]) -> String {
+    String::from_utf16_lossy(&w[..w.iter().position(|&c| c == 0).unwrap_or(w.len())])
+}
+
+// ---------- registro ----------
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Raiz {
+    Usuario,
+    Equipo,
+}
