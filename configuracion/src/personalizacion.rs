@@ -345,3 +345,15 @@ fn bloqueo() -> Vec<Fila> {
         crate::filas::pagina('\u{E7F4}', "Protector de pantalla", "", "personalizacion/protector"),
     ]
 }
+
+fn nombre_de_protector(archivo: &str) -> String {
+    match archivo.to_lowercase().as_str() {
+        "bubbles.scr" => "Burbujas".into(),
+        "mystify.scr" => "Líneas".into(),
+        "ribbons.scr" => "Cintas".into(),
+        "photoscreensaver.scr" => "Fotos".into(),
+        "sstext3d.scr" => "Texto 3D".into(),
+        "scrnsave.scr" => "Pantalla en blanco".into(),
+        _ => archivo.trim_end_matches(".scr").to_string(),
+    }
+}
