@@ -256,4 +256,20 @@ mod pruebas {
         u32::from_le_bytes(d.vista.px.datos[i..i + 4].try_into().unwrap())
     }
 
+    #[test]
+    fn pintar_deshacer_y_rehacer() {
+        let mut d = Documento::nuevo(Mapa::nuevo(8, 8, BLANCO));
+        let original = d.mapa().clone();
+        d.mapa_mut().rellenar(Zona::nueva(2, 2, 3, 3), opaco(0xFF0000));
+        d.componer(Zona::nueva(2, 2, 3, 3));
+        d.anotar(&original, Zona::nueva(2, 2, 3, 3));
+        assert!(d.modificado());
+        assert_eq!(pixel(&d, 3, 3), opaco(0xFF0000));
+        assert!(d.deshacer());
+        assert_eq!(pixel(&d, 3, 3), BLANCO);
+        assert!(!d.modificado());
+        assert!(d.rehacer());
+        assert_eq!(pixel(&d, 3, 3), opaco(0xFF0000));
+    }
+
 }
