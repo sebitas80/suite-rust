@@ -96,3 +96,16 @@ fn escalas(c: &Camino) -> Option<(Vec<u32>, usize, i32)> {
     }
     Some((ESCALAS[..cuantas].to_vec(), actual, recomendada))
 }
+
+fn poner_escala(fuente: (windows::Win32::Foundation::LUID, u32), dispositivo: &str, i: usize, recomendada: i32) {
+    cambios::aplicar(&format!("escala:{dispositivo}"), ESCALAS[i], || {
+        let p = PonerEscala { cabeza: DISPLAYCONFIG_DEVICE_INFO_HEADER { r#type: DISPLAYCONFIG_DEVICE_INFO_TYPE(-4), size: size_of::<PonerEscala>() as u32, adapterId: fuente.0, id: fuente.1 }, relativa: i as i32 - recomendada };
+        unsafe { DisplayConfigSetDeviceInfo(&p.cabeza) == 0 }
+    });
+}
+
+// ---------- modo de la pantalla ----------
+
+fn modo_vacio() -> DEVMODEW {
+    DEVMODEW { dmSize: size_of::<DEVMODEW>() as u16, ..Default::default() }
+}
