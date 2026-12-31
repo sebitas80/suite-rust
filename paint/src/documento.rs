@@ -272,4 +272,20 @@ mod pruebas {
         assert_eq!(pixel(&d, 3, 3), opaco(0xFF0000));
     }
 
+    #[test]
+    fn las_capas_se_juntan_y_vuelven() {
+        let mut d = Documento::nuevo(Mapa::nuevo(4, 4, BLANCO));
+        d.agregar_capa();
+        d.mapa_mut().rellenar(Zona::nueva(0, 0, 1, 1), opaco(0x00FF00));
+        d.componer(d.entera());
+        assert_eq!((d.capas.len(), pixel(&d, 0, 0), pixel(&d, 1, 1)), (2, opaco(0x00FF00), BLANCO));
+        d.ver_capa(1);
+        assert_eq!(pixel(&d, 0, 0), BLANCO);
+        d.ver_capa(1);
+        d.combinar_capa();
+        assert_eq!((d.capas.len(), pixel(&d, 0, 0)), (1, opaco(0x00FF00)));
+        assert!(d.deshacer());
+        assert_eq!(d.capas.len(), 2);
+        assert!(!d.translucida);
+    }
 }
