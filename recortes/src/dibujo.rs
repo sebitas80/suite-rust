@@ -17,3 +17,17 @@ pub fn limites(h: Herramienta) -> (f32, f32) {
         _ => (1.0, 24.0),
     }
 }
+
+/// Los colores elegidos se ven tal cual, también en el tema oscuro.
+fn sin_noche(dibujar: impl FnOnce()) {
+    let antes = tema::oscuro();
+    tema::poner_oscuro(false);
+    dibujar();
+    tema::poner_oscuro(antes);
+}
+
+fn icono_de_formas(l: &Lienzo, r: Rect, c: Color) {
+    let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
+    l.contorno(Rect::new(x - 9.0, y - 9.0, 12.0, 12.0), 1.0, c);
+    l.circulo(x + 2.5, y + 2.5, 6.0, c, Some(1.0));
+}
