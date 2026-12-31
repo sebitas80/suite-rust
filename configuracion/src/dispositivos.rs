@@ -300,3 +300,21 @@ fn mouse() -> Vec<Fila> {
         crate::filas::pagina('\u{E962}', "Tamaño y color del puntero", "En Accesibilidad", "accesibilidad/puntero"),
     ]
 }
+
+// ---------- teclado ----------
+
+fn distribuciones() -> Vec<String> {
+    let n = unsafe { GetKeyboardLayoutList(None) }.max(0) as usize;
+    let mut v = vec![Default::default(); n];
+    unsafe { GetKeyboardLayoutList(Some(&mut v)) };
+    v.iter()
+        .map(|h| {
+            let idioma = (h.0 as usize & 0xFFFF) as u32;
+            let mut nombre = [0u16; 128];
+            unsafe {
+                windows::Win32::Globalization::GetLocaleInfoW(idioma, windows::Win32::Globalization::LOCALE_SLOCALIZEDDISPLAYNAME, Some(&mut nombre));
+            }
+            de_ancho(&nombre)
+        })
+        .collect()
+}
