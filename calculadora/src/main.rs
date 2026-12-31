@@ -128,3 +128,23 @@ pub struct Lista {
     /// Dónde quedó (se mide al pintar).
     pub rect: Rect,
 }
+
+pub struct Conversion {
+    pub de: usize,
+    pub a: usize,
+    pub entrada: String,
+    /// Se está escribiendo en la de abajo.
+    pub abajo: bool,
+}
+
+pub struct Fechas {
+    /// `false`: diferencia entre fechas; `true`: sumar o restar días.
+    pub sumar: bool,
+    pub desde: Fecha,
+    pub hasta: Fecha,
+    pub restar: bool,
+    /// Años, meses y días.
+    pub cantidad: [i64; 3],
+    /// Calendario abierto: para cuál fecha (`Z::Desde` o `Z::Hasta`) y el mes que se ve.
+    pub calendario: Option<(Z, Fecha)>,
+}
