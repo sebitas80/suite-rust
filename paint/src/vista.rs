@@ -25,3 +25,17 @@ fn punteada(l: &Lienzo, a: (f32, f32), b: (f32, f32)) {
         }
     });
 }
+
+fn contorno_punteado(l: &Lienzo, puntos: &[(f32, f32)]) {
+    for i in 0..puntos.len() {
+        punteada(l, puntos[i], puntos[(i + 1) % puntos.len()]);
+    }
+}
+
+fn asa(l: &Lienzo, p: (f32, f32)) {
+    let r = Rect::new(p.0 - 3.5, p.1 - 3.5, 7.0, 7.0);
+    sin_noche(|| {
+        l.rellenar(r, Color::rgb(0xFFFFFF));
+        l.contorno(r, 0.0, Color::rgb(0x555555));
+    });
+}
