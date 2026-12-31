@@ -100,3 +100,12 @@ pub struct Seleccion {
     /// Contorno de la forma libre.
     pub camino: Vec<(f32, f32)>,
 }
+
+impl Seleccion {
+    /// El rectángulo que se está marcando.
+    pub fn marcado(&self) -> Option<Caja> {
+        let (ax, ay) = self.desde?;
+        let (bx, by) = self.hasta;
+        Some((ax.min(bx), ay.min(by), (ax - bx).abs(), (ay - by).abs()))
+    }
+}
