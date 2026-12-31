@@ -122,4 +122,38 @@ impl Bloc {
         l.linea(0.0, PESTANAS + MENU - 0.5, v.ancho, PESTANAS + MENU - 0.5, tema::DIVISOR, 1.0);
     }
 
+    fn pintar_estado(&mut self, l: &Lienzo, v: &Ventana) {
+        let y = v.alto - ESTADO;
+        l.rellenar(Rect::new(0.0, y, v.ancho, ESTADO), CROMO);
+        l.linea(0.0, y + 0.5, v.ancho, y + 0.5, tema::DIVISOR, 1.0);
+        let letra = Estilo::new(12.0);
+        let separar = |l: &Lienzo, x: f32| l.linea(x + 0.5, y + 8.0, x + 0.5, y + ESTADO - 8.0, tema::BORDE_TARJETA, 1.0);
+        let p = &self.pestanas[self.activa];
+        let c = p.vista.cursor;
+        let columna = p.texto.linea(c.linea)[..c.col].chars().count() + 1;
+        let donde = format!("Ln {}, Col {columna}", c.linea + 1);
+        l.texto(&donde, Rect::new(16.0, y, 200.0, ESTADO), letra, tema::TINTA);
+        let x = 16.0 + l.ancho_texto(&donde, letra).max(96.0) + 12.0;
+        separar(l, x);
+        let total = p.texto.letras();
+        let cuantos = match &self.aviso {
+            Some((a, _)) => a.clone(),
+            None if p.vista.hay_seleccion() => {
+                let (a, b) = p.vista.seleccion();
+                format!("{} de {total} caracteres", p.texto.letras_entre(a, b))
+            }
+            None => format!("{total} {}", if total == 1 { "carácter" } else { "caracteres" }),
+        };
+        let derecha = v.ancho - 340.0;
+        l.texto(&cuantos, Rect::new(x + 12.0, y, (derecha - x - 20.0).max(0.0), ESTADO), letra, tema::TINTA);
+        let zoom = Rect::new(derecha, y + 3.0, 64.0, ESTADO - 6.0);
+        separar(l, derecha - 4.0);
+        self.zonas.boton(l, zoom, Z::Zoom, true, tema::CLARO);
+        l.texto(&format!("{} %", self.ajustes.zoom), zoom, letra.centro(), tema::TINTA);
+        separar(l, v.ancho - 272.0);
+        l.texto(p.texto.salto.nombre(), Rect::new(v.ancho - 260.0, y, 130.0, ESTADO), letra, tema::TINTA);
+        separar(l, v.ancho - 128.0);
+        l.texto(p.codificacion.nombre(), Rect::new(v.ancho - 116.0, y, 110.0, ESTADO), letra, tema::TINTA);
+    }
+
 }
