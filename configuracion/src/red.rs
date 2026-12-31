@@ -494,3 +494,19 @@ fn vpns() -> Vec<String> {
         }).collect()
     }
 }
+
+fn vpns_conectadas() -> Vec<String> {
+    unsafe {
+        let mut v = vec![RASCONNW::default(); 16];
+        v[0].dwSize = size_of::<RASCONNW>() as u32;
+        let mut bytes = (v.len() * size_of::<RASCONNW>()) as u32;
+        let mut cuantas = 0;
+        if RasEnumConnectionsW(Some(v.as_mut_ptr()), &mut bytes, &mut cuantas) != 0 {
+            return Vec::new();
+        }
+        v.iter().take(cuantas as usize).map(|c| {
+            let nombre = c.szEntryName;
+            de_ancho(&nombre)
+        }).collect()
+    }
+}
