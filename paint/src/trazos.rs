@@ -210,4 +210,13 @@ impl Paint {
 
     // ---------- balde y selector ----------
 
+    fn rellenar_en(&mut self, p: (f32, f32), color: u32) {
+        self.asentar();
+        let original = self.doc.mapa().clone();
+        let z = self.doc.mapa_mut().inundar(p.0.floor() as i32, p.1.floor() as i32, opaco(color));
+        self.doc.componer(z);
+        self.doc.anotar(&original, z);
+        self.miniaturas.clear();
+    }
+
 }
