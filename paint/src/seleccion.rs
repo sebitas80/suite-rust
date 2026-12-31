@@ -255,4 +255,24 @@ impl Paint {
         self.seleccion = Some(Seleccion::nueva(self.doc.entera(), Some(contorno)));
     }
 
+    /// Pone una imagen suelta en la esquina visible, agrandando el lienzo si no entra.
+    pub fn pegar_mapa(&mut self, m: Mapa) {
+        self.usar(Herramienta::Rectangular);
+        if m.ancho > self.doc.ancho() || m.alto > self.doc.alto() {
+            self.cambiar_lienzo(m.ancho.max(self.doc.ancho()), m.alto.max(self.doc.alto()));
+        }
+        let esquina = self.a_imagen(self.area.x, self.area.y);
+        let x = (esquina.0.ceil() as i32).clamp(0, self.doc.ancho() - m.ancho);
+        let y = (esquina.1.ceil() as i32).clamp(0, self.doc.alto() - m.alto);
+        let capa = self.doc.mapa().clone();
+        let mut s = Seleccion::nueva(Zona::nueva(x, y, m.ancho, m.alto), None);
+        s.base = Some(capa.clone());
+        s.antes = Some(capa);
+        s.flotante = Some(m);
+        self.seleccion = Some(s);
+        self.redibujar_seleccion();
+    }
+
+    // ---------- cambios a toda la imagen ----------
+
 }
