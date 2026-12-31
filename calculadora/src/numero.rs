@@ -546,4 +546,14 @@ impl Num {
         }
         self.senh()?.entre(&self.cosh()?)
     }
+    pub fn arcsenh(&self) -> Resultado {
+        let r = self.abs().sumar(&self.por(self)?.sumar(&Num::entero(1))?.raiz()?)?.ln()?;
+        Ok(if self.neg { r.negado() } else { r })
+    }
+    pub fn arccosh(&self) -> Resultado {
+        if self.comparar(&Num::entero(1)) == Ordering::Less {
+            return Err(Error::Invalida);
+        }
+        self.sumar(&self.por(self)?.restar(&Num::entero(1))?.raiz()?)?.ln()
+    }
 }
