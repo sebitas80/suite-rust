@@ -82,3 +82,21 @@ fn pantalla(x: i32, y: i32, ancho: i32, alto: i32) -> Option<Pixeles> {
         salida
     }
 }
+
+pub fn capturar(propia: HWND) -> Option<Pantalla> {
+    // Para las pruebas: una imagen hace de pantalla, así no se captura nada del usuario.
+    if let Some(ruta) = std::env::var_os("SUITE_CAPTURA") {
+        let px = imagenes::cargar(std::path::Path::new(&ruta), 16384).ok()?.cuadros.into_iter().next()?.0;
+        let (w, h) = (px.ancho as i32, px.alto as i32);
+        return Some(Pantalla { x: 0, y: 0, px, ventanas: vec![(60, 120, 260, 160), (200, 200, 300, 180)], principal: (0, 0, w, h) });
+    }
+    unsafe {
+        let (x, y) = (GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN));
+        let (ancho, alto) = (GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN));
+        let px = pantalla(x, y, ancho, alto)?;
+        let mut lista = Lista { propia, origen: (x, y), ventanas: Vec::new() };
+        let _ = EnumWindows(Some(anotar), LPARAM(&raw mut lista as isize));
+        let principal = (-x, -y, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+        Some(Pantalla { x, y, px, ventanas: lista.ventanas, principal })
+    }
+}
