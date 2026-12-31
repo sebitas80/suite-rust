@@ -235,4 +235,117 @@ impl Paint {
         Respuesta::pintar()
     }
 
+    pub fn dibujar_dialogo(&mut self, l: &Lienzo, v: &Ventana) {
+        // Lo de atrás queda oscurecido y no responde.
+        self.zonas.limpiar();
+        sin_noche(|| l.rellenar(Rect::new(0.0, 0.0, v.ancho, v.alto), Color::alfa(0, 0.3)));
+        let (w, h) = match self.dialogo {
+            Some(Dialogo::Tamano { .. }) => (340.0, 400.0),
+            Some(Dialogo::Propiedades { .. }) => (320.0, 220.0),
+            _ => (340.0, 440.0),
+        };
+        let r = Rect::new(((v.ancho - w) / 2.0).round(), ((v.alto - h) / 2.0).round(), w, h);
+        l.redondo(r, 8.0, tema::EMERGENTE);
+        l.contorno(r, 8.0, tema::BORDE_TARJETA);
+        let x = r.x + 20.0;
+        let texto = |l: &Lienzo, x: f32, y: f32, t: &str| l.texto(t, Rect::new(x, y, 200.0, 30.0), Estilo::new(14.0), tema::TINTA);
+        let titulo = match self.dialogo {
+            Some(Dialogo::Tamano { .. }) => "Cambiar tamaño e inclinar",
+            Some(Dialogo::Propiedades { .. }) => "Propiedades de la imagen",
+            _ => "Editar colores",
+        };
+        l.texto(titulo, Rect::new(x, r.y + 14.0, w - 40.0, 28.0), Estilo::new(18.0).negrita(), tema::TINTA);
+        let encima = self.zonas.sobre;
+        let acento = tema::acento();
+        let mut zonas: Vec<(Rect, Z)> = Vec::new();
+        match &mut self.dialogo {
+            Some(Dialogo::Tamano { campos, pixeles, proporcion, .. }) => {
+                let mut y = r.y + 52.0;
+                texto(l, x, y, "Cambiar tamaño");
+                y += 32.0;
+                for (i, (nombre, px)) in [("Porcentaje", false), ("Píxeles", true)].into_iter().enumerate() {
+                    let cx = x + 10.0 + i as f32 * 130.0;
+                    radio(l, cx, y + 12.0, *pixeles == px, encima == Some(Z::Unidad(px)), acento);
+                    texto(l, cx + 18.0, y - 3.0, nombre);
+                    zonas.push((Rect::new(cx - 12.0, y, 120.0, 26.0), Z::Unidad(px)));
+                }
+                y += 36.0;
+                for (i, nombre) in ["Horizontal", "Vertical"].into_iter().enumerate() {
+                    texto(l, x, y, nombre);
+                    let c = Rect::new(x + 150.0, y, 150.0, 30.0);
+                    recuadro(l, c, &mut campos[i], "", acento);
+                    zonas.push((c, Z::Campo(i)));
+                    y += 38.0;
+                }
+                let casilla = Rect::new(x, y + 3.0, 20.0, 20.0);
+                l.redondo(casilla, 4.0, if *proporcion { acento } else { tema::TARJETA });
+                l.contorno(casilla, 4.0, tema::TINTA_APAGADA);
+                if *proporcion {
+                    l.icono('\u{E73E}', casilla, 12.0, tema::TARJETA);
+                }
+                texto(l, x + 30.0, y - 2.0, "Mantener proporciones");
+                zonas.push((Rect::new(x, y, 220.0, 28.0), Z::Proporcion));
+                y += 36.0;
+                texto(l, x, y, "Inclinar (grados)");
+                y += 30.0;
+                for (i, nombre) in ["Horizontal", "Vertical"].into_iter().enumerate() {
+                    texto(l, x, y, nombre);
+                    let c = Rect::new(x + 150.0, y, 150.0, 30.0);
+                    recuadro(l, c, &mut campos[2 + i], "0", acento);
+                    zonas.push((c, Z::Campo(2 + i)));
+                    y += 38.0;
+                }
+            }
+            Some(Dialogo::Propiedades { campos, .. }) => {
+                let mut y = r.y + 58.0;
+                for (i, nombre) in ["Ancho (px)", "Alto (px)"].into_iter().enumerate() {
+                    texto(l, x, y, nombre);
+                    let c = Rect::new(x + 130.0, y, 150.0, 30.0);
+                    recuadro(l, c, &mut campos[i], "", acento);
+                    zonas.push((c, Z::Campo(i)));
+                    y += 40.0;
+                }
+            }
+            Some(Dialogo::Colores { h, s, v: brillo, hex }) => {
+                let cuadro = Rect::new(x, r.y + 54.0, w - 40.0, 220.0);
+                let tira = Rect::new(x, cuadro.abajo() + 14.0, w - 40.0, 18.0);
+                sin_noche(|| {
+                    let (nx, ny) = (30, 22);
+                    for i in 0..nx {
+                        for j in 0..ny {
+                            let c = de_hsv(*h, i as f32 / (nx - 1) as f32, 1.0 - j as f32 / (ny - 1) as f32);
+                            let (cw, ch) = (cuadro.w / nx as f32, cuadro.h / ny as f32);
+                            l.rellenar(Rect::new(cuadro.x + i as f32 * cw, cuadro.y + j as f32 * ch, cw + 0.5, ch + 0.5), Color::rgb(c));
+                        }
+                    }
+                    for i in 0..60 {
+                        let cw = tira.w / 60.0;
+                        l.rellenar(Rect::new(tira.x + i as f32 * cw, tira.y, cw + 0.5, tira.h), Color::rgb(de_hsv(i as f32 * 6.0, 1.0, 1.0)));
+                    }
+                    let p = (cuadro.x + *s * cuadro.w, cuadro.y + (1.0 - *brillo) * cuadro.h);
+                    l.circulo(p.0, p.1, 7.0, Color::rgb(0xFFFFFF), Some(2.0));
+                    l.circulo(p.0, p.1, 8.5, Color::rgb(0x000000), Some(1.0));
+                    let mx = tira.x + *h / 360.0 * tira.w;
+                    l.redondo(Rect::new(mx - 3.0, tira.y - 3.0, 6.0, tira.h + 6.0), 2.0, Color::rgb(0xFFFFFF));
+                    l.contorno(Rect::new(mx - 3.0, tira.y - 3.0, 6.0, tira.h + 6.0), 2.0, Color::rgb(0x333333));
+                    l.redondo(Rect::new(x, tira.abajo() + 16.0, 44.0, 32.0), 4.0, Color::rgb(de_hsv(*h, *s, *brillo)));
+                });
+                let c = Rect::new(x + 56.0, tira.abajo() + 16.0, 130.0, 32.0);
+                recuadro(l, c, hex, "#RRGGBB", acento);
+                zonas.push((cuadro, Z::Saturacion));
+                zonas.push((tira, Z::Matiz));
+                zonas.push((c, Z::Campo(0)));
+            }
+            None => {}
+        }
+        for (rect, z) in zonas {
+            self.zonas.poner(rect, z);
+        }
+        let y = r.abajo() - 48.0;
+        for (i, (z, t)) in [(Z::Aceptar, "Aceptar"), (Z::Cancelar, "Cancelar")].into_iter().enumerate() {
+            let b = Rect::new(x + i as f32 * ((w - 48.0) / 2.0 + 8.0), y, (w - 48.0) / 2.0, 32.0);
+            boton(l, b, t, self.zonas.encima(z), (z == Z::Aceptar).then_some(acento));
+            self.zonas.poner(b, z);
+        }
+    }
 }
