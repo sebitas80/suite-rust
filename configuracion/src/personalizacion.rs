@@ -9,3 +9,12 @@ use windows::Win32::UI::Shell::{ABM_GETSTATE, ABM_SETSTATE, APPBARDATA, SHAppBar
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{HSTRING, PCWSTR, w};
 
+const ESCRITORIO: &str = r"Control Panel\Desktop";
+const COLORES: &str = r"Control Panel\Colors";
+const PERSONALIZAR: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+const DWM: &str = r"Software\Microsoft\Windows\DWM";
+const ACENTO: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent";
+const TEMAS: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes";
+const AVANZADO: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
+const CONTENIDO: &str = r"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager";
+const INICIO: &str = r"Software\Microsoft\Windows\CurrentVersion\Start";
