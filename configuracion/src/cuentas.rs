@@ -80,3 +80,22 @@ fn informacion() -> Vec<Fila> {
     }));
     f
 }
+
+fn sesion() -> Vec<Fila> {
+    let pide = energia::leer(&SIN_SUBGRUPO, &CONTRASENA_AL_DESPERTAR, true).unwrap_or(1) != 0;
+    vec![
+        grupo("Formas de iniciar sesión"),
+        original('\u{E8D7}', "Reconocimiento facial, huella, PIN o llave de seguridad", "Windows Hello", "ms-settings:signinoptions"),
+        original('\u{E72E}', "Contraseña", "Cambiarla o quitarla", "ms-settings:signinoptions-password"),
+        grupo("Más"),
+        lista('\u{E708}', "Pedir que inicies sesión de nuevo", "Cuando el equipo despierta de la suspensión", textos(&["Nunca", "Al despertar"]), Some(usize::from(pide)), |i| {
+            energia::poner(&SIN_SUBGRUPO, &CONTRASENA_AL_DESPERTAR, true, i as u32);
+            energia::poner(&SIN_SUBGRUPO, &CONTRASENA_AL_DESPERTAR, false, i as u32);
+        }),
+        reg('\u{E702}', "Bloqueo dinámico", "Bloquear cuando el teléfono emparejado se aleja", WINLOGON, "EnableGoodbye", false),
+        reg('\u{E72C}', "Volver a abrir las aplicaciones al iniciar sesión", "Las que estaban abiertas y se pueden reiniciar", WINLOGON, "RestartApps", false),
+        boton('\u{E72E}', "Bloquear el equipo", "También con Windows+L", "Bloquear", || {
+            cambios::aplicar("bloquear", 1, || unsafe { LockWorkStation().is_ok() });
+        }),
+    ]
+}
