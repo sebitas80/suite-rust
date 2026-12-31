@@ -101,3 +101,12 @@ pub enum Tipo {
     Borrar,
     Otro,
 }
+
+struct Cambio {
+    inicio: Pos,
+    quitado: Trozo,
+    puesto: Trozo,
+    /// Selección que había antes (ancla, cursor).
+    antes: (Pos, Pos),
+    tipo: Tipo,
+}
