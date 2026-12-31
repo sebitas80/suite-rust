@@ -215,3 +215,21 @@ fn almacenamiento() -> Vec<Fila> {
     f.push(original('\u{EDA2}', "Qué ocupa el espacio y más opciones", "Categorías, unidades nuevas, dónde se guarda", "ms-settings:storagesense"));
     f
 }
+
+fn multitarea() -> Vec<Fila> {
+    let acoplar = cambios::spi_numero(SPI_GETWINARRANGING) != 0;
+    let mut f = vec![
+        interruptor('\u{E7C4}', "Acoplar ventanas", "Acomodar las ventanas al arrastrarlas a los bordes", acoplar, |si| {
+            cambios::spi_poner(SPI_SETWINARRANGING, 0, usize::from(si), u32::from(si));
+        }),
+        reg('\u{E7C4}', "Sugerir qué poner al lado al acoplar", "", AVANZADO, "SnapAssist", true),
+        reg('\u{E7C4}', "Mostrar diseños al pasar sobre maximizar", "", AVANZADO, "EnableSnapAssistFlyout", true),
+        reg('\u{E7C4}', "Mostrar diseños al arrastrar arriba de la pantalla", "", AVANZADO, "EnableSnapBar", true),
+    ];
+    f.push(reg_con('\u{E8CB}', "Agitar la barra de título minimiza las demás", "", AVANZADO, "DisallowShaking", (0, 1), false, ""));
+    f.push(reg_lista('\u{E8A9}', "Pestañas de Edge en Alt+Tab", "", AVANZADO, "MultiTaskingAltTabFilter", 2, &[("Las 20 más recientes", 0), ("Las 5 más recientes", 1), ("Las 3 más recientes", 2), ("Ninguna", 3)], ""));
+    f.push(grupo("Escritorios"));
+    f.push(reg_lista('\u{E737}', "En la barra de tareas, ver las ventanas de", "", AVANZADO, "VirtualDesktopTaskbarFilter", 1, &[("Todos los escritorios", 0), ("El escritorio actual", 1)], "TraySettings"));
+    f.push(reg_lista('\u{E737}', "Con Alt+Tab, ver las ventanas de", "", AVANZADO, "VirtualDesktopAltTabFilter", 1, &[("Todos los escritorios", 0), ("El escritorio actual", 1)], ""));
+    f
+}
