@@ -47,3 +47,14 @@ fn modelo() -> String {
 fn procesador() -> String {
     equipo(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString")
 }
+
+fn memoria() -> String {
+    let mut kb = 0u64;
+    let mut m = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
+    unsafe {
+        let _ = GetPhysicallyInstalledSystemMemory(&mut kb);
+        let _ = GlobalMemoryStatusEx(&mut m);
+    }
+    let gib = |b: u64| format!("{:.1} GB", b as f64 / f64::from(1 << 30)).replace('.', ",").replace(",0 GB", " GB");
+    format!("{} ({} utilizable)", gib(kb * 1024), gib(m.ullTotalPhys))
+}
