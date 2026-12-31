@@ -11,3 +11,29 @@ use windows::Win32::System::Com::{CoTaskMemFree, IBindCtx};
 use windows::Win32::UI::Shell::{ASSOCF_NONE, ASSOCSTR_FRIENDLYAPPNAME, AssocQueryStringW, IShellItem, OAIF_ALLOW_REGISTRATION, OAIF_REGISTER_EXT, OPENASINFO, SHCreateItemFromParsingName, SHOpenWithDialog, SIGDN_NORMALDISPLAY};
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
+const DESINSTALAR: [(Raiz, &str); 3] = [
+    (Raiz::Equipo, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+    (Raiz::Equipo, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+    (Raiz::Usuario, r"Software\Microsoft\Windows\CurrentVersion\Uninstall"),
+];
+
+pub fn pagina(id: &str) -> Vec<Fila> {
+    match id {
+        "apps" => vec![
+            original('\u{E707}', "Mapas sin conexión", "", "ms-settings:maps"),
+            original('\u{E774}', "Aplicaciones para sitios web", "Qué sitios se abren en una app", "ms-settings:appsforwebsites"),
+            original('\u{E714}', "Reproducción de video", "", "ms-settings:videoplayback"),
+        ],
+        "apps/instaladas" => instaladas(),
+        "apps/predeterminadas" => predeterminadas(),
+        "apps/inicio" => de_inicio(),
+        "apps/opcionales" => vec![
+            boton('\u{E710}', "Características de Windows", "Hyper-V, .NET 3.5, Subsistema Linux…", "Abrir", || {
+                cambios::abrir_programa("optionalfeatures.exe", "");
+            }),
+            original('\u{E896}', "Características opcionales", "Idiomas, herramientas y fuentes para agregar", "ms-settings:optionalfeatures"),
+        ],
+        "apps/avanzadas" => avanzadas(),
+        _ => Vec::new(),
+    }
+}
