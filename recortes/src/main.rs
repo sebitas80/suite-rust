@@ -441,4 +441,13 @@ impl Recortes {
         })
     }
 
+    fn pedir_abrir(&mut self) -> Respuesta {
+        let salida = self.elegido.clone();
+        Respuesta::luego(move |v| {
+            if let Some(ruta) = shell::elegir_archivos(v, &[("Imágenes", "*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff;*.webp")], false).into_iter().next() {
+                *salida.borrow_mut() = Some(Elegido::Abrir(ruta));
+            }
+        })
+    }
+
 }
