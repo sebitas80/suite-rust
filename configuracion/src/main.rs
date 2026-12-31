@@ -409,3 +409,90 @@ impl Config {
         Respuesta::pintar()
     }
 }
+
+impl App for Config {
+    fn pintar(&mut self, l: &Lienzo, v: &Ventana) {
+        self.dibujar(l, v);
+    }
+
+    fn evento(&mut self, e: Evento, _: &Ventana) -> Respuesta {
+        match e {
+            Evento::Mover { x, y } => {
+                if let Some(i) = self.arrastrando {
+                    return self.deslizar(i, x);
+                }
+                let barra = match &mut self.emergente {
+                    Some(em) => em.desp.mover(x, y),
+                    None => self.desp.mover(x, y),
+                };
+                let cambio = self.zonas.mover(x, y);
+                Respuesta::si(cambio || barra)
+            }
+            Evento::Salio => {
+                self.zonas.sobre = None;
+                Respuesta::pintar()
+            }
+            Evento::Pulsar { x, y } | Evento::DobleClic { x, y } => self.pulsar(x, y),
+            Evento::Soltar { .. } => {
+                self.arrastrando = None;
+                self.desp.soltar();
+                if let Some(e) = &mut self.emergente {
+                    e.desp.soltar();
+                }
+                Respuesta::pintar()
+            }
+            // Los botones laterales del mouse y Alt+Izquierda vuelven.
+            Evento::TeclaAlt(0x25) => {
+                self.atras();
+                Respuesta::pintar()
+            }
+            Evento::Rueda { pasos, .. } => {
+                match &mut self.emergente {
+                    Some(e) => e.desp.rueda(pasos),
+                    None => self.desp.rueda(pasos),
+                };
+                Respuesta::pintar()
+            }
+            Evento::Tecla { vk, ctrl, mayus } => self.tecla(vk, ctrl, mayus),
+            Evento::Caracter(c) => {
+                if let Some((_, campo)) = &mut self.editando {
+                    campo.caracter(c);
+                } else if self.busqueda.enfocado {
+                    self.busqueda.caracter(c);
+                    self.buscar();
+                } else {
+                    return Respuesta::nada();
+                }
+                Respuesta::pintar()
+            }
+            Evento::Activada(si) => {
+                if si {
+                    // Se pudo cambiar algo desde otro lado.
+                    self.aplicar_tema();
+                    self.recargar();
+                }
+                Respuesta::pintar()
+            }
+            Evento::Desactivada => {
+                self.emergente = None;
+                Respuesta::pintar()
+            }
+            Evento::Refrescar => {
+                self.recargar();
+                self.aplicar_tema();
+                Respuesta::pintar()
+            }
+            Evento::Temporizador => {
+                let n = fondo::listas();
+                if n == self.vistas {
+                    return Respuesta::nada();
+                }
+                self.vistas = n;
+                self.recargar();
+                Respuesta::pintar()
+            }
+            _ => Respuesta::nada(),
+        }
+    }
+
+}
