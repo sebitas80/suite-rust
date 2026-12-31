@@ -15,3 +15,14 @@ const HIBERNAR: GUID = GUID::from_u128(0x9d7815a6_7ee4_497e_8888_515a05f02364);
 const BOTONES: GUID = GUID::from_u128(0x4f971e89_eebd_4455_a8de_9e59040e7347);
 const BOTON_ENCENDIDO: GUID = GUID::from_u128(0x7648efa3_dd9c_4e3e_b566_50f929386280);
 const BOTON_SUSPENDER: GUID = GUID::from_u128(0x96996bc0_ad50_47ec_923b_6f41874dd9eb);
+const CERRAR_TAPA: GUID = GUID::from_u128(0x5ca83367_6e45_459f_a27b_476b1d01c936);
+/// Pedir la contraseña al despertar (no pertenece a ningún subgrupo).
+pub const SIN_SUBGRUPO: GUID = GUID::from_u128(0xfea3413e_7e05_4911_9a71_700331f1c294);
+pub const CONTRASENA_AL_DESPERTAR: GUID = GUID::from_u128(0x0e796bdb_100d_47d6_a2d5_f7d2daa51f51);
+
+/// Los tres "modos de energía" de Windows 11.
+const MODOS: [(&str, u128); 3] = [
+    ("Mejor eficiencia energética", 0x961cc777_2547_4f9d_8174_7d86181b8a7a),
+    ("Equilibrado", 0),
+    ("Mejor rendimiento", 0xded574b5_45a0_4f42_8737_46345c09c238),
+];
