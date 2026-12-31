@@ -50,3 +50,19 @@ pub enum Herramienta {
     Pincel,
     Forma,
 }
+
+impl Herramienta {
+    pub fn selecciona(self) -> bool {
+        matches!(self, Herramienta::Rectangular | Herramienta::Libre)
+    }
+
+    /// Cuál de los grosores usa.
+    pub fn grosor(self) -> usize {
+        match self {
+            Herramienta::Pincel => 1,
+            Herramienta::Borrador => 2,
+            Herramienta::Forma => 3,
+            _ => 0,
+        }
+    }
+}
