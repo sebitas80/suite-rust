@@ -84,3 +84,48 @@ fn poner_color_de_fondo(rgb: u32) {
         unsafe { SetSysColors(1, &elemento, &color).is_ok() }
     });
 }
+
+const SOLIDOS: [(&str, u32); 10] = [("Negro", 0x000000), ("Gris oscuro", 0x2D2D30), ("Gris", 0x767676), ("Azul", 0x0063B1), ("Azul noche", 0x1B2A49), ("Verde", 0x107C10), ("Turquesa", 0x038387), ("Violeta", 0x744DA9), ("Bordó", 0x6B1E2E), ("Blanco", 0xFFFFFF)];
+
+fn fondo() -> Vec<Fila> {
+    let actual = fondo_actual();
+    let ajuste = {
+        let estilo = cambios::leer_texto(Raiz::Usuario, ESCRITORIO, "WallpaperStyle").unwrap_or_default();
+        let mosaico = cambios::leer_texto(Raiz::Usuario, ESCRITORIO, "TileWallpaper").unwrap_or_default();
+        AJUSTES.iter().position(|a| a.1 == estilo && a.2 == mosaico)
+    };
+    let tipo = if actual.is_empty() { 1 } else { 0 };
+    let mut f = vec![lista('\u{EB9F}', "Personalizá tu fondo", "", textos(&["Imagen", "Color sólido", "Presentación"]), Some(tipo), |i| match i {
+        0 => {
+            if let Some(p) = carpetas_de_fondos().first() {
+                poner_fondo(&p.to_string_lossy());
+            }
+        }
+        1 => poner_fondo(""),
+        _ => {
+            cambios::abrir_programa("ms-settings:personalization-background", "");
+        }
+    })];
+    if actual.is_empty() {
+        let puesto = cambios::leer_texto(Raiz::Usuario, COLORES, "Background").unwrap_or_default();
+        let n: Vec<u32> = puesto.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+        let rgb = if let [r, g, b] = n[..] { r << 16 | g << 8 | b } else { 0 };
+        f.push(lista('\u{E790}', "Color de fondo", "", SOLIDOS.iter().map(|s| s.0.to_string()).collect(), SOLIDOS.iter().position(|s| s.1 == rgb), |i| poner_color_de_fondo(SOLIDOS[i].1)));
+    } else {
+        let nombre = Path::new(&actual).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        f.push(boton('\u{E8B9}', "Imagen actual", nombre, "Examinar fotos", || {
+            if let Some(p) = shell::elegir_archivos(crate::hwnd(), &[("Imágenes", "*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff;*.heic;*.webp")], false).first() {
+                poner_fondo(&p.to_string_lossy());
+            }
+        }));
+        let incluidas = carpetas_de_fondos();
+        if !incluidas.is_empty() {
+            let nombres = incluidas.iter().map(|p| format!("{} · {}", p.parent().and_then(Path::file_name).map(|n| n.to_string_lossy()).unwrap_or_default(), p.file_stem().map(|n| n.to_string_lossy()).unwrap_or_default())).collect();
+            let elegida = incluidas.iter().position(|p| p.to_string_lossy().eq_ignore_ascii_case(&actual));
+            f.push(lista('\u{EB9F}', "Imágenes de Windows", "", nombres, elegida, move |i| poner_fondo(&incluidas[i].to_string_lossy())));
+        }
+        f.push(lista('\u{E740}', "Elegí un ajuste para tu imagen de escritorio", "", AJUSTES.iter().map(|a| a.0.to_string()).collect(), ajuste, poner_ajuste));
+    }
+    f.push(original('\u{E713}', "Presentación y más", "Álbumes, cada cuánto cambiar, imagen por monitor", "ms-settings:personalization-background"));
+    f
+}
