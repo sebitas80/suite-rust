@@ -10,3 +10,15 @@ pub const BLANCO: Color = 0xFFFF_FFFF;
 pub fn opaco(rgb: u32) -> Color {
     0xFF00_0000 | rgb
 }
+
+/// Multiplica los cuatro canales por `k`/255.
+pub fn atenuar(c: Color, k: u8) -> Color {
+    match k {
+        255 => c,
+        0 => 0,
+        _ => {
+            let canal = |n: u32| (((c >> n) & 255) * k as u32 + 127) / 255;
+            canal(24) << 24 | canal(16) << 16 | canal(8) << 8 | canal(0)
+        }
+    }
+}
