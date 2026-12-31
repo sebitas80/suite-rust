@@ -403,3 +403,17 @@ fn protector() -> Vec<Fila> {
     }
     f
 }
+
+// ---------- menú Inicio y barra de tareas ----------
+
+fn menu_inicio() -> Vec<Fila> {
+    vec![
+        reg_lista('\u{E80A}', "Diseño", "", AVANZADO, "Start_Layout", 0, &[("Predeterminado", 0), ("Más anclados", 1), ("Más recomendaciones", 2)], BARRA),
+        reg('\u{E710}', "Mostrar las aplicaciones agregadas recientemente", "", INICIO, "ShowRecentList", true),
+        reg_avisa('\u{E71D}', "Mostrar las aplicaciones más usadas", "", AVANZADO, "Start_TrackProgs", true, BARRA),
+        reg_avisa('\u{E8A5}', "Mostrar lo que abriste hace poco", "En Inicio, las listas de accesos directos y el Explorador", AVANZADO, "Start_TrackDocs", true, BARRA),
+        reg_avisa('\u{E82F}', "Mostrar recomendaciones de sugerencias, accesos directos y aplicaciones", "", AVANZADO, "Start_IrisRecommendations", true, BARRA),
+        reg('\u{E77B}', "Mostrar notificaciones de la cuenta", "", AVANZADO, "Start_AccountNotifications", true),
+        original('\u{E8B7}', "Carpetas", "Cuáles aparecen junto al botón de apagado", "ms-settings:personalization-start-places"),
+    ]
+}
