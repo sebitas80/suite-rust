@@ -387,4 +387,27 @@ impl Paint {
         }
     }
 
+    fn globo(&self, l: &Lienzo, x: f32, y: f32, texto: &str) {
+        let r = Rect::new(x, y, l.ancho_texto(texto, Estilo::new(12.0)) + 20.0, 26.0);
+        l.redondo(r, 4.0, tema::EMERGENTE);
+        l.contorno(r, 4.0, tema::BORDE_TARJETA);
+        l.texto(texto, r, Estilo::new(12.0).centro(), tema::TINTA);
+    }
+
+    /// Una barra que se sube para agrandar; `t` de 0 (abajo) a 1 (arriba).
+    fn barra_vertical(&mut self, l: &Lienzo, r: Rect, z: Z, t: f32, glifo: char) {
+        l.redondo(r, 8.0, tema::TARJETA);
+        l.contorno(r, 8.0, tema::BORDE_TARJETA);
+        l.icono(glifo, Rect::new(r.x, r.y + 2.0, r.w, 22.0), 12.0, tema::TINTA_SUAVE);
+        let pista = Rect::new(r.x, r.y + 18.0, r.w, r.h - 28.0);
+        let cx = r.x + r.w / 2.0;
+        let cy = pista.y + 8.0 + (1.0 - t.clamp(0.0, 1.0)) * (pista.h - 16.0);
+        l.redondo(Rect::new(cx - 2.0, pista.y, 4.0, pista.h), 2.0, tema::BORDE_TARJETA);
+        l.redondo(Rect::new(cx - 2.0, cy, 4.0, pista.abajo() - cy), 2.0, tema::acento());
+        l.circulo(cx, cy, 8.0, tema::TARJETA, None);
+        l.circulo(cx, cy, 8.0, tema::TINTA_APAGADA, Some(1.0));
+        l.circulo(cx, cy, if self.zonas.encima(z) { 6.0 } else { 5.0 }, tema::acento(), None);
+        self.zonas.poner(pista, z);
+    }
+
 }
