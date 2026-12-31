@@ -122,6 +122,7 @@ function Par([string]$id, [string]$abrir, [string]$proceso, [string]$paquete) {
     @{ original = $original; rust = (Suite $id ''); disco_original = $disco; disco_rust = (Ejecutable $id)
         como = $(if ($original) { 'Las dos recién abiertas.' } else { 'La de Rust recién abierta; la de Windows ya estaba abierta y no se tocó.' }) }
 }
+if ($Solo -contains 'calculadora') { $r.calculadora = Par 'calculadora' 'shell:AppsFolder\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App' 'CalculatorApp' 'Microsoft.WindowsCalculator' }
 $cpu = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name.Trim() -replace ' \d+-Core Processor$', ''
 $salida = [ordered]@{ fecha = (Get-Date -Format 'yyyy-MM-dd'); equipo = "$cpu, Windows 11"; piezas = $r }
 $json = $salida | ConvertTo-Json -Depth 6
