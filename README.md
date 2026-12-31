@@ -193,7 +193,11 @@ Escrito en Python y empaquetado en un `.exe`. Elegís qué apps querés y, para 
 |---|---|---|
 | Administrador de tareas | Ctrl+Mayús+Esc y taskmgr abren este, sin que Windows pregunte cada vez | De administrador, una vez |
 | Explorador de archivos | Las carpetas y Win+E abren este. El escritorio y la barra siguen siendo de Windows | Ninguno |
-| Fotos y Reproductor | Los registra; vos los elegís como predeterminados en Configuración (Windows lo exige) | Ninguno |
+| Fotos, Reproductor y Bloc | Los registra; vos los elegís como predeterminados en Configuración (Windows lo exige) | Ninguno |
+| Calculadora | La tecla de calculadora del teclado abre esta (sin probar en un teclado real) | Ninguno |
+
+Recortes, Paint y Configuración van solo **aparte**: no hay forma de que ocupen el lugar de las de Windows sin
+tocar el sistema.
 
 - **Se puede volver atrás.** Cada cambio se anota con el valor que había, y si otro programa lo tocó después
   no se pisa. Se quita desde el instalador o desde "Aplicaciones instaladas".
