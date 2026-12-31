@@ -91,3 +91,16 @@ pub fn poner(sub: &GUID, ajuste: &GUID, corriente: bool, v: u32) -> bool {
         bien && PowerSetActiveScheme(None, Some(&plan)) == ERROR_SUCCESS
     })
 }
+
+pub struct Bateria {
+    pub hay: bool,
+    pub carga: Option<u8>,
+    pub enchufada: bool,
+}
+
+pub fn bateria() -> Bateria {
+    let mut s = SYSTEM_POWER_STATUS::default();
+    let _ = unsafe { GetSystemPowerStatus(&mut s) };
+    // 128 = no hay batería; 255 = no se sabe.
+    Bateria { hay: s.BatteryFlag != 128 && s.BatteryFlag != 255, carga: (s.BatteryLifePercent <= 100).then_some(s.BatteryLifePercent), enchufada: s.ACLineStatus == 1 }
+}
