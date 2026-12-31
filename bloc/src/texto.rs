@@ -229,4 +229,24 @@ impl Texto {
         self.lineas[a.linea].texto[a.col..].chars().count() + 1 + medio + self.lineas[b.linea].texto[..b.col].chars().count()
     }
 
+    fn sacar(&mut self, a: Pos, b: Pos) -> Trozo {
+        let t = self.trozo(a, b);
+        self.letras -= letras_de(&t);
+        let id = nuevo_id();
+        if a.linea == b.linea {
+            self.lineas[a.linea].texto.replace_range(a.col..b.col, "");
+        } else {
+            let cola = self.lineas[b.linea].texto.split_off(b.col);
+            let salto = self.lineas[b.linea].salto;
+            let l = &mut self.lineas[a.linea];
+            l.texto.truncate(a.col);
+            l.texto.push_str(&cola);
+            l.salto = salto;
+            self.lineas.drain(a.linea + 1..=b.linea);
+        }
+        self.lineas[a.linea].id = id;
+        self.version += 1;
+        t
+    }
+
 }
