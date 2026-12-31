@@ -727,4 +727,16 @@ impl Bloc {
         }
     }
 
+    fn en_campo(&self) -> bool {
+        self.ir_a.is_some() || self.busqueda.as_ref().is_some_and(|b| b.buscado.enfocado || b.reemplazo.enfocado)
+    }
+
+    fn quitar_foco(&mut self) {
+        if let Some(b) = &mut self.busqueda {
+            b.buscado.enfocado = false;
+            b.reemplazo.enfocado = false;
+        }
+        self.ir_a = None;
+    }
+
 }
