@@ -66,4 +66,51 @@ impl Mascara {
         z
     }
 
+    /// Segmento de puntas redondas; sin `suave` el borde queda duro, como el del lápiz.
+    pub fn segmento(&mut self, a: (f32, f32), b: (f32, f32), radio: f32, fuerza: u8, suave: bool) -> Zona {
+        self.capsula(a, b, radio, |_, _, d| {
+            let c = if suave { (radio - d + 0.5).clamp(0.0, 1.0) } else { f32::from(d <= radio.max(0.5)) };
+            (c * fuerza as f32).round() as u8
+        })
+    }
+
+    /// Polígono cerrado relleno (regla par-impar), con el borde suave.
+    pub fn poligono(&mut self, p: &[(f32, f32)], fuerza: u8) -> Zona {
+        let z = Zona::de_puntos(p, 1.0).cortar(self.entera());
+        if p.len() < 3 || z.vacia() {
+            return Zona::default();
+        }
+        let mut fila = vec![0f32; z.ancho() as usize];
+        let mut cortes: Vec<f32> = Vec::new();
+        for y in z.y0..z.y1 {
+            fila.fill(0.0);
+            // Cuatro pasadas por fila para suavizar arriba y abajo; a los costados es exacto.
+            for s in 0..4 {
+                let yy = y as f32 + (s as f32 + 0.5) / 4.0;
+                cortes.clear();
+                for i in 0..p.len() {
+                    let (a, b) = (p[i], p[(i + 1) % p.len()]);
+                    if (a.1 <= yy) != (b.1 <= yy) {
+                        cortes.push(a.0 + (yy - a.1) / (b.1 - a.1) * (b.0 - a.0));
+                    }
+                }
+                cortes.sort_by(f32::total_cmp);
+                for par in cortes.chunks_exact(2) {
+                    let (desde, hasta) = (par[0].max(z.x0 as f32), par[1].min(z.x1 as f32));
+                    let mut x = desde.floor() as i32;
+                    while (x as f32) < hasta {
+                        fila[(x - z.x0) as usize] += (hasta.min(x as f32 + 1.0) - desde.max(x as f32)).max(0.0) * 0.25;
+                        x += 1;
+                    }
+                }
+            }
+            for (i, &c) in fila.iter().enumerate() {
+                if c > 0.0 {
+                    self.poner(z.x0 + i as i32, y, (c.min(1.0) * fuerza as f32).round() as u8);
+                }
+            }
+        }
+        self.anotar(z);
+        z
+    }
 }
