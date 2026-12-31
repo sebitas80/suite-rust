@@ -66,3 +66,15 @@ pub fn lanzar(f: impl FnOnce() + Send + 'static) {
         FALTAN.fetch_sub(1, Ordering::SeqCst);
     });
 }
+
+/// Corre algo de WinRT en un hilo aparte y espera: en el de la ventana, esperar trabaría todo.
+pub fn en_otro_hilo<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+    std::thread::spawn(move || {
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        }
+        f()
+    })
+    .join()
+    .ok()
+}
