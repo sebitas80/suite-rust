@@ -54,4 +54,57 @@ impl Pantalla {
             _ => Pantalla::Conversor(s.strip_prefix("conversor ")?.parse().ok().filter(|&i| i < CATEGORIAS.len())?),
         })
     }
+    fn es_calculo(self) -> bool {
+        matches!(self, Pantalla::Estandar | Pantalla::Cientifica | Pantalla::Programador)
+    }
+}
+
+/// Lo que responde al puntero.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Z {
+    Nav,
+    ItemNav(Pantalla),
+    /// El fondo de un panel abierto: no hace nada, pero tapa lo de atrás.
+    Fondo,
+    Encima,
+    BotonHistorial,
+    Pestana(bool),
+    Borrar,
+    Entrada(usize),
+    Tecla(Tecla),
+    Guardar,
+    Recuperar,
+    MemoriaLimpiar,
+    MemoriaSumar,
+    MemoriaRestar,
+    MemoriaLista,
+    ItemSumar(usize),
+    ItemRestar(usize),
+    ItemBorrar(usize),
+    Segunda,
+    Angulo,
+    Fe,
+    Desplegar(Flotante),
+    SegundaTrig,
+    Hiperbolica,
+    TecladoBits(bool),
+    Palabra,
+    Base(u32),
+    Bit(u32),
+    Valor(bool),
+    Unidad(bool),
+    ConvDigito(u8),
+    ConvComa,
+    ConvSigno,
+    ConvBorrar,
+    ConvCe,
+    ModoFecha,
+    Desde,
+    Hasta,
+    Restar(bool),
+    Cantidad(usize),
+    Mes(i64),
+    Dia(i64),
+    Opcion(usize),
+    Visor,
 }
