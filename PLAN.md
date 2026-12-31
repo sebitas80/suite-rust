@@ -237,6 +237,8 @@ suite. Falta sumarlas al instalador y al README.
 - **Calculadora** (hecha): estándar, científica, programador, cálculo de fecha y 12 conversores, con
   historial, memoria, "mantener en primer plano" y números de 40 cifras. Falta: gráficas, moneda (necesita
   internet), comparar con la original, singular en "Aproximadamente igual a", lectores de pantalla.
+- Pruebas sin tocar Windows: `SUITE_DATOS` (datos aparte), `SUITE_DISCRETO` (ventana detrás, sin foco),
+  `SUITE_OSCURO` (tema oscuro).
 
 ## Reglas
 - No incluir iconos ni fuentes de Microsoft en el repositorio: usar los del PC en tiempo de ejecución.
