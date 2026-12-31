@@ -25,3 +25,14 @@ impl Error {
         }
     }
 }
+
+pub type Resultado = Result<Num, Error>;
+
+/// Valor = ±`cifras` × 10^`exp`. Las cifras van de la menos a la más significativa, sin ceros en las
+/// puntas; vacío es cero.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct Num {
+    neg: bool,
+    d: Vec<u8>,
+    exp: i32,
+}
