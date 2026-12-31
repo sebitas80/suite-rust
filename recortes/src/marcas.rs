@@ -181,3 +181,13 @@ pub fn componer(base: &Pixeles, marcas: &[Marca], recorte: Option<Zona>) -> Pixe
     }
     salida
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    fn blanca(ancho: u32, alto: u32) -> Pixeles {
+        Pixeles { ancho, alto, datos: vec![255; (ancho * alto * 4) as usize] }
+    }
+
+}
