@@ -142,3 +142,19 @@ impl Pestana {
         self.ruta.is_none() || self.texto.modificado()
     }
 }
+
+/// Qué hacer con la pestaña después de resolver sus cambios.
+#[derive(Clone, Copy, PartialEq)]
+enum Seguir {
+    Nada,
+    Quitar,
+    CerrarVentana,
+}
+
+/// Lo que dejan los cuadros de diálogo para hacer al volver.
+enum Pendiente {
+    Abrir(Vec<PathBuf>),
+    Guardar { id: u64, ruta: PathBuf, seguir: Seguir },
+    Descartar { id: u64, seguir: Seguir },
+    Margenes(imprimir::Margenes),
+}
