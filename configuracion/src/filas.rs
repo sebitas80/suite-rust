@@ -45,3 +45,15 @@ pub fn interruptor(icono: char, titulo: impl Into<String>, detalle: impl Into<St
 pub fn lista(icono: char, titulo: impl Into<String>, detalle: impl Into<String>, opciones: Vec<String>, elegida: Option<usize>, f: impl Fn(usize) + 'static) -> Fila {
     fila(icono, titulo, detalle, Control::Lista(opciones, elegida, Rc::new(f)))
 }
+
+pub fn deslizador(icono: char, titulo: impl Into<String>, detalle: impl Into<String>, rango: (i32, i32), valor: i32, sufijo: &'static str, f: impl Fn(i32) + 'static) -> Fila {
+    fila(icono, titulo, detalle, Control::Deslizador(rango.0, rango.1, valor, sufijo, Rc::new(f)))
+}
+
+pub fn texto(icono: char, titulo: impl Into<String>, detalle: impl Into<String>, valor: impl Into<String>, f: impl Fn(String) + 'static) -> Fila {
+    fila(icono, titulo, detalle, Control::Texto(valor.into(), Rc::new(f)))
+}
+
+pub fn boton(icono: char, titulo: impl Into<String>, detalle: impl Into<String>, rotulo: impl Into<String>, f: impl Fn() + 'static) -> Fila {
+    fila(icono, titulo, detalle, Control::Boton(rotulo.into(), Rc::new(f)))
+}
