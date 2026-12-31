@@ -170,4 +170,21 @@ impl Bloc {
         }
     }
 
+    pub(crate) fn elegido_en_pagina(&mut self, c: u32) {
+        match c {
+            0..FAMILIA => return self.zoom(c - ZOOM),
+            FAMILIA..LETRA => {
+                if let Some(f) = self.pagina.familias.get((c - FAMILIA) as usize) {
+                    self.ajustes.familia = f.clone();
+                }
+            }
+            LETRA..TAMANO => {
+                if let Some(s) = ESTILOS.get((c - LETRA) as usize) {
+                    (self.ajustes.negrita, self.ajustes.cursiva) = (s.1, s.2);
+                }
+            }
+            _ => self.ajustes.puntos = (c - TAMANO) as f32,
+        }
+        self.ajustes_cambiados();
+    }
 }
