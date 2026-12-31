@@ -647,4 +647,15 @@ impl Calc {
         self.listo = false;
     }
 
+    fn fallar(&mut self, e: Error) {
+        self.error = Some(e);
+        self.entrada = None;
+    }
+
+    fn anotar(&mut self, resultado: Num) {
+        let cuenta = format!("{} =", self.partes.iter().filter(|p| *p != "=").cloned().collect::<Vec<_>>().join(" "));
+        self.historial.insert(0, Registro { cuenta, resultado });
+        self.historial.truncate(100);
+    }
+
 }
