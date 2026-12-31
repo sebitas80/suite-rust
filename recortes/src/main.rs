@@ -49,3 +49,17 @@ impl Modo {
         }
     }
 }
+
+pub const RETRASOS: [u64; 4] = [0, 3, 5, 10];
+
+pub const COLORES: [u32; 10] = [0x000000, 0xFFFFFF, 0xE81123, 0xF7630C, 0xFFF100, 0x16C60C, 0x00B7C3, 0x0078D4, 0x886CE4, 0xE3008C];
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Herramienta {
+    Nada,
+    Boli,
+    Resaltador,
+    Borrador,
+    Formas,
+    Recorte,
+}
