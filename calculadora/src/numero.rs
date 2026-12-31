@@ -147,4 +147,14 @@ impl Num {
         Self::leer(LN10).unwrap_or_default()
     }
 
+    pub fn es_cero(&self) -> bool {
+        self.d.is_empty()
+    }
+    pub fn es_negativo(&self) -> bool {
+        self.neg
+    }
+    /// Potencia de diez de la cifra más significativa.
+    pub fn magnitud(&self) -> i32 {
+        if self.es_cero() { 0 } else { self.exp + self.d.len() as i32 - 1 }
+    }
 }
