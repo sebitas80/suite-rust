@@ -693,4 +693,18 @@ impl Bloc {
         self.cambiado();
     }
 
+    fn abrir_busqueda(&mut self, con_reemplazo: bool) {
+        self.en_pagina = false;
+        self.ir_a = None;
+        let seleccion = self.seleccionado();
+        let inicial = if seleccion.is_empty() || seleccion.contains(['\r', '\n']) { self.buscado.clone() } else { seleccion };
+        let b = self.busqueda.get_or_insert_with(|| Busqueda { buscado: Campo::default(), reemplazo: Campo::default(), con_reemplazo });
+        b.con_reemplazo |= con_reemplazo;
+        let n = inicial.chars().count();
+        b.buscado.poner(&inicial, n);
+        b.buscado.enfocado = true;
+        b.reemplazo.enfocado = false;
+        self.buscado = inicial;
+    }
+
 }
