@@ -235,4 +235,12 @@ mod pruebas {
         assert_eq!((recortar(&base, (25, 25, 100, 100)).ancho, recortar(&base, (99, 0, 1, 1)).ancho), (5, 1));
     }
 
+    #[test]
+    fn forma_libre() {
+        let mut px = blanca(10, 10);
+        // Un triángulo: esquina de arriba a la izquierda.
+        enmascarar(&mut px, &[(0.0, 0.0), (10.0, 0.0), (0.0, 10.0)]);
+        assert_eq!(en(&px, 1, 1)[3], 255);
+        assert_eq!(en(&px, 8, 8), [0, 0, 0, 0]);
+    }
 }
