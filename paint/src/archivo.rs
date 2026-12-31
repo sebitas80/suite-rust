@@ -211,3 +211,12 @@ impl Paint {
         }
     }
 }
+
+/// Un valor de texto en HKCU\Control Panel\Desktop.
+fn escribir_en_escritorio(nombre: &str, valor: &str) {
+    use windows::Win32::System::Registry::*;
+    let (nombre, valor): (HSTRING, Vec<u16>) = (nombre.into(), valor.encode_utf16().chain([0]).collect());
+    unsafe {
+        let _ = RegSetKeyValueW(HKEY_CURRENT_USER, windows::core::w!("Control Panel\\Desktop"), &nombre, REG_SZ.0, Some(valor.as_ptr().cast()), (valor.len() * 2) as u32);
+    }
+}
