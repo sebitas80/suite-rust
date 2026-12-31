@@ -1478,4 +1478,14 @@ impl App for Bloc {
         }
     }
 
+    fn cursor(&self, x: f32, y: f32) -> Cursor {
+        let en_campo = matches!(self.zonas.en(x, y), Some(Z::Buscado | Z::Reemplazo | Z::Linea));
+        let en_texto = self.menu.is_none() && self.en_texto(x, y) && x < self.editor.area.derecha() - 14.0;
+        if en_campo || en_texto { Cursor::Texto } else { Cursor::Flecha }
+    }
+
+    fn soltar_archivos(&mut self, rutas: Vec<PathBuf>) -> Respuesta {
+        self.abrir_varios(rutas)
+    }
+
 }
