@@ -50,4 +50,13 @@ impl Tipografo {
         }
     }
 
+    unsafe fn medir(&self, texto: &[u16], f: &IDWriteTextFormat) -> Result<DWRITE_TEXT_METRICS> {
+        unsafe {
+            let d = self.dw.CreateTextLayout(texto, f, 100_000.0, 100_000.0)?;
+            let mut m = DWRITE_TEXT_METRICS::default();
+            d.GetMetrics(&mut m)?;
+            Ok(m)
+        }
+    }
+
 }
