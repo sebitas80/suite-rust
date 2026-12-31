@@ -234,6 +234,9 @@ suite. Falta sumarlas al instalador y al README.
   codificaciones, configuración, tema claro/oscuro. Falta: comparar con el original, lista de fuentes
   completa, Markdown, corrector, composición IME, lectores de pantalla. Sin probar: imprimir, configurar
   página, AltGr en un teclado real.
+- **Calculadora** (hecha): estándar, científica, programador, cálculo de fecha y 12 conversores, con
+  historial, memoria, "mantener en primer plano" y números de 40 cifras. Falta: gráficas, moneda (necesita
+  internet), comparar con la original, singular en "Aproximadamente igual a", lectores de pantalla.
 
 ## Reglas
 - No incluir iconos ni fuentes de Microsoft en el repositorio: usar los del PC en tiempo de ejecución.
