@@ -544,4 +544,32 @@ impl Calculadora {
         }
     }
 
+    /// Los 64 bits en cuatro filas de a cuatro grupos.
+    fn teclado_de_bits(&mut self, l: &Lienzo, area: Rect, c: Colores) {
+        let valor = self.calc.bits_actuales();
+        let alto = (area.h / 4.0).floor();
+        let ancho = (area.w - 3.0 * 10.0) / 16.0;
+        for bit in 0..64u32 {
+            let i = 63 - bit;
+            let (fila, col) = (i / 16, i % 16);
+            let x = area.x + col as f32 * ancho + (col / 4) as f32 * 10.0;
+            let r = Rect::new(x, area.y + fila as f32 * alto, ancho, alto - 16.0);
+            let activo = bit < self.calc.bits;
+            let z = Z::Bit(bit);
+            if activo && self.zonas.encima(z) {
+                l.redondo(r, 4.0, c.resalte);
+            }
+            let puesto = valor >> bit & 1 == 1;
+            let color = if !activo { c.apagada } else if puesto { c.acento } else { c.tinta };
+            let estilo = if puesto { Estilo::new(16.0).negrita().centro() } else { Estilo::new(16.0).centro() };
+            l.texto(if puesto { "1" } else { "0" }, r, estilo, color);
+            if bit % 4 == 0 {
+                l.texto(&bit.to_string(), Rect::new(x - ancho, r.abajo(), ancho * 2.0, 14.0), Estilo::new(10.0).der(), c.suave);
+            }
+            if activo {
+                self.zonas.poner(r, z);
+            }
+        }
+    }
+
 }
