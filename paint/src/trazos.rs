@@ -44,3 +44,17 @@ enum Agarre {
     Control(usize),
     Vertice,
 }
+
+/// Lleva `b` a 45° o a un cuadrado respecto de `a` (con Mayús).
+fn derecho(forma: Forma, a: (f32, f32), b: (f32, f32)) -> (f32, f32) {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    if matches!(forma, Forma::Linea | Forma::Curva | Forma::Poligono) {
+        let paso = std::f32::consts::FRAC_PI_4;
+        let angulo = (dy.atan2(dx) / paso).round() * paso;
+        let largo = dx.hypot(dy);
+        (a.0 + largo * angulo.cos(), a.1 + largo * angulo.sin())
+    } else {
+        let lado = dx.abs().max(dy.abs());
+        (a.0 + lado * dx.signum(), a.1 + lado * dy.signum())
+    }
+}
