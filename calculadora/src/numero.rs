@@ -36,3 +36,18 @@ pub struct Num {
     d: Vec<u8>,
     exp: i32,
 }
+
+/// Suma de dos enteros escritos con la cifra menos significativa primero.
+fn sumar_cifras(a: &[u8], b: &[u8]) -> Vec<u8> {
+    let mut salida = Vec::with_capacity(a.len().max(b.len()) + 1);
+    let mut lleva = 0;
+    for i in 0..a.len().max(b.len()) {
+        let s = a.get(i).copied().unwrap_or(0) + b.get(i).copied().unwrap_or(0) + lleva;
+        salida.push(s % 10);
+        lleva = s / 10;
+    }
+    if lleva > 0 {
+        salida.push(lleva);
+    }
+    salida
+}
