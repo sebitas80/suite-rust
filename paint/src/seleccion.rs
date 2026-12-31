@@ -58,3 +58,28 @@ pub struct Cuadro {
     original: Mapa,
     pintado: Zona,
 }
+
+impl Paint {
+    // ---------- selección con el ratón ----------
+
+    pub fn pulsar_seleccion(&mut self, p: (f32, f32)) {
+        let margen = 7.0 / self.k();
+        if let Some(s) = &self.seleccion {
+            let c = s.caja;
+            let esquinas = [(c.x0, c.y0), (c.x1, c.y0), (c.x1, c.y1), (c.x0, c.y1)].map(|q| (q.0 as f32, q.1 as f32));
+            if let Some(i) = esquinas.iter().position(|q| (q.0 - p.0).abs() <= margen && (q.1 - p.1).abs() <= margen) {
+                self.levantar();
+                self.accion = Accion::Estirando { fija: esquinas[(i + 2) % 4] };
+                return;
+            }
+            if c.contiene(p.0.floor() as i32, p.1.floor() as i32) {
+                self.levantar();
+                self.accion = Accion::Moviendo { agarre: (p.0 - c.x0 as f32, p.1 - c.y0 as f32) };
+                return;
+            }
+        }
+        self.asentar();
+        self.accion = Accion::Marcando { desde: p, camino: vec![p] };
+    }
+
+}
