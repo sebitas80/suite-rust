@@ -364,3 +364,22 @@ pub fn como_copia_elevada(a: &[String]) -> Option<i32> {
     };
     Some(i32::from(!bien))
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn en_las_pruebas_solo_se_recuerda() {
+        // SAFETY: es la única prueba que toca el ambiente, antes de leerlo.
+        unsafe { std::env::set_var("SUITE_PRUEBA", "1") };
+        unsafe { std::env::set_var("SUITE_DATOS", std::env::temp_dir().join("suite-config-pruebas")) };
+        assert!(en_prueba());
+        assert!(poner_u32(Raiz::Usuario, r"Software\NoExiste", "Valor", 7));
+        assert_eq!(leer_u32(Raiz::Usuario, r"Software\NoExiste", "Valor"), Some(7));
+        assert_eq!(leer(Raiz::Usuario, r"Software\NoExiste", "Valor", RRF_RT_REG_DWORD), None);
+        assert!(poner_bytes(Raiz::Usuario, r"Software\NoExiste", "B", &[2, 0, 255]));
+        assert_eq!(leer_bytes(Raiz::Usuario, r"Software\NoExiste", "B"), Some(vec![2, 0, 255]));
+    }
+
+}
