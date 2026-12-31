@@ -88,3 +88,24 @@ fn seguridad() -> Vec<Fila> {
         }),
     ]
 }
+
+fn general() -> Vec<Fila> {
+    let idioma_oculto = cambios::leer_u32(Raiz::Usuario, r"Control Panel\International\User Profile", "HttpAcceptLanguageOptOut") == Some(1);
+    let sugerencias = cambios::leer_u32(Raiz::Usuario, CONTENIDO, "SubscribedContent-338393Enabled") != Some(0);
+    vec![
+        reg('\u{E8FB}', "Anuncios personalizados con el id. de publicidad", "Para que las apps muestren anuncios según tu actividad", r"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", false),
+        interruptor('\u{E774}', "Que los sitios web vean tu lista de idiomas", "Para mostrar contenido en tu idioma", !idioma_oculto, |si| {
+            cambios::poner_u32(Raiz::Usuario, r"Control Panel\International\User Profile", "HttpAcceptLanguageOptOut", u32::from(!si));
+        }),
+        reg('\u{E8A9}', "Que Windows siga qué aplicaciones abrís", "Para mejorar Inicio y la búsqueda", r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_TrackProgs", true),
+        interruptor('\u{E946}', "Mostrar contenido sugerido en la Configuración", "", sugerencias, |si| {
+            for n in ["SubscribedContent-338393Enabled", "SubscribedContent-353694Enabled", "SubscribedContent-353696Enabled"] {
+                cambios::poner_u32(Raiz::Usuario, CONTENIDO, n, u32::from(si));
+            }
+        }),
+        reg('\u{E82F}', "Sugerencias y consejos al usar Windows", "", CONTENIDO, "SubscribedContent-338389Enabled", true),
+        reg('\u{E82F}', "Mostrar la bienvenida después de actualizar", "", CONTENIDO, "SubscribedContent-310093Enabled", true),
+        reg('\u{E8FB}', "Sugerir formas de terminar de configurar el equipo", "", r"Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement", "ScoobeSystemSettingEnabled", true),
+        reg('\u{E71D}', "Instalar solas las aplicaciones sugeridas", "", CONTENIDO, "SilentInstalledAppsEnabled", true),
+    ]
+}
