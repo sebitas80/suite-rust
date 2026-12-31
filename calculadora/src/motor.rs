@@ -454,4 +454,68 @@ impl Calc {
         }
     }
 
+    fn calcular(&self, u: Unaria, x: &Num) -> Resultado {
+        use Unaria::*;
+        let uno = Num::entero(1);
+        match u {
+            Inverso => uno.entre(x),
+            Cuadrado => x.por(x),
+            Cubo => x.por(x)?.por(x),
+            Raiz => x.raiz(),
+            RaizCubica => x.raiz_n(&Num::entero(3)),
+            DiezA => Num::entero(10).elevado(x),
+            DosA => Num::entero(2).elevado(x),
+            EA => x.exp(),
+            Ln => x.ln(),
+            Log => x.log10(),
+            Factorial => x.factorial(),
+            Absoluto => Ok(x.abs()),
+            Piso => x.piso(),
+            Techo => x.techo(),
+            Sen => self.a_radianes(x)?.seno(),
+            Cos => self.a_radianes(x)?.coseno(),
+            Tan => self.a_radianes(x)?.tangente(),
+            Sec => uno.entre(&self.a_radianes(x)?.coseno()?),
+            Csc => uno.entre(&self.a_radianes(x)?.seno()?),
+            Cot => {
+                let r = self.a_radianes(x)?;
+                r.coseno()?.entre(&r.seno()?)
+            }
+            ArcSen => self.desde_radianes(x.arcoseno()?),
+            ArcCos => self.desde_radianes(x.arcocoseno()?),
+            ArcTan => self.desde_radianes(x.arcotangente()?),
+            ArcSec => self.desde_radianes(uno.entre(x)?.arcocoseno()?),
+            ArcCsc => self.desde_radianes(uno.entre(x)?.arcoseno()?),
+            ArcCot => self.desde_radianes(Num::pi().entre(&Num::entero(2))?.restar(&x.arcotangente()?)?),
+            Senh => x.senh(),
+            Cosh => x.cosh(),
+            Tanh => x.tanh(),
+            Sech => uno.entre(&x.cosh()?),
+            Csch => uno.entre(&x.senh()?),
+            Coth => uno.entre(&x.tanh()?),
+            ArcSenh => x.arcsenh(),
+            ArcCosh => x.arccosh(),
+            ArcTanh => x.arctanh(),
+            ArcSech => uno.entre(x)?.arccosh(),
+            ArcCsch => uno.entre(x)?.arcsenh(),
+            ArcCoth => uno.entre(x)?.arctanh(),
+            // Grados, minutos y segundos: 1,5° = 1,30 (1° 30′).
+            AGms => {
+                let (g, resto) = (x.truncado(), x.restar(&x.truncado())?);
+                let sesenta = Num::entero(60);
+                let m = resto.por(&sesenta)?;
+                let s = m.restar(&m.truncado())?.por(&sesenta)?;
+                g.sumar(&m.truncado().entre(&Num::entero(100))?)?.sumar(&s.entre(&Num::entero(10_000))?)
+            }
+            AGrados => {
+                let cien = Num::entero(100);
+                let g = x.truncado();
+                let m = x.restar(&g)?.por(&cien)?;
+                let s = m.restar(&m.truncado())?.por(&cien)?;
+                g.sumar(&m.truncado().entre(&Num::entero(60))?)?.sumar(&s.entre(&Num::entero(3600))?)
+            }
+            No => Ok(Num::entero(self.envolver(!self.a_entero(x)) as i64)),
+        }
+    }
+
 }
