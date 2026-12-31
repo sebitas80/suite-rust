@@ -29,3 +29,22 @@ pub fn juegos(id: &str) -> Vec<Fila> {
         _ => Vec::new(),
     }
 }
+
+fn capturas() -> Vec<Fila> {
+    let carpeta = std::env::var_os("USERPROFILE").map(|u| std::path::PathBuf::from(u).join(r"Videos\Captures"));
+    let mut f = vec![
+        reg('\u{E714}', "Permitir capturas y grabaciones de juegos", "", CAPTURAS, "AppCaptureEnabled", true),
+        reg('\u{E81C}', "Grabar lo que pasó", "Graba de fondo para guardar los últimos momentos", CAPTURAS, "HistoricalCaptureEnabled", false),
+        reg_lista('\u{E916}', "Cuánto guardar", "", CAPTURAS, "HistoricalBufferLength", 30, &[("15 segundos", 15), ("30 segundos", 30), ("1 minuto", 60), ("5 minutos", 300), ("10 minutos", 600)], ""),
+        reg('\u{E767}', "Grabar el audio del juego", "", CAPTURAS, "AudioCaptureEnabled", true),
+        reg('\u{E720}', "Grabar también el micrófono", "", CAPTURAS, "MicrophoneCaptureEnabled", false),
+        reg('\u{E962}', "Grabar el puntero del mouse", "", CAPTURAS, "CursorCaptureEnabled", true),
+        reg_lista('\u{E916}', "Cuadros por segundo", "", CAPTURAS, "VideoEncodingFrameRateMode", 0, &[("30", 0), ("60", 1)], ""),
+    ];
+    if let Some(c) = carpeta {
+        f.push(boton('\u{E8B7}', "Carpeta de las capturas", c.display().to_string(), "Abrir", move || {
+            cambios::abrir_programa("explorer.exe", &format!("\"{}\"", c.display()));
+        }));
+    }
+    f
+}
