@@ -92,3 +92,18 @@ impl Zona {
         Zona { x0: self.x0 + dx, y0: self.y0 + dy, x1: self.x1 + dx, y1: self.y1 + dy }
     }
 }
+
+#[derive(Clone, PartialEq)]
+pub struct Mapa {
+    pub ancho: i32,
+    pub alto: i32,
+    pub px: Vec<Color>,
+}
+
+impl Mapa {
+    pub fn nuevo(ancho: i32, alto: i32, color: Color) -> Mapa {
+        let (ancho, alto) = (ancho.max(1), alto.max(1));
+        Mapa { ancho, alto, px: vec![color; ancho as usize * alto as usize] }
+    }
+
+}
