@@ -18,3 +18,15 @@ pub struct Fuente {
     pub subrayado: bool,
     pub tachado: bool,
 }
+
+impl Default for Fuente {
+    fn default() -> Fuente {
+        Fuente { familia: "Calibri".into(), tamano: 12, negrita: false, cursiva: false, subrayado: false, tachado: false }
+    }
+}
+
+pub struct Escrito {
+    pub mascara: Mascara,
+    /// Dónde va el cursor y cuánto mide, dentro de la máscara.
+    pub cursor: (i32, i32, i32),
+}
