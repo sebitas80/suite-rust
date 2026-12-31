@@ -140,4 +140,17 @@ impl Config {
         self.resultados.clear();
     }
 
+    pub fn ir(&mut self, id: &str) {
+        if id != self.pagina {
+            self.historial.push(self.pagina.clone());
+        }
+        self.mostrar(id);
+    }
+
+    fn atras(&mut self) {
+        if let Some(p) = self.historial.pop() {
+            self.mostrar(&p);
+        }
+    }
+
 }
