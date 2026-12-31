@@ -19,6 +19,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/sebitas80/suite-rust/releases/latest"><img src="https://img.shields.io/badge/Descargar-el%20instalador-0078d4?style=for-the-badge&logo=windows11&logoColor=white" alt="Descargar el instalador"></a>
+</p>
+
+<p align="center">
   <a href="#memoria">Memoria</a> ·
   <a href="#las-apps">Las apps</a> ·
   <a href="#instalador">Instalador</a> ·
