@@ -653,4 +653,25 @@ impl Recortes {
         self.arrastrando = true;
     }
 
+    fn seguir_en_imagen(&mut self, x: f32, y: f32) {
+        let p = self.en_imagen(x, y);
+        if let Some(t) = &mut self.trazo {
+            match t.tipo {
+                Tipo::Forma(_) => {
+                    t.puntos.truncate(1);
+                    t.puntos.push(p);
+                }
+                _ => {
+                    if t.puntos.last().is_none_or(|&u| (u.0 - p.0).hypot(u.1 - p.1) >= 1.0) {
+                        t.puntos.push(p);
+                    }
+                }
+            }
+        } else if let Some(m) = &mut self.marco {
+            m.1 = p;
+        } else if self.herramienta == Herramienta::Borrador {
+            self.borrar(p);
+        }
+    }
+
 }
