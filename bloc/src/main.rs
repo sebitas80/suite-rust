@@ -1271,4 +1271,30 @@ impl Bloc {
         ]
     }
 
+    fn menu_editar(&self) -> Vec<Elemento> {
+        let p = self.p();
+        let elegida = p.vista.hay_seleccion();
+        let item = |c, t: &str, a| Elemento::item(c, t).atajo(a);
+        vec![
+            item(cmd::DESHACER, "Deshacer", "Ctrl+Z").si(p.texto.puede_deshacer()),
+            item(cmd::REHACER, "Rehacer", "Ctrl+Y").si(p.texto.puede_rehacer()),
+            Elemento::Separador,
+            item(cmd::CORTAR, "Cortar", "Ctrl+X").si(elegida),
+            item(cmd::COPIAR, "Copiar", "Ctrl+C").si(elegida),
+            item(cmd::PEGAR, "Pegar", "Ctrl+V"),
+            item(cmd::ELIMINAR, "Eliminar", "Supr"),
+            Elemento::Separador,
+            item(cmd::BING, "Buscar con Bing", "Ctrl+E").si(elegida),
+            item(cmd::BUSCAR, "Buscar", "Ctrl+F"),
+            item(cmd::SIGUIENTE, "Buscar siguiente", "F3"),
+            item(cmd::ANTERIOR, "Buscar anterior", "Mayús+F3"),
+            item(cmd::REEMPLAZAR, "Reemplazar", "Ctrl+H"),
+            item(cmd::IR_A, "Ir a", "Ctrl+G"),
+            Elemento::Separador,
+            item(cmd::TODO, "Seleccionar todo", "Ctrl+A"),
+            item(cmd::HORA, "Hora y fecha", "F5"),
+            Elemento::item(cmd::FUENTE, "Fuente"),
+        ]
+    }
+
 }
