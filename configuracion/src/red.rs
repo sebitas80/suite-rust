@@ -206,3 +206,18 @@ fn estado() -> Vec<Fila> {
         None => vec![barra_de_estado('\u{EB55}', "Sin conexión".into(), "No estás conectado a ninguna red".into())],
     }
 }
+
+fn barra_de_estado(glifo: char, titulo: String, detalle: String) -> Fila {
+    Fila { icono: glifo, titulo, detalle, control: Control::Valor(String::new()) }
+}
+
+// ---------- Wi-Fi ----------
+
+struct Red {
+    ssid: String,
+    perfil: String,
+    senal: u32,
+    segura: bool,
+    conectada: bool,
+    wpa3: bool,
+}
