@@ -19,7 +19,7 @@ Código propio (no se copia de WinRust), nombre y logo propios, público en GitH
 | Pieza | Mecanismo | Permisos |
 |---|---|---|
 | Administrador de tareas | clave IFEO `Debugger` de taskmgr.exe | administrador |
-| Explorador | apertura de carpetas y Win+E (HKCU); escritorio y barra siguen siendo de Windows | usuario |
+| Explorador | apertura de carpetas y la acción de Win+E (HKCU; hay versiones de Windows que no la respetan); escritorio y barra siguen siendo de Windows | usuario |
 | Fotos / Música | registrar la app; Windows exige que el usuario la elija como predeterminada en Configuración | usuario |
 
 ## Fases
