@@ -313,4 +313,31 @@ impl Paint {
         self.desp = (0.0, 0.0);
     }
 
+    /// Cambia cada capa; con algo seleccionado, solo lo seleccionado.
+    pub fn transformar(&mut self, f: impl Fn(&Mapa) -> Mapa) {
+        if self.seleccion.is_some() {
+            self.levantar();
+            let Some(s) = &mut self.seleccion else { return };
+            let Some(flotante) = s.flotante.take() else { return };
+            let actual = flotante.escalar(s.caja.ancho(), s.caja.alto());
+            let nuevo = f(&actual);
+            let (cx, cy) = ((s.caja.x0 + s.caja.x1) / 2, (s.caja.y0 + s.caja.y1) / 2);
+            s.caja = Zona::nueva(cx - nuevo.ancho / 2, cy - nuevo.alto / 2, nuevo.ancho, nuevo.alto);
+            s.contorno = None;
+            s.flotante = Some(nuevo);
+            self.redibujar_seleccion();
+        } else {
+            self.asentar();
+            self.doc.cambiar(|capas, _| {
+                for c in capas.iter_mut() {
+                    *c = Capa { mapa: f(&c.mapa), visible: c.visible };
+                }
+            });
+            self.miniaturas.clear();
+            self.limitar_desplazamiento();
+        }
+    }
+
+    // ---------- texto ----------
+
 }
