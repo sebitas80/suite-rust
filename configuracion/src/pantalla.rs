@@ -168,3 +168,21 @@ fn aplicar_modo(dispositivo: &str, mut nuevo: DEVMODEW) {
         cambiar(dispositivo, &antes);
     }
 }
+
+const ESPERA: usize = 15;
+
+unsafe extern "system" fn contar(h: HWND, aviso: TASKDIALOG_NOTIFICATIONS, w: WPARAM, _: LPARAM, _: isize) -> HRESULT {
+    if aviso == TDN_TIMER {
+        let pasados = w.0 / 1000;
+        unsafe {
+            if pasados >= ESPERA {
+                // Se acabó el tiempo: como si se pulsara "Revertir".
+                SendMessageW(h, TDM_CLICK_BUTTON.0 as u32, Some(WPARAM(101)), None);
+            } else {
+                let texto = HSTRING::from(format!("Se vuelve a lo de antes en {} segundos.", ESPERA - pasados));
+                SendMessageW(h, TDM_SET_ELEMENT_TEXT.0 as u32, Some(WPARAM(TDE_CONTENT.0 as usize)), Some(LPARAM(texto.as_ptr() as isize)));
+            }
+        }
+    }
+    S_OK
+}
