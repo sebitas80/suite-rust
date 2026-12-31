@@ -183,4 +183,18 @@ impl Bloc {
         }
     }
 
+    fn pintar_ir(&mut self, l: &Lienzo, v: &Ventana, acento: Color) {
+        let Some(c) = &mut self.ir_a else { return };
+        let r = Rect::new((v.ancho - 320.0 - 24.0).max(8.0), PESTANAS + MENU + 6.0, 320.0, 48.0);
+        panel(l, r);
+        self.zonas.poner(r, Z::Panel);
+        l.texto("Ir a la línea", Rect::new(r.x + 14.0, r.y, 100.0, r.h), Estilo::new(14.0), tema::TINTA);
+        let campo = Rect::new(r.x + 112.0, r.y + 8.0, 100.0, 32.0);
+        caja(l, campo, c, "", acento);
+        self.zonas.poner(campo, Z::Linea);
+        let ir = Rect::new(r.x + 220.0, r.y + 8.0, 54.0, 32.0);
+        kit::controles::boton(l, ir, "Ir", self.zonas.encima(Z::Ir), Some(acento));
+        self.zonas.poner(ir, Z::Ir);
+        icono(l, &mut self.zonas, Rect::new(r.x + 280.0, r.y + 8.0, 32.0, 32.0), Z::CerrarBusqueda, '\u{E711}');
+    }
 }
