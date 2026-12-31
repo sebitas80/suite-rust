@@ -1050,4 +1050,116 @@ impl Bloc {
         }
     }
 
+    fn en_texto(&self, x: f32, y: f32) -> bool {
+        !self.en_pagina && self.editor.area.contiene(x, y) && self.zonas.en(x, y).is_none()
+    }
+
+    fn pulsar(&mut self, x: f32, y: f32, v: &Ventana) -> Respuesta {
+        self.parpadeo = true;
+        if let Some(menu) = &mut self.menu {
+            return match menu.clic(x, y) {
+                Clic::Elegido(c) => {
+                    self.menu = None;
+                    self.comando(c)
+                }
+                Clic::Dentro => Respuesta::pintar(),
+                Clic::Fuera => {
+                    self.menu = None;
+                    Respuesta::pintar()
+                }
+            };
+        }
+        let Some(z) = self.zonas.en(x, y) else {
+            if !self.en_texto(x, y) {
+                return Respuesta::nada();
+            }
+            self.quitar_foco();
+            if self.barra.pulsar(x, y) {
+                self.arrastre = Some(Arrastre::Barra);
+                self.arrastrar_barra();
+                return Respuesta::pintar();
+            }
+            let triple = self.doble.take().is_some_and(|(t, a, b)| t.elapsed() < Duration::from_millis(500) && (a - x).abs() < 4.0 && (b - y).abs() < 4.0);
+            let p = &mut self.pestanas[self.activa];
+            self.editor.apuntar(&p.texto, &mut p.vista, x, y, ventana::mayus_pulsado());
+            if triple {
+                // Tres clics: el renglón entero.
+                let linea = p.vista.cursor.linea;
+                let hasta = if linea + 1 < p.texto.lineas().len() { Pos { linea: linea + 1, col: 0 } } else { Pos { linea, col: p.texto.linea(linea).len() } };
+                p.vista.seleccionar(Pos { linea, col: 0 }, hasta);
+            } else {
+                self.arrastre = Some(Arrastre::Texto);
+            }
+            p.texto.cortar_union();
+            self.ensuciar();
+            return Respuesta::pintar();
+        };
+        let bajo = self.zonas.rect(z).unwrap_or_default();
+        match z {
+            Z::Pestana(i) => self.ir_pestana(i),
+            Z::Cerrar(i) => return self.pedir_cierre(i, Seguir::Quitar),
+            Z::Nueva => self.nueva(),
+            Z::Archivo | Z::Editar | Z::Ver => {
+                self.quitar_foco();
+                let elementos = match z {
+                    Z::Archivo => self.menu_archivo(),
+                    Z::Editar => self.menu_editar(),
+                    _ => self.menu_ver(),
+                };
+                self.menu = Some(Menu::nuevo(bajo.x, bajo.abajo() + 2.0, elementos).con_alto(32.0).con_ancho(220.0));
+            }
+            Z::Ajustes => {
+                self.en_pagina = true;
+                self.quitar_foco();
+            }
+            Z::Zoom => {
+                let mut e: Vec<Elemento> = [50, 75, 100, 125, 150, 200].iter().map(|&z| Elemento::item(cmd::DE_PAGINA + pagina::ZOOM + z, format!("{z} %")).opcion(z == self.ajustes.zoom)).collect();
+                e.push(Elemento::Separador);
+                e.push(Elemento::item(cmd::ZOOM_NORMAL, "Restaurar zoom predeterminado"));
+                self.menu = Some(Menu::nuevo(bajo.x, v.alto - ESTADO, e));
+            }
+            Z::Expandir => {
+                if let Some(b) = &mut self.busqueda {
+                    b.con_reemplazo = !b.con_reemplazo;
+                    if !b.con_reemplazo {
+                        b.reemplazo.enfocado = false;
+                        b.buscado.enfocado = true;
+                    }
+                }
+            }
+            Z::Buscado | Z::Reemplazo => {
+                if let Some(b) = &mut self.busqueda {
+                    b.buscado.enfocado = z == Z::Buscado;
+                    b.reemplazo.enfocado = z == Z::Reemplazo;
+                    let campo = if z == Z::Buscado { &mut b.buscado } else { &mut b.reemplazo };
+                    campo.clic(x - bajo.x - 10.0);
+                }
+            }
+            Z::Anterior => self.buscar(true, false),
+            Z::Siguiente => self.buscar(false, false),
+            Z::Opciones => {
+                let e = vec![
+                    Elemento::item(cmd::MAYUSCULAS, "Coincidir mayúsculas y minúsculas").marca(self.mayusculas),
+                    Elemento::item(cmd::ENVOLVER, "Ajustar (dar la vuelta)").marca(self.envolver),
+                ];
+                self.menu = Some(Menu::nuevo(bajo.x, bajo.abajo() + 2.0, e).con_alto(32.0));
+            }
+            Z::CerrarBusqueda => {
+                self.busqueda = None;
+                self.ir_a = None;
+            }
+            Z::Reemplazar => self.reemplazar(),
+            Z::ReemplazarTodo => self.reemplazar_todo(),
+            Z::Linea => {
+                if let Some(c) = &mut self.ir_a {
+                    c.clic(x - bajo.x - 10.0);
+                }
+            }
+            Z::Ir => self.ir_a_linea(),
+            Z::Panel => {}
+            Z::Pagina(p) => self.pulsar_en_pagina(p, bajo),
+        }
+        Respuesta::pintar()
+    }
+
 }
