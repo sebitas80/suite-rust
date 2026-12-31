@@ -771,3 +771,116 @@ impl Recortes {
         Respuesta::pintar()
     }
 }
+
+impl App for Recortes {
+    fn pintar(&mut self, l: &Lienzo, v: &Ventana) {
+        self.escala = v.escala;
+        self.dibujar(l, v);
+    }
+
+    fn evento(&mut self, e: Evento, v: &Ventana) -> Respuesta {
+        self.escala = v.escala;
+        if let Some(m) = &mut self.menu {
+            match e {
+                Evento::Mover { x, y } => return Respuesta::si(m.mover(x, y)),
+                Evento::Pulsar { x, y } | Evento::DobleClic { x, y } => {
+                    return match m.clic(x, y) {
+                        Clic::Elegido(id) => self.accion_del_menu(id),
+                        Clic::Dentro => Respuesta::pintar(),
+                        Clic::Fuera => {
+                            self.menu = None;
+                            Respuesta::pintar()
+                        }
+                    };
+                }
+                Evento::Tecla { vk, .. } => {
+                    if vk == 0x1B {
+                        self.menu = None;
+                    } else if let Some(id) = m.tecla(vk) {
+                        return self.accion_del_menu(id);
+                    }
+                    return Respuesta::pintar();
+                }
+                Evento::Soltar { .. } => return Respuesta::nada(),
+                _ => {}
+            }
+        }
+        if matches!(e, Evento::Temporizador) {
+            if std::mem::take(&mut self.al_arrancar) {
+                return self.capturar();
+            }
+            if let Fase::Esperando(t) = self.fase
+                && Instant::now() >= t
+            {
+                return self.tomar();
+            }
+            if self.aviso.as_ref().is_some_and(|a| a.1.elapsed() > Duration::from_secs(4)) {
+                self.aviso = None;
+                return Respuesta::pintar();
+            }
+            return Respuesta::nada();
+        }
+        if matches!(self.fase, Fase::Eligiendo(_)) {
+            return self.capa(e);
+        }
+        match e {
+            Evento::Mover { x, y } => {
+                let cambio = self.zonas.mover(x, y);
+                if self.moviendo_grosor {
+                    self.poner_grosor(x);
+                    return Respuesta::pintar();
+                }
+                if self.arrastrando {
+                    self.seguir_en_imagen(x, y);
+                    return Respuesta::pintar();
+                }
+                Respuesta::si(cambio)
+            }
+            Evento::Salio => {
+                self.zonas.sobre = None;
+                Respuesta::pintar()
+            }
+            Evento::Pulsar { x, y } | Evento::DobleClic { x, y } => {
+                let z = self.zonas.en(x, y);
+                if self.paleta && !matches!(z, Some(Z::Color(_) | Z::Grosor | Z::Forma(_) | Z::Fondo | Z::Herramienta(_))) {
+                    self.paleta = false;
+                }
+                match z {
+                    Some(Z::Grosor) => {
+                        self.moviendo_grosor = true;
+                        self.poner_grosor(x);
+                        Respuesta::pintar()
+                    }
+                    Some(Z::Imagen) => {
+                        self.empezar_en_imagen(x, y);
+                        Respuesta::pintar()
+                    }
+                    Some(z) => self.pulsar_boton(z),
+                    None => Respuesta::pintar(),
+                }
+            }
+            Evento::Soltar { .. } => {
+                self.moviendo_grosor = false;
+                if self.arrastrando {
+                    self.soltar_en_imagen();
+                }
+                Respuesta::pintar()
+            }
+            Evento::Tecla { vk, ctrl, mayus } => self.tecla(vk, ctrl, mayus),
+            Evento::Activada(activa) => {
+                self.activa = activa;
+                if activa {
+                    self.aplicar_tema();
+                }
+                Respuesta::pintar()
+            }
+            Evento::Desactivada => {
+                self.menu = None;
+                Respuesta::pintar()
+            }
+            Evento::Refrescar => self.al_volver(),
+            _ => Respuesta::nada(),
+        }
+    }
+
+}
