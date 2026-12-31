@@ -587,4 +587,17 @@ impl Num {
         Num::de_f64(gamma(x + 1.0))
     }
 
+    /// Con como mucho `cifras` cifras significativas (para mostrar).
+    fn redondeado(&self, cifras: usize) -> Num {
+        if self.d.len() <= cifras {
+            return self.clone();
+        }
+        let sobran = self.d.len() - cifras;
+        let mut d = self.d[sobran..].to_vec();
+        if self.d[sobran - 1] >= 5 {
+            d = sumar_cifras(&d, &[1]);
+        }
+        Num::crear(self.neg, d, self.exp + sobran as i32).unwrap_or_else(|_| self.clone())
+    }
+
 }
