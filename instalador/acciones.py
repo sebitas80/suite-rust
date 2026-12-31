@@ -65,6 +65,8 @@ PIEZAS = {
                    "reemplazo": "Las carpetas y Win+E abren este. El escritorio y la barra siguen siendo de Windows."},
     "bloc": {"nombre": "Bloc de notas", "exe": "bloc.exe", "tipos": TEXTOS, "progid": "SuiteRust.Bloc",
              "reemplazo": "Windows te va a pedir que lo elijas en Configuración."},
+    "calculadora": {"nombre": "Calculadora", "exe": "calculadora.exe",
+                    "reemplazo": "La tecla de calculadora del teclado abre esta. La de Windows sigue en el menú Inicio."},
 }
 
 IFEO = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe"
@@ -357,6 +359,8 @@ def _instalar_usuario(pieza, modo, c):
         _registrar_tipos(c, pieza, exe, modo == "reemplazar")
     if pieza == "explorador" and modo == "reemplazar":
         _reemplazar_explorador(c, exe)
+    if pieza == "calculadora" and modo == "reemplazar":
+        _reemplazar_tecla_calculadora(c, exe)
 
 
 # ---------- Administrador de tareas (necesita administrador) ----------
