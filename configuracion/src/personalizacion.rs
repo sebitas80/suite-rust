@@ -278,3 +278,19 @@ fn nombre_de_tema(ruta: &Path) -> String {
     });
     nombre.filter(|n| !n.is_empty()).unwrap_or_else(|| ruta.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())
 }
+
+/// Los archivos `.theme` de una carpeta y de sus subcarpetas.
+pub fn temas_en(carpeta: &Path) -> Vec<(String, PathBuf)> {
+    let mut v = Vec::new();
+    let Ok(lista) = std::fs::read_dir(carpeta) else { return v };
+    for e in lista.flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            v.extend(temas_en(&p));
+        } else if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("theme")) {
+            v.push((nombre_de_tema(&p), p));
+        }
+    }
+    v.sort_by_key(|x| x.0.to_lowercase());
+    v
+}
