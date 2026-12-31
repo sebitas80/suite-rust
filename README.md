@@ -28,7 +28,7 @@
 </p>
 
 > [!WARNING]
-> Es una primera versión: faltan funciones y el instalador **todavía no se probó con una instalación real**.
+> Es una primera versión: faltan funciones y el instalador **se probó en una sola PC**.
 > Usalo bajo tu responsabilidad.
 
 ## Memoria
