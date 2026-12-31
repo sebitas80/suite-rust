@@ -150,3 +150,54 @@ pub enum Accion {
     MoviendoTexto { agarre: (f32, f32) },
     CreandoTexto { desde: (f32, f32) },
 }
+
+pub struct Paint {
+    pub hwnd: HWND,
+    pub zonas: Zonas<Z>,
+    pub menu: Option<Menu>,
+    pub doc: Documento,
+    pub archivo: Option<PathBuf>,
+    pub herramienta: Herramienta,
+    /// La que se usaba antes del selector de color.
+    pub anterior: Herramienta,
+    pub pincel: Pincel,
+    pub figura: Forma,
+    /// En píxeles: lápiz, pincel, borrador y formas.
+    pub grosores: [f32; 4],
+    pub opacidad: f32,
+    pub color1: u32,
+    pub color2: u32,
+    /// La paleta cambia el color 2 en vez del 1.
+    pub segundo: bool,
+    pub propios: Vec<u32>,
+    pub contorno: bool,
+    pub relleno: bool,
+    /// El color 2 de una selección no tapa lo de abajo.
+    pub transparente: bool,
+    pub zoom: f32,
+    pub desp: (f32, f32),
+    pub reglas: bool,
+    pub cuadricula: bool,
+    pub barra_estado: bool,
+    pub capas_abiertas: bool,
+    pub accion: Accion,
+    pub forma_viva: Option<trazos::FormaViva>,
+    pub seleccion: Option<seleccion::Seleccion>,
+    pub cuadro: Option<seleccion::Cuadro>,
+    pub fuente: texto::Fuente,
+    /// El texto tapa lo de abajo con el color 2.
+    pub fondo_texto: bool,
+    pub dialogo: Option<dialogos::Dialogo>,
+    /// Donde se ve el lienzo.
+    pub area: Rect,
+    /// El puntero sobre la imagen, para la barra de estado.
+    pub raton: Option<(i32, i32)>,
+    pub escala: f32,
+    pub activa: bool,
+    pub completa: bool,
+    pub oscuro: bool,
+    /// Las vistas chicas de las capas; se rehacen cuando cambian.
+    pub miniaturas: Vec<EnPantalla>,
+    pub elegido: Rc<RefCell<Option<archivo::Elegido>>>,
+    pub semilla: u32,
+}
