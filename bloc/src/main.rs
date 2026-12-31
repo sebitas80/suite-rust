@@ -1007,4 +1007,33 @@ impl Bloc {
         self.tecla_de_texto(vk, ctrl, mayus)
     }
 
+    /// Teclas cuando se escribe en buscar, reemplazar o ir a la línea. `None`: que sigan de largo.
+    fn tecla_en_campo(&mut self, vk: u16, ctrl: bool, mayus: bool) -> Option<Respuesta> {
+        let hwnd = self.hwnd;
+        if let Some(c) = &mut self.ir_a {
+            match vk {
+                0x0D => self.ir_a_linea(),
+                0x1B => self.ir_a = None,
+                0x08 | 0x2E | 0x25 | 0x27 | 0x24 | 0x23 => c.tecla(vk, ctrl, mayus, hwnd),
+                0x41 | 0x43 | 0x56 | 0x58 if ctrl => c.tecla(vk, ctrl, mayus, hwnd),
+                _ => return None,
+            }
+            return Some(Respuesta::pintar());
+        }
+        let b = self.busqueda.as_mut()?;
+        match vk {
+            0x0D if b.reemplazo.enfocado => self.reemplazar(),
+            0x0D => self.buscar(mayus, false),
+            0x09 if b.con_reemplazo => {
+                b.buscado.enfocado = !b.buscado.enfocado;
+                b.reemplazo.enfocado = !b.buscado.enfocado;
+            }
+            0x1B => self.busqueda = None,
+            0x08 | 0x2E | 0x25 | 0x27 | 0x24 | 0x23 => self.escribir_en_busqueda(|c| c.tecla(vk, ctrl, mayus, hwnd)),
+            0x41 | 0x43 | 0x56 | 0x58 if ctrl => self.escribir_en_busqueda(|c| c.tecla(vk, ctrl, mayus, hwnd)),
+            _ => return None,
+        }
+        Some(Respuesta::pintar())
+    }
+
 }
