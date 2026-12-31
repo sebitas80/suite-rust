@@ -313,4 +313,14 @@ impl Calc {
         self.envolver(n.truncado().como_i128().unwrap_or(0))
     }
 
+    /// El valor del operando actual.
+    pub fn actual(&self) -> Num {
+        let Some(e) = &self.entrada else { return self.valor.clone() };
+        if self.modo == Modo::Programador {
+            let v = i128::from_str_radix(e, self.base).unwrap_or(0);
+            return Num::entero(self.envolver(v) as i64);
+        }
+        Num::leer(e).unwrap_or_default()
+    }
+
 }
