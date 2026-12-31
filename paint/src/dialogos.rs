@@ -20,3 +20,16 @@ fn campo(texto: impl ToString) -> Campo {
     c.poner(&t, t.chars().count());
     c
 }
+
+/// El aire entre el borde de un campo y su texto.
+const RELLENO: f32 = 8.0;
+
+/// Un campo en su recuadro, con la raya de color cuando se escribe en él.
+fn recuadro(l: &Lienzo, c: Rect, campo: &mut Campo, ayuda: &str, acento: Color) {
+    l.redondo(c, 4.0, tema::TARJETA);
+    l.contorno(c, 4.0, tema::BORDE_TARJETA);
+    if campo.enfocado {
+        l.rellenar(Rect::new(c.x + 3.0, c.abajo() - 2.0, c.w - 6.0, 2.0), acento);
+    }
+    campo.pintar(l, Rect::new(c.x + RELLENO, c.y, c.w - 2.0 * RELLENO, c.h), ayuda, acento);
+}
