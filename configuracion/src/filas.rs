@@ -33,3 +33,15 @@ pub struct Fila {
 fn fila(icono: char, titulo: impl Into<String>, detalle: impl Into<String>, control: Control) -> Fila {
     Fila { icono, titulo: titulo.into(), detalle: detalle.into(), control }
 }
+
+pub fn grupo(titulo: impl Into<String>) -> Fila {
+    fila(' ', titulo, "", Control::Grupo)
+}
+
+pub fn interruptor(icono: char, titulo: impl Into<String>, detalle: impl Into<String>, si: bool, f: impl Fn(bool) + 'static) -> Fila {
+    fila(icono, titulo, detalle, Control::Interruptor(si, Rc::new(f)))
+}
+
+pub fn lista(icono: char, titulo: impl Into<String>, detalle: impl Into<String>, opciones: Vec<String>, elegida: Option<usize>, f: impl Fn(usize) + 'static) -> Fila {
+    fila(icono, titulo, detalle, Control::Lista(opciones, elegida, Rc::new(f)))
+}
