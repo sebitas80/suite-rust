@@ -46,3 +46,21 @@ pub fn fecha_de_unix(s: i64) -> String {
     }
     fecha_con(&local, None)
 }
+
+fn ahora() -> SYSTEMTIME {
+    unsafe { GetLocalTime() }
+}
+
+pub fn pagina(id: &str) -> Vec<Fila> {
+    match id {
+        "hora" => {
+            let t = ahora();
+            vec![valor('\u{E823}', fecha_con(&t, None), hora_con(&t, "HH:mm"))]
+        }
+        "hora/fecha" => fecha_y_hora(),
+        "hora/idioma" => idioma(),
+        "hora/escritura" => escritura(),
+        "hora/voz" => voz(),
+        _ => Vec::new(),
+    }
+}
