@@ -30,3 +30,39 @@ pub struct Escrito {
     /// Dónde va el cursor y cuánto mide, dentro de la máscara.
     pub cursor: (i32, i32, i32),
 }
+
+/// Parte `texto` en renglones de hasta `ancho`, cortando por palabras cuando se puede.
+/// `medir` dice cuánto ocupa un pedazo. Cada renglón es (desde, hasta) en bytes.
+fn renglones(texto: &str, ancho: i32, medir: impl Fn(&str) -> i32) -> Vec<(usize, usize)> {
+    let mut r = Vec::new();
+    let mut inicio = 0;
+    for parrafo in texto.split('\n') {
+        let fin = inicio + parrafo.len();
+        let mut desde = inicio;
+        loop {
+            let resto = &texto[desde..fin];
+            if medir(resto) <= ancho {
+                r.push((desde, fin));
+                break;
+            }
+            // Hasta dónde entra, letra por letra (al menos una).
+            let mut entra = 0;
+            for (i, c) in resto.char_indices() {
+                let hasta = i + c.len_utf8();
+                if entra > 0 && medir(&resto[..hasta]) > ancho {
+                    break;
+                }
+                entra = hasta;
+            }
+            // Mejor cortar después de un espacio.
+            let corte = resto[..entra].rfind(' ').map(|i| i + 1).filter(|_| entra < resto.len()).unwrap_or(entra);
+            r.push((desde, desde + corte));
+            desde += corte;
+            if desde >= fin {
+                break;
+            }
+        }
+        inicio = fin + 1;
+    }
+    r
+}
