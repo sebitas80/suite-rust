@@ -22,3 +22,14 @@ pub enum Control {
     /// Cuánto de algo está usado (0 a 1) y lo que se escribe al lado.
     Barra(f32, String),
 }
+
+pub struct Fila {
+    pub icono: char,
+    pub titulo: String,
+    pub detalle: String,
+    pub control: Control,
+}
+
+fn fila(icono: char, titulo: impl Into<String>, detalle: impl Into<String>, control: Control) -> Fila {
+    Fila { icono, titulo: titulo.into(), detalle: detalle.into(), control }
+}
