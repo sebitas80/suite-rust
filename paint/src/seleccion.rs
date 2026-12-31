@@ -44,3 +44,17 @@ fn enmascarar(m: &mut Mapa, contorno: &[(f32, f32)]) {
         *c = atenuar(*c, v);
     }
 }
+
+/// El cuadro donde se escribe.
+pub struct Cuadro {
+    pub x: i32,
+    pub y: i32,
+    pub ancho: i32,
+    pub alto: i32,
+    pub texto: String,
+    pub cursor: usize,
+    /// Dónde se ve el cursor, respecto de la esquina del cuadro: (x, y, alto).
+    pub lugar: (i32, i32, i32),
+    original: Mapa,
+    pintado: Zona,
+}
