@@ -70,6 +70,8 @@ PIEZAS = {
 IFEO = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe"
 MARCA_HKLM = r"SOFTWARE\SuiteRust"
 WIN_E = r"Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command"
+# 18 = la tecla de calculadora de los teclados que la tienen.
+TECLA_CALCULADORA = r"Software\Microsoft\Windows\CurrentVersion\Explorer\AppKey\18"
 DESINSTALAR = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\SuiteRust"
 TAREA = "SuiteRustAdministradorDeTareas"
 SIN_VENTANA = 0x08000000
@@ -333,6 +335,14 @@ def _reemplazar_explorador(c, exe):
     # Win+E: el valor vacío tapa al DelegateExecute de Windows.
     c.valor(WIN_E, "", _comando(exe, False))
     c.valor(WIN_E, "DelegateExecute", "")
+
+
+def _reemplazar_tecla_calculadora(c, exe):
+    # La clave admite una sola forma de decir qué abrir: las otras se sacan mientras esté instalada.
+    for nombre in ("Association", "RegisteredApp"):
+        c.quitar_valor(TECLA_CALCULADORA, nombre)
+    ruta = str(exe)
+    c.valor(TECLA_CALCULADORA, "ShellExecute", f'"{ruta}"' if " " in ruta else ruta)
 
 
 def _instalar_usuario(pieza, modo, c):
