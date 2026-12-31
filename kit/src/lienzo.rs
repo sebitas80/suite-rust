@@ -475,6 +475,19 @@ impl Lienzo {
         unsafe { self.dc.CreateBitmap(tam, Some(datos.as_ptr().cast()), ancho * 4, &props).ok().map(Imagen) }
     }
 
+    /// Sube de nuevo solo una parte de una imagen: `datos` es la imagen entera, de `ancho` píxeles de
+    /// ancho, y la zona va de (x0, y0) hasta antes de (x1, y1).
+    pub fn actualizar_imagen(&self, img: &Imagen, datos: &[u8], ancho: u32, [x0, y0, x1, y1]: [u32; 4]) {
+        let desde = (y0 * ancho + x0) as usize * 4;
+        if x1 <= x0 || y1 <= y0 || datos.len() < ((y1 - 1) * ancho + x1) as usize * 4 {
+            return;
+        }
+        let zona = D2D_RECT_U { left: x0, top: y0, right: x1, bottom: y1 };
+        unsafe {
+            let _ = img.0.CopyFromMemory(Some(&zona), datos[desde..].as_ptr().cast(), ancho * 4);
+        }
+    }
+
     pub fn imagen(&self, img: &Imagen, r: Rect, opacidad: f32) {
         unsafe { self.dc.DrawBitmap(&img.0, Some(&r.d2d()), opacidad, D2D1_INTERPOLATION_MODE_LINEAR, None, None) }
     }
