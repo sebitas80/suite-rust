@@ -60,3 +60,29 @@ pub enum Z {
     /// Lo de atrás de una lista abierta.
     Fondo,
 }
+
+/// Una lista abierta sobre la página.
+pub struct Emergente {
+    pub fila: usize,
+    pub desp: Desplazamiento,
+    pub marcada: usize,
+}
+
+pub struct Config {
+    pub zonas: Zonas<Z>,
+    pub pagina: String,
+    pub historial: Vec<String>,
+    pub filas: Vec<Fila>,
+    /// Dónde quedó cada fila al pintarla (sin el desplazamiento).
+    pub alturas: Vec<f32>,
+    pub desp: Desplazamiento,
+    pub emergente: Option<Emergente>,
+    pub busqueda: Campo,
+    pub resultados: Vec<(String, String)>,
+    indice: Vec<(String, String, String)>,
+    pub editando: Option<(usize, Campo)>,
+    arrastrando: Option<usize>,
+    /// Cuántas lecturas en otro hilo ya se mostraron.
+    vistas: usize,
+    pub usuario: (String, String),
+}
