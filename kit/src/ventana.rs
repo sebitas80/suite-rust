@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Direct3D11::ID3D11Device;
+use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::Graphics::Dwm::*;
 use windows::Win32::Graphics::Gdi::{ClientToScreen, GetMonitorInfoW, InvalidateRect, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow, ScreenToClient, UpdateWindow, ValidateRect};
 use windows::Win32::UI::Shell::{DragAcceptFiles, DragFinish, DragQueryFileW, HDROP, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW, Shell_NotifyIconW};
@@ -104,6 +105,10 @@ pub trait App {
     /// qué hacer (preguntar si guardar, y después `destruir`).
     fn al_cerrar(&mut self) -> Option<Respuesta> {
         None
+    }
+    /// Lo que mandó otra instancia de la app con `enviar`.
+    fn recibir(&mut self, _texto: String) -> Respuesta {
+        Respuesta::nada()
     }
 }
 
@@ -434,11 +439,42 @@ pub fn sistema_usa_oscuro() -> bool {
 /// Mensaje que manda el icono junto al reloj.
 const BANDEJA: u32 = WM_APP + 1;
 
+/// Distingue los `WM_COPYDATA` propios.
+const MARCA_DE_ENVIO: usize = 0x5352_4442;
+
 /// Cierra la ventana sin volver a preguntar a la app.
 pub fn destruir(v: HWND) {
     unsafe {
         let _ = DestroyWindow(v);
     }
+}
+
+/// Pone una marca para que otras instancias encuentren esta ventana.
+pub fn marcar(v: HWND, nombre: &str) {
+    unsafe {
+        let _ = SetPropW(v, &HSTRING::from(nombre), Some(HANDLE(std::ptr::without_provenance_mut(1))));
+    }
+}
+
+/// Manda un texto a la ventana de la suite que tenga la marca; `false` si no hay ninguna.
+pub fn enviar(nombre: &str, texto: &str) -> bool {
+    let (nombre, datos) = (HSTRING::from(nombre), texto.encode_utf16().collect::<Vec<u16>>());
+    unsafe {
+        let mut h = FindWindowExW(None, None, w!("SuiteKit"), None).ok();
+        while let Some(v) = h {
+            if !GetPropW(v, &nombre).is_invalid() {
+                let mut pid = 0;
+                GetWindowThreadProcessId(v, Some(&mut pid));
+                let _ = AllowSetForegroundWindow(pid);
+                let d = COPYDATASTRUCT { dwData: MARCA_DE_ENVIO, cbData: (datos.len() * 2) as u32, lpData: datos.as_ptr() as *mut _ };
+                let mut r = 0;
+                let enviado = SendMessageTimeoutW(v, WM_COPYDATA, WPARAM(0), LPARAM(&d as *const _ as isize), SMTO_ABORTIFHUNG, 3000, Some(&mut r));
+                return enviado.0 != 0 && r == 1;
+            }
+            h = FindWindowExW(None, Some(v), w!("SuiteKit"), None).ok();
+        }
+    }
+    false
 }
 
 thread_local! {
@@ -709,6 +745,20 @@ extern "system" fn procedimiento(v: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESU
                     let _ = a.al_cerrar();
                 }
                 LRESULT(0)
+            }
+            WM_COPYDATA => {
+                let d = &*(l.0 as *const COPYDATASTRUCT);
+                if d.dwData != MARCA_DE_ENVIO || d.lpData.is_null() {
+                    return LRESULT(0);
+                }
+                let texto = String::from_utf16_lossy(std::slice::from_raw_parts(d.lpData as *const u16, d.cbData as usize / 2));
+                let respuesta = estado.app.try_borrow_mut().map(|mut a| a.recibir(texto));
+                if let Ok(r) = respuesta {
+                    let _ = InvalidateRect(Some(v), None, false);
+                    mostrar(v);
+                    accion(v, &estado, r);
+                }
+                LRESULT(1)
             }
             WM_SETCURSOR if (l.0 & 0xffff) as u32 == HTCLIENT => {
                 let mut p = POINT::default();
