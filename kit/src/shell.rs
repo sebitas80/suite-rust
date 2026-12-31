@@ -6,7 +6,7 @@ use windows::Win32::Graphics::Gdi::{BITMAPINFOHEADER, BI_RGB};
 use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance, CoTaskMemFree, IBindCtx};
 use windows::Win32::System::DataExchange::*;
 use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock};
-use windows::Win32::UI::Controls::{TASKDIALOG_BUTTON, TASKDIALOGCONFIG, TDCBF_CANCEL_BUTTON, TDF_ALLOW_DIALOG_CANCELLATION, TDF_POSITION_RELATIVE_TO_WINDOW, TaskDialogIndirect};
+use windows::Win32::UI::Controls::{TASKDIALOG_BUTTON, TASKDIALOGCONFIG, TDCBF_CANCEL_BUTTON, TDCBF_OK_BUTTON, TDF_ALLOW_DIALOG_CANCELLATION, TDF_POSITION_RELATIVE_TO_WINDOW, TaskDialogIndirect};
 use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::{SW_SHOWNORMAL, SendMessageW};
@@ -239,6 +239,24 @@ pub fn preguntar_guardar(ventana: HWND, titulo: &str, principal: &str) -> Option
         100 => Some(true),
         101 => Some(false),
         _ => None,
+    }
+}
+
+/// Un aviso con "Aceptar".
+pub fn avisar_error(ventana: HWND, titulo: &str, principal: &str, texto: &str) {
+    let (titulo, principal, texto) = (HSTRING::from(titulo), HSTRING::from(principal), HSTRING::from(texto));
+    let config = TASKDIALOGCONFIG {
+        cbSize: size_of::<TASKDIALOGCONFIG>() as u32,
+        hwndParent: ventana,
+        dwFlags: TDF_POSITION_RELATIVE_TO_WINDOW | TDF_ALLOW_DIALOG_CANCELLATION,
+        pszWindowTitle: PCWSTR(titulo.as_ptr()),
+        pszMainInstruction: PCWSTR(principal.as_ptr()),
+        pszContent: PCWSTR(texto.as_ptr()),
+        dwCommonButtons: TDCBF_OK_BUTTON,
+        ..Default::default()
+    };
+    unsafe {
+        let _ = TaskDialogIndirect(&config, None, None, None);
     }
 }
 
