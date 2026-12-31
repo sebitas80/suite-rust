@@ -556,4 +556,22 @@ mod pruebas {
         assert_eq!(t.todo(), "abcdef");
     }
 
+    #[test]
+    fn guardar_corta_la_union_y_volver_atras_se_nota() {
+        let mut t = Texto::de("");
+        let c = escribir(&mut t, p(0, 0), "a");
+        t.marcar_guardado();
+        escribir(&mut t, c, "b");
+        assert!(t.modificado());
+        t.deshacer();
+        assert!(!t.modificado());
+        t.deshacer();
+        assert!(t.modificado());
+        // Otro cambio desde antes de lo guardado: ya no se puede volver a ello.
+        escribir(&mut t, p(0, 0), "z");
+        assert!(t.modificado());
+        t.deshacer();
+        assert!(t.modificado());
+    }
+
 }
