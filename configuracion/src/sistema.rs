@@ -267,3 +267,23 @@ fn programadores() -> Vec<Fila> {
         original('\u{EC7A}', "Portal de dispositivos y detección", "", "ms-settings:developers"),
     ]
 }
+
+fn recuperacion() -> Vec<Fila> {
+    vec![
+        original('\u{E72C}', "Restablecer este equipo", "Reinstalar Windows conservando o no tus archivos", "ms-settings:recovery"),
+        boton('\u{E7E8}', "Inicio avanzado", "Reinicia para arrancar desde un disco, reparar o cambiar el firmware", "Reiniciar ahora", || {
+            if shell::preguntar(crate::hwnd(), "Configuración", "¿Reiniciar en el inicio avanzado?", "Guardá tu trabajo: el equipo se reinicia enseguida.", "Reiniciar") {
+                cambios::abrir_programa("shutdown.exe", "/r /o /t 0");
+            }
+        }),
+        boton('\u{E81C}', "Restaurar sistema", "Volver a un punto de restauración", "Abrir", || {
+            cambios::abrir_programa("rstrui.exe", "");
+        }),
+        boton('\u{E74E}', "Puntos de restauración", "Crear uno o cambiar cuánto ocupan", "Abrir", || {
+            cambios::abrir_programa("SystemPropertiesProtection.exe", "");
+        }),
+        boton('\u{E8CB}', "Volver a la versión anterior de Windows", "Disponible unos días después de actualizar", "Abrir", || {
+            cambios::abrir_programa("ms-settings:recovery", "");
+        }),
+    ]
+}
