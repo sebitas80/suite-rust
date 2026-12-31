@@ -74,4 +74,14 @@ impl Raiz {
         }
     }
 
+    fn nombre(self) -> &'static str {
+        match self {
+            Raiz::Usuario => "HKCU",
+            Raiz::Equipo => "HKLM",
+        }
+    }
+}
+
+fn clave(r: Raiz, ruta: &str, nombre: &str) -> String {
+    format!(r"reg:{}\{ruta}\{nombre}", r.nombre())
 }
