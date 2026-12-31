@@ -188,3 +188,21 @@ pub fn subclaves(r: Raiz, ruta: &str) -> Vec<String> {
     }
     salida
 }
+
+/// Los nombres de los valores de una clave.
+pub fn nombres(r: Raiz, ruta: &str) -> Vec<String> {
+    let Some(k) = abrir(r, ruta) else { return Vec::new() };
+    let mut salida = Vec::new();
+    for i in 0.. {
+        let mut nombre = vec![0u16; 16384];
+        let mut n = nombre.len() as u32;
+        if unsafe { RegEnumValueW(k, i, Some(PWSTR(nombre.as_mut_ptr())), &mut n, None, None, None, None) } != ERROR_SUCCESS {
+            break;
+        }
+        salida.push(String::from_utf16_lossy(&nombre[..n as usize]));
+    }
+    unsafe {
+        let _ = RegCloseKey(k);
+    }
+    salida
+}
