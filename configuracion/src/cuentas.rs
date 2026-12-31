@@ -32,3 +32,12 @@ fn datos(cuenta: &str) -> (String, bool) {
         r
     }
 }
+
+/// El correo de la cuenta de Microsoft, si hay una.
+fn correo() -> Option<String> {
+    cambios::subclaves(Raiz::Usuario, r"Software\Microsoft\IdentityCRL\UserExtendedProperties").into_iter().find(|c| c.contains('@'))
+}
+
+fn tipo(admin: bool) -> &'static str {
+    if admin { "Administrador" } else { "Usuario estándar" }
+}
