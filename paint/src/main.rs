@@ -432,4 +432,28 @@ impl Paint {
         }
     }
 
+    fn mover_control(&mut self, z: Z, x: f32, y: f32) {
+        let Some(r) = self.zonas.rect(z) else { return };
+        match z {
+            // Las barras de los costados son verticales: arriba es más.
+            Z::Grosor => {
+                let t = 1.0 - ((y - r.y - 8.0) / (r.h - 16.0)).clamp(0.0, 1.0);
+                let h = self.herramienta.grosor();
+                // La mitad de abajo del recorrido es para los grosores finos.
+                self.grosores[h] = (1.0 + t * t * 99.0).round();
+                if self.forma_viva.is_some() {
+                    self.redibujar_forma();
+                }
+            }
+            Z::Opacidad => self.opacidad = (1.0 - ((y - r.y - 8.0) / (r.h - 16.0)).clamp(0.0, 1.0)).max(0.01),
+            Z::BarraZoom => {
+                let t = valor_en(r, x);
+                let z = ZOOMS[0] * (ZOOMS[ZOOMS.len() - 1] / ZOOMS[0]).powf(t);
+                let a = self.area;
+                self.poner_zoom(z, a.x + a.w / 2.0, a.y + a.h / 2.0);
+            }
+            _ => {}
+        }
+    }
+
 }
