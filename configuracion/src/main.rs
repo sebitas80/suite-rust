@@ -265,4 +265,13 @@ impl Config {
         }
     }
 
+    fn elegir(&mut self, opcion: usize) -> Respuesta {
+        let Some(e) = self.emergente.take() else { return Respuesta::pintar() };
+        let Some(Fila { control: Control::Lista(_, _, f), .. }) = self.filas.get(e.fila) else { return Respuesta::pintar() };
+        let f = f.clone();
+        self.hacer(move || f(opcion))
+    }
+
+    // ---------- eventos ----------
+
 }
