@@ -59,3 +59,18 @@ pub fn de_u16(s: &str, unidades: usize) -> usize {
     }
     s.len()
 }
+
+pub struct Editor {
+    pub tipo: Tipografo,
+    fuente: Fuente,
+    ajuste: bool,
+    /// Zona de la ventana que ocupa (se fija al pintar).
+    pub area: Rect,
+    /// Renglones ya armados, por su id, con el último cuadro en que se usaron.
+    armados: HashMap<u64, (Rc<Parrafo>, u64)>,
+    cuadro: u64,
+    pub alto_fila: f32,
+    ancho_letra: f32,
+    /// El renglón más ancho que se vio (sin ajuste de línea).
+    pub ancho_max: f32,
+}
