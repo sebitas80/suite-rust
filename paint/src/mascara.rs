@@ -114,3 +114,24 @@ impl Mascara {
         z
     }
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn el_lapiz_no_suaviza() {
+        let mut m = Mascara::nueva(10, 5);
+        m.segmento((1.5, 2.5), (8.5, 2.5), 0.5, 255, false);
+        assert!((1..9).all(|x| m.en(x, 2) == 255));
+        assert_eq!((m.en(5, 1), m.en(5, 3)), (0, 0));
+    }
+
+    #[test]
+    fn un_rectangulo_se_llena_justo() {
+        let mut m = Mascara::nueva(10, 10);
+        m.poligono(&[(2.0, 2.0), (6.0, 2.0), (6.0, 5.0), (2.0, 5.0)], 255);
+        assert_eq!(m.v.iter().filter(|&&c| c == 255).count(), 12);
+        assert_eq!(m.v.iter().filter(|&&c| c > 0 && c < 255).count(), 0);
+    }
+}
