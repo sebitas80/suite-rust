@@ -41,3 +41,12 @@ pub fn pagina(id: &str) -> Vec<Fila> {
         _ => Vec::new(),
     }
 }
+
+// ---------- Bluetooth ----------
+
+#[derive(Clone)]
+struct Emparejado {
+    id: String,
+    nombre: String,
+    conectado: bool,
+}
