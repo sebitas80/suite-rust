@@ -806,4 +806,42 @@ impl Calculadora {
         l.texto(&resultado.larga(), Rect::new(x, r.y + 246.0, ancho, 56.0), Estilo::new(20.0).negrita().envuelto(), c.tinta);
     }
 
+    fn calendario(&mut self, l: &Lienzo, v: &Ventana, c: Colores) {
+        let Some((para, mes)) = self.fechas.calendario else { return };
+        let ancla = self.zonas.rect(para).unwrap_or_default();
+        let (w, h) = (288.0, 300.0);
+        let x = ancla.x.min(v.ancho - w - 8.0).max(8.0);
+        let y = (ancla.abajo() + 4.0).min(v.alto - h - 8.0).max(TITULO);
+        let r = Rect::new(x, y, w, h);
+        self.fondo_flotante(l, r, c);
+        l.texto(&format!("{} de {}", MESES[mes.mes as usize - 1], mes.anio), Rect::new(x + 16.0, y + 8.0, 170.0, 32.0), Estilo::new(14.0).negrita(), c.tinta);
+        self.icono_boton(l, Rect::new(x + w - 80.0, y + 8.0, 34.0, 30.0), Z::Mes(-1), '\u{E70E}', 12.0, c);
+        self.icono_boton(l, Rect::new(x + w - 42.0, y + 8.0, 34.0, 30.0), Z::Mes(1), '\u{E70D}', 12.0, c);
+        let celda_w = (w - 16.0) / 7.0;
+        for (i, d) in ["lu", "ma", "mi", "ju", "vi", "sá", "do"].into_iter().enumerate() {
+            l.texto(d, Rect::new(x + 8.0 + i as f32 * celda_w, y + 46.0, celda_w, 24.0), Estilo::new(12.0).negrita().centro(), c.tinta);
+        }
+        let primero = mes.numero() - mes.dia_de_semana() as i64;
+        let elegida = if para == Z::Desde { self.fechas.desde } else { self.fechas.hasta };
+        let hoy = hoy();
+        for i in 0..42i64 {
+            let f = Fecha::de_numero(primero + i);
+            let k = Rect::new(x + 8.0 + (i % 7) as f32 * celda_w, y + 72.0 + (i / 7) as f32 * 36.0, celda_w, 36.0);
+            let z = Z::Dia(primero + i);
+            let (cx, cy) = (k.x + k.w / 2.0, k.y + k.h / 2.0);
+            if self.zonas.encima(z) {
+                l.circulo(cx, cy, 17.0, c.resalte, None);
+            }
+            if f == hoy {
+                l.circulo(cx, cy, 16.0, c.acento, None);
+            }
+            if f == elegida && f != hoy {
+                l.circulo(cx, cy, 16.0, c.acento, Some(1.5));
+            }
+            let color = if f == hoy { c.sobre_acento } else if f.mes == mes.mes { c.tinta } else { c.apagada };
+            l.texto(&f.dia.to_string(), k, Estilo::new(13.0).centro(), color);
+            self.zonas.poner(k, z);
+        }
+    }
+
 }
