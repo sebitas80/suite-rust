@@ -29,3 +29,20 @@ pub enum P {
     Barra,
     Continuar(bool),
 }
+
+#[derive(Default)]
+pub struct Pagina {
+    pub desplazamiento: Desplazamiento,
+    familias: Vec<String>,
+}
+
+impl Bloc {
+    fn zona_de_pagina(&mut self, r: Rect, p: P, area: Rect) {
+        // Lo que quedó escondido arriba no debe tapar las pestañas.
+        let arriba = r.y.max(area.y);
+        if r.abajo() > arriba {
+            self.zonas.poner(Rect::new(r.x, arriba, r.w, r.abajo() - arriba), Z::Pagina(p));
+        }
+    }
+
+}
