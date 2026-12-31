@@ -24,4 +24,28 @@ impl<T: Clone + Send + 'static> Guardado<T> {
         Guardado(Mutex::new((None, false)))
     }
 
+    fn abrir(&self) -> MutexGuard<'_, (Option<T>, bool)> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Lo guardado. Si todavía no está, lo manda a leer y devuelve `None`.
+    pub fn pedir(&'static self, leer: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+        let mut g = self.abrir();
+        if g.0.is_some() || g.1 {
+            return g.0.clone();
+        }
+        g.1 = true;
+        FALTAN.fetch_add(1, Ordering::SeqCst);
+        std::thread::spawn(move || {
+            unsafe {
+                let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            }
+            let v = leer();
+            *self.abrir() = (Some(v), false);
+            LISTAS.fetch_add(1, Ordering::SeqCst);
+            FALTAN.fetch_sub(1, Ordering::SeqCst);
+        });
+        None
+    }
+
 }
