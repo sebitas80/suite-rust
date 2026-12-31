@@ -100,3 +100,28 @@ pub fn capturar(propia: HWND) -> Option<Pantalla> {
         Some(Pantalla { x, y, px, ventanas: lista.ventanas, principal })
     }
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    /// Solo se miran las medidas: lo que haya en la pantalla no se guarda ni se muestra.
+    #[test]
+    fn la_captura_cubre_el_escritorio() {
+        if std::env::var_os("SUITE_CAPTURA").is_some() {
+            return;
+        }
+        let Some(p) = capturar(HWND::default()) else { return };
+        assert_eq!(p.px.datos.len(), (p.px.ancho * p.px.alto * 4) as usize);
+        assert!(p.principal.2 > 0 && p.principal.2 as u32 <= p.px.ancho);
+        assert!(p.px.datos.chunks_exact(4).all(|c| c[3] == 255));
+    }
+
+    #[test]
+    fn elige_la_de_arriba() {
+        let v = [(10, 10, 20, 20), (0, 0, 100, 100)];
+        assert_eq!(ventana_en(&v, 15, 15), Some(v[0]));
+        assert_eq!(ventana_en(&v, 50, 50), Some(v[1]));
+        assert_eq!(ventana_en(&v, 100, 0), None);
+    }
+}
