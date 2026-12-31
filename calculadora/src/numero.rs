@@ -51,3 +51,22 @@ fn sumar_cifras(a: &[u8], b: &[u8]) -> Vec<u8> {
     }
     salida
 }
+
+/// `a - b` con `a >= b`.
+fn restar_cifras(a: &[u8], b: &[u8]) -> Vec<u8> {
+    let mut salida = Vec::with_capacity(a.len());
+    let mut presta = 0i8;
+    for (i, &x) in a.iter().enumerate() {
+        let mut r = x as i8 - b.get(i).copied().unwrap_or(0) as i8 - presta;
+        presta = 0;
+        if r < 0 {
+            r += 10;
+            presta = 1;
+        }
+        salida.push(r as u8);
+    }
+    while salida.last() == Some(&0) {
+        salida.pop();
+    }
+    salida
+}
