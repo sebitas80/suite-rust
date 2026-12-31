@@ -120,4 +120,17 @@ impl Paint {
         }
     }
 
+    /// Saturación y brillo según dónde está el puntero en el cuadro, o el matiz en la tira.
+    fn elegir_en_cuadro(&mut self, z: Z, x: f32, y: f32) {
+        let Some(r) = self.zonas.rect(z) else { return };
+        let Some(Dialogo::Colores { h, s, v, hex }) = &mut self.dialogo else { return };
+        let (tx, ty) = (((x - r.x) / r.w).clamp(0.0, 1.0), ((y - r.y) / r.h).clamp(0.0, 1.0));
+        if z == Z::Matiz {
+            *h = tx * 359.0;
+        } else {
+            (*s, *v) = (tx, 1.0 - ty);
+        }
+        *hex = campo(format!("#{:06X}", de_hsv(*h, *s, *v)));
+    }
+
 }
