@@ -225,4 +225,14 @@ impl Paint {
         Some((pista, pulgar, maximo))
     }
 
+    fn dibujar_barras(&mut self, l: &Lienzo, r: Rect) {
+        for (vertical, z) in [(true, Z::BarraV), (false, Z::BarraH)] {
+            if let Some((pista, pulgar, _)) = self.barra(vertical, r) {
+                let sobre = self.zonas.encima(z) || matches!(self.accion, Accion::Barra { vertical: v, .. } if v == vertical);
+                l.redondo(pulgar, 3.0, if sobre { tema::TINTA_SUAVE } else { tema::TINTA_APAGADA });
+                self.zonas.poner(pista, z);
+            }
+        }
+    }
+
 }
