@@ -226,4 +226,15 @@ impl Documento {
         }
     }
 
+    /// Sube (`arriba`) o baja la capa activa.
+    pub fn mover_capa(&mut self, arriba: bool) {
+        let otra = if arriba { self.activa + 1 } else { self.activa.wrapping_sub(1) };
+        if otra < self.capas.len() {
+            self.cambiar(|capas, activa| {
+                capas.swap(*activa, otra);
+                *activa = otra;
+            });
+        }
+    }
+
 }
