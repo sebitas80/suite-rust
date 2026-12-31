@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["kit", "tareas", "fotos", "reproductor", "explorador", "lanzador", "bloc", "calculadora", "recortes"]
-default-members = ["kit", "tareas", "fotos", "reproductor", "explorador", "lanzador", "bloc", "calculadora", "recortes"]
+members = ["kit", "tareas", "fotos", "reproductor", "explorador", "lanzador", "bloc", "calculadora", "recortes", "paint"]
+default-members = ["kit", "tareas", "fotos", "reproductor", "explorador", "lanzador", "bloc", "calculadora", "recortes", "paint"]
 
 [workspace.dependencies]
 windows-collections = "0.3"
