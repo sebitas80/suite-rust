@@ -289,4 +289,17 @@ impl Recortes {
         }
     }
 
+    fn guardar_ajustes(&self) {
+        let d = carpeta();
+        let _ = std::fs::create_dir_all(&d);
+        let modo = Modo::TODOS.iter().position(|&m| m == self.modo).unwrap_or(0);
+        let _ = std::fs::write(d.join("ajustes.txt"), format!("modo={modo}\nretraso={}\nguardar={}\n", self.retraso, u8::from(self.guardar_solo)));
+    }
+
+    fn aplicar_tema(&mut self) {
+        let oscuro = ventana::sistema_usa_oscuro();
+        tema::poner_oscuro(oscuro);
+        ventana::modo_oscuro(self.hwnd, oscuro);
+    }
+
 }
