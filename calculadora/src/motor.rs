@@ -1033,4 +1033,20 @@ mod pruebas {
         assert_eq!(p("a | b"), ("a", "b"));
     }
 
+    #[test]
+    fn estandar_porcentaje_signo_y_borrar() {
+        let e = Modo::Estandar;
+        espera(e, "200+10%", "20", "200 + 20");
+        espera(e, "200+10%=", "220", "200 + 20 =");
+        espera(e, "50*10%=", "5", "50 × 0,1 =");
+        espera(e, "9s", "3", "√(9)");
+        espera(e, "9s+1=", "4", "√(9) + 1 =");
+        espera(e, "5+2e3=", "8", "5 + 3 =");
+        espera(e, "12b", "1", "");
+        espera(e, "12n", "-12", "");
+        espera(e, "2+3=n", "-5", "negate(5)");
+        espera(e, "9+9c", "0", "");
+        espera(e, "1234567890123456789", "1.234.567.890.123.456", "");
+    }
+
 }
