@@ -518,4 +518,20 @@ impl Calc {
         }
     }
 
+    /// El operando tal como va en la cuenta de arriba.
+    fn texto_operando(&self) -> String {
+        self.operando.clone().unwrap_or_else(|| self.formatear(&self.actual()))
+    }
+
+    fn poner_operando(&mut self, v: Num, texto: Option<String>) {
+        if self.terminado {
+            self.partes.clear();
+            self.terminado = false;
+        }
+        self.valor = v;
+        self.entrada = None;
+        self.operando = texto;
+        self.listo = true;
+    }
+
 }
