@@ -58,4 +58,25 @@ impl Paint {
         self.dialogo = Some(Dialogo::Colores { h, s, v, hex: campo(format!("#{c:06X}")) });
     }
 
+    /// El tamaño de lo que se va a cambiar: la selección o el lienzo.
+    fn medida(&self) -> (f32, f32) {
+        match &self.seleccion {
+            Some(s) => (s.caja.ancho() as f32, s.caja.alto() as f32),
+            None => (self.doc.ancho() as f32, self.doc.alto() as f32),
+        }
+    }
+
+    /// Con "mantener proporciones", el otro lado sigue al que se escribe.
+    fn acompanar(&mut self) {
+        let (w, h) = self.medida();
+        let Some(Dialogo::Tamano { campos, pixeles, proporcion: true, foco }) = &mut self.dialogo else { return };
+        if *foco > 1 {
+            return;
+        }
+        let Some(n) = numero(&campos[*foco]) else { return };
+        let otro = 1 - *foco;
+        let valor = if !*pixeles { n } else if *foco == 0 { n * h / w } else { n * w / h };
+        campos[otro] = campo(valor.round());
+    }
+
 }
