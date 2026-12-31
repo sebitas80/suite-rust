@@ -401,4 +401,16 @@ impl Texto {
         Pos { linea: p.linea, col }
     }
 
+    /// Ctrl+Izquierda: al principio de la palabra.
+    pub fn palabra_anterior(&self, p: Pos) -> Pos {
+        if p.col == 0 {
+            return self.anterior(p);
+        }
+        let s = &self.lineas[p.linea].texto[..p.col];
+        let sin_espacios = s.trim_end();
+        let Some(ultima) = sin_espacios.chars().next_back() else { return Pos { linea: p.linea, col: 0 } };
+        let col = sin_espacios.trim_end_matches(|c| clase(c) == clase(ultima)).len();
+        Pos { linea: p.linea, col }
+    }
+
 }
