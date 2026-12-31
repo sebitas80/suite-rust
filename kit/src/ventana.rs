@@ -432,6 +432,21 @@ pub fn ocultar(v: HWND) {
     }
 }
 
+/// Sin marco y encima de todo, ocupando ese rectángulo en píxeles (la capa para recortar).
+pub fn cubrir(v: HWND, x: i32, y: i32, ancho: i32, alto: i32) {
+    recordar_lugar(v);
+    unsafe {
+        let estilo = GetWindowLongPtrW(v, GWL_STYLE) as u32;
+        SetWindowLongPtrW(v, GWL_STYLE, ((estilo & !(WS_OVERLAPPEDWINDOW.0 | WS_MAXIMIZE.0)) | WS_POPUP.0) as isize);
+        if discreto() {
+            let _ = SetWindowPos(v, Some(HWND_BOTTOM), x, y, ancho, alto, SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOACTIVATE);
+        } else {
+            let _ = SetWindowPos(v, Some(HWND_TOPMOST), x, y, ancho, alto, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+            let _ = SetForegroundWindow(v);
+        }
+    }
+}
+
 /// En las pruebas las ventanas quedan detrás y no toman el foco.
 fn discreto() -> bool {
     std::env::var_os("SUITE_DISCRETO").is_some()
@@ -441,6 +456,11 @@ fn discreto() -> bool {
 pub fn descubrir(v: HWND) {
     let Some(mut antes) = LUGAR.take() else { return };
     unsafe {
+        let estilo = GetWindowLongPtrW(v, GWL_STYLE) as u32;
+        if estilo & WS_POPUP.0 != 0 {
+            SetWindowLongPtrW(v, GWL_STYLE, ((estilo & !WS_POPUP.0) | WS_OVERLAPPEDWINDOW.0) as isize);
+            let _ = SetWindowPos(v, Some(HWND_NOTOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
+        }
         if antes.showCmd == SW_HIDE.0 as u32 {
             antes.showCmd = SW_SHOWNORMAL.0 as u32;
         }
