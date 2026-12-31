@@ -531,4 +531,18 @@ mod pruebas {
         assert!(t.modificado());
     }
 
+    #[test]
+    fn lo_escrito_seguido_se_deshace_por_palabras() {
+        let mut t = Texto::de("");
+        let mut c = p(0, 0);
+        for letra in "hola que".chars() {
+            c = escribir(&mut t, c, &letra.to_string());
+        }
+        t.deshacer();
+        assert_eq!(t.todo(), "hola");
+        t.deshacer();
+        assert_eq!(t.todo(), "");
+        assert!(!t.modificado());
+    }
+
 }
