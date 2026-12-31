@@ -82,4 +82,50 @@ impl Paint {
         self.accion = Accion::Marcando { desde: p, camino: vec![p] };
     }
 
+    pub fn arrastrar_seleccion(&mut self, p: (f32, f32)) {
+        let entera = self.doc.entera();
+        match &mut self.accion {
+            Accion::Marcando { desde, camino } => {
+                if self.herramienta == Herramienta::Libre {
+                    camino.push(p);
+                } else {
+                    let d = *desde;
+                    let caja = Zona { x0: d.0.min(p.0).round() as i32, y0: d.1.min(p.1).round() as i32, x1: d.0.max(p.0).round() as i32, y1: d.1.max(p.1).round() as i32 }.cortar(entera);
+                    self.seleccion = (!caja.vacia()).then(|| Seleccion::nueva(caja, None));
+                }
+            }
+            Accion::Moviendo { agarre } => {
+                let (x, y) = ((p.0 - agarre.0).round() as i32, (p.1 - agarre.1).round() as i32);
+                let Some(s) = &mut self.seleccion else { return };
+                s.caja = Zona::nueva(x, y, s.caja.ancho(), s.caja.alto());
+                self.redibujar_seleccion();
+            }
+            Accion::Estirando { fija } => {
+                let f = *fija;
+                let Some(s) = &mut self.seleccion else { return };
+                let (x0, y0) = (f.0.min(p.0).round() as i32, f.1.min(p.1).round() as i32);
+                s.caja = Zona { x0, y0, x1: (f.0.max(p.0).round() as i32).max(x0 + 1), y1: (f.1.max(p.1).round() as i32).max(y0 + 1) };
+                self.redibujar_seleccion();
+            }
+            Accion::CreandoTexto { desde } => {
+                let d = *desde;
+                let x = d.0.min(p.0).round() as i32;
+                let ancho = (p.0 - d.0).abs().round() as i32;
+                if let Some(c) = &mut self.cuadro {
+                    c.x = x;
+                    c.ancho = ancho.max(24);
+                    self.redibujar_texto();
+                }
+            }
+            Accion::MoviendoTexto { agarre } => {
+                let a = *agarre;
+                if let Some(c) = &mut self.cuadro {
+                    (c.x, c.y) = ((p.0 - a.0).round() as i32, (p.1 - a.1).round() as i32);
+                    self.redibujar_texto();
+                }
+            }
+            _ => {}
+        }
+    }
+
 }
