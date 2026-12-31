@@ -71,3 +71,30 @@ pub fn decodificar(bytes: &[u8]) -> (String, Codificacion) {
     };
     (texto, Codificacion::Ansi)
 }
+
+/// `None` si es ANSI y hay letras que se perderían.
+pub fn codificar(texto: &str, c: Codificacion) -> Option<Vec<u8>> {
+    let utf16 = |orden: fn(u16) -> [u8; 2], marca: [u8; 2]| marca.into_iter().chain(texto.encode_utf16().flat_map(orden)).collect();
+    Some(match c {
+        Codificacion::Utf8 => texto.as_bytes().to_vec(),
+        Codificacion::Utf8Bom => [0xEF, 0xBB, 0xBF].into_iter().chain(texto.bytes()).collect(),
+        Codificacion::Utf16Le => utf16(u16::to_le_bytes, [0xFF, 0xFE]),
+        Codificacion::Utf16Be => utf16(u16::to_be_bytes, [0xFE, 0xFF]),
+        Codificacion::Ansi => {
+            if texto.is_empty() {
+                return Some(Vec::new());
+            }
+            let w: Vec<u16> = texto.encode_utf16().collect();
+            let mut perdidas: BOOL = FALSE;
+            unsafe {
+                let n = WideCharToMultiByte(pagina(), WC_NO_BEST_FIT_CHARS, &w, None, PCSTR::null(), None);
+                let mut salida = vec![0u8; n.max(0) as usize];
+                WideCharToMultiByte(pagina(), WC_NO_BEST_FIT_CHARS, &w, Some(&mut salida), PCSTR::null(), Some(&mut perdidas));
+                if perdidas == TRUE || salida.is_empty() {
+                    return None;
+                }
+                salida
+            }
+        }
+    })
+}
