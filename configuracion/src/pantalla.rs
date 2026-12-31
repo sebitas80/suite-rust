@@ -270,3 +270,33 @@ fn escritor() -> &'static Sender<(String, u32)> {
         tx
     })
 }
+
+fn fila_brillo_externo(dispositivo: &str, (minimo, valor, maximo): (u32, u32, u32)) -> Fila {
+    let d = dispositivo.to_string();
+    let valor = cambios::falso(&format!("brillo:{d}")).and_then(|v| v.parse().ok()).unwrap_or(valor);
+    deslizador('\u{E706}', "Brillo", "El del propio monitor", (minimo as i32, maximo as i32), valor as i32, "", move |v| {
+        cambios::aplicar(&format!("brillo:{d}"), v, || escritor().send((d.clone(), v as u32)).is_ok());
+    })
+}
+
+/// Qué se hace con varias pantallas (lo mismo que Windows+P).
+fn proyectar() -> Fila {
+    let actual = unsafe {
+        let (mut n, mut m) = (0u32, 0u32);
+        let mut topologia = DISPLAYCONFIG_TOPOLOGY_ID::default();
+        let mut r = None;
+        if GetDisplayConfigBufferSizes(QDC_DATABASE_CURRENT, &mut n, &mut m).0 == 0 {
+            let mut rutas = vec![DISPLAYCONFIG_PATH_INFO::default(); n as usize];
+            let mut modos = vec![DISPLAYCONFIG_MODE_INFO::default(); m as usize];
+            if QueryDisplayConfig(QDC_DATABASE_CURRENT, &mut n, rutas.as_mut_ptr(), &mut m, modos.as_mut_ptr(), Some(&mut topologia)).0 == 0 {
+                r = [DISPLAYCONFIG_TOPOLOGY_INTERNAL, DISPLAYCONFIG_TOPOLOGY_CLONE, DISPLAYCONFIG_TOPOLOGY_EXTEND, DISPLAYCONFIG_TOPOLOGY_EXTERNAL].iter().position(|&t| t == topologia);
+            }
+        }
+        r
+    };
+    let actual = cambios::falso("proyectar").and_then(|v| v.parse().ok()).or(actual);
+    lista('\u{E7F4}', "Varias pantallas", "Lo mismo que Windows+P", textos(&["Solo la pantalla principal", "Duplicar", "Extender", "Solo la segunda pantalla"]), actual, |i| {
+        let modo = ["/internal", "/clone", "/extend", "/external"][i];
+        cambios::aplicar("proyectar", i, || std::process::Command::new("DisplaySwitch.exe").arg(modo).spawn().is_ok());
+    })
+}
