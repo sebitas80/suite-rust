@@ -114,6 +114,14 @@ $r.bloc = @{ original = $null; rust = (Suite 'bloc' ''); disco_original = (Paque
     como = 'La de Rust recién abierta. La de Windows no se midió: al abrirla vuelve a mostrar tus pestañas.' }
 }
 
+# El resto: cada par recién abierto. Si la de Windows ya está abierta, queda sin medir.
+function Par([string]$id, [string]$abrir, [string]$proceso, [string]$paquete) {
+    $original = Medir { Start-Process $abrir }.GetNewClosure() $proceso
+    $disco = $null
+    if ($paquete) { $disco = Paquete $paquete }
+    @{ original = $original; rust = (Suite $id ''); disco_original = $disco; disco_rust = (Ejecutable $id)
+        como = $(if ($original) { 'Las dos recién abiertas.' } else { 'La de Rust recién abierta; la de Windows ya estaba abierta y no se tocó.' }) }
+}
 $cpu = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name.Trim() -replace ' \d+-Core Processor$', ''
 $salida = [ordered]@{ fecha = (Get-Date -Format 'yyyy-MM-dd'); equipo = "$cpu, Windows 11"; piezas = $r }
 $json = $salida | ConvertTo-Json -Depth 6
