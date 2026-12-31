@@ -60,3 +60,20 @@ fn planes() -> Vec<(GUID, String)> {
     }
     salida
 }
+
+/// El valor de un ajuste en el plan activo, enchufado (`corriente`) o con batería.
+pub fn leer(sub: &GUID, ajuste: &GUID, corriente: bool) -> Option<u32> {
+    let plan = plan_activo()?;
+    if let Some(v) = cambios::falso(&format!("energia:{:?}:{}", ajuste, u8::from(corriente))) {
+        return v.parse().ok();
+    }
+    let mut v = 0u32;
+    let bien = unsafe {
+        if corriente {
+            PowerReadACValueIndex(None, Some(&plan), Some(sub), Some(ajuste), &mut v) == ERROR_SUCCESS
+        } else {
+            PowerReadDCValueIndex(None, Some(&plan), Some(sub), Some(ajuste), &mut v) == 0
+        }
+    };
+    bien.then_some(v)
+}
