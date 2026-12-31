@@ -274,3 +274,16 @@ impl Mapa {
         r
     }
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn mezcla_premultiplicada() {
+        assert_eq!(sobre(BLANCO, TRANSPARENTE), BLANCO);
+        assert_eq!(sobre(BLANCO, opaco(0x102030)), opaco(0x102030));
+        assert_eq!(sobre(BLANCO, 0x8000_0000), 0xFF7F_7F7F);
+    }
+
+}
