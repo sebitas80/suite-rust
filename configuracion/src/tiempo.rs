@@ -161,3 +161,13 @@ fn idiomas() -> Vec<String> {
             .collect()
     }
 }
+
+thread_local! {
+    static PAISES: RefCell<Vec<(i32, String)>> = const { RefCell::new(Vec::new()) };
+}
+
+fn nombre_de_pais(id: i32) -> String {
+    let mut s = [0u16; 128];
+    unsafe { GetGeoInfoW(id, GEO_FRIENDLYNAME, Some(&mut s), 0) };
+    de_ancho(&s)
+}
