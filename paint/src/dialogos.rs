@@ -45,4 +45,17 @@ impl Paint {
         self.dialogo = Some(Dialogo::Tamano { campos, pixeles: false, proporcion: true, foco: 0 });
     }
 
+    pub fn abrir_propiedades(&mut self) {
+        self.asentar();
+        let mut campos = [campo(self.doc.ancho()), campo(self.doc.alto())];
+        campos[0].enfocado = true;
+        self.dialogo = Some(Dialogo::Propiedades { campos, foco: 0 });
+    }
+
+    pub fn abrir_colores(&mut self) {
+        let c = if self.segundo { self.color2 } else { self.color1 };
+        let (h, s, v) = a_hsv(c);
+        self.dialogo = Some(Dialogo::Colores { h, s, v, hex: campo(format!("#{c:06X}")) });
+    }
+
 }
