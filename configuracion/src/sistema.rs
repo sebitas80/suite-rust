@@ -26,3 +26,14 @@ pub fn nombre_del_equipo() -> String {
     }
     String::from_utf16_lossy(&n[..largo as usize])
 }
+
+fn compilacion() -> (u32, u32) {
+    let b = equipo(CV, "CurrentBuild").parse().unwrap_or(0);
+    (b, cambios::leer_u32(Raiz::Equipo, CV, "UBR").unwrap_or(0))
+}
+
+/// "Windows 11 Pro": el registro sigue diciendo 10 en Windows 11.
+pub fn edicion() -> String {
+    let n = equipo(CV, "ProductName");
+    if compilacion().0 >= 22000 { n.replace("Windows 10", "Windows 11") } else { n }
+}
