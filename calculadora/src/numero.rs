@@ -718,4 +718,14 @@ mod pruebas {
         assert_eq!(n("10").elevado(&n("20000")), Err(Error::Desbordamiento));
     }
 
+    #[test]
+    fn exponencial_y_logaritmos() {
+        assert_eq!(ver(n("1").exp()), "2.7182818284590452353602874713527");
+        assert_eq!(ver(n("10").ln()), "2.3025850929940456840179914546844");
+        assert_eq!(ver(n("1000").log10()), "3");
+        assert_eq!(ver(n("2").log10()), "0.30102999566398119521373889472449");
+        assert_eq!(ver(Num::e().ln()), "1");
+        assert_eq!(n("0").ln(), Err(Error::Invalida));
+    }
+
 }
