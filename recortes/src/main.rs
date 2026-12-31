@@ -450,4 +450,15 @@ impl Recortes {
         })
     }
 
+    fn abrir(&mut self, ruta: &Path) {
+        match imagenes::cargar(ruta, 16384) {
+            Ok(mut f) => {
+                self.doc = Some(Documento::nuevo(f.cuadros.swap_remove(0).0, Some(ruta.to_path_buf())));
+                self.fase = Fase::Editando;
+                self.herramienta = Herramienta::Nada;
+            }
+            Err(_) => self.avisar("No se pudo abrir esa imagen"),
+        }
+    }
+
 }
