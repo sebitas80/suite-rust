@@ -442,6 +442,11 @@ const BANDEJA: u32 = WM_APP + 1;
 /// Distingue los `WM_COPYDATA` propios.
 const MARCA_DE_ENVIO: usize = 0x5352_4442;
 
+thread_local! {
+    /// Primera mitad de un carácter que llega en dos mensajes.
+    static MITAD: Cell<u32> = const { Cell::new(0) };
+}
+
 /// Cierra la ventana sin volver a preguntar a la app.
 pub fn destruir(v: HWND) {
     unsafe {
@@ -724,7 +729,20 @@ extern "system" fn procedimiento(v: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESU
                 LRESULT(0)
             }
             WM_CHAR => {
-                if let Some(c) = char::from_u32(w.0 as u32).filter(|c| !c.is_control()) {
+                // Fuera del plano básico (emojis) llegan las dos mitades en dos mensajes.
+                let unidad = w.0 as u32;
+                let letra = match unidad {
+                    0xD800..=0xDBFF => {
+                        MITAD.set(unidad);
+                        None
+                    }
+                    0xDC00..=0xDFFF => {
+                        let alta = MITAD.replace(0);
+                        (alta != 0).then(|| 0x10000 + ((alta - 0xD800) << 10) + (unidad - 0xDC00)).and_then(char::from_u32)
+                    }
+                    _ => char::from_u32(unidad),
+                };
+                if let Some(c) = letra.filter(|c| !c.is_control()) {
                     despachar(v, &estado, Evento::Caracter(c));
                 }
                 LRESULT(0)
