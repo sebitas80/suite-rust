@@ -244,4 +244,14 @@ impl Paint {
         self.mover_barra(vertical, agarre, x, y);
     }
 
+    pub fn mover_barra(&mut self, vertical: bool, agarre: f32, x: f32, y: f32) {
+        let Some((pista, pulgar, maximo)) = self.barra(vertical, self.rect_de_imagen()) else { return };
+        let (p, inicio, libre) = if vertical { (y, pista.y, pista.h - pulgar.h) } else { (x, pista.x, pista.w - pulgar.w) };
+        let nuevo = ((p - agarre - inicio) / libre.max(1.0)).clamp(0.0, 1.0) * maximo;
+        if vertical {
+            self.desp.1 = nuevo;
+        } else {
+            self.desp.0 = nuevo;
+        }
+    }
 }
