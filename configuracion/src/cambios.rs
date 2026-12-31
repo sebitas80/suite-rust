@@ -344,3 +344,23 @@ fn permitida(ruta: &str, nombre: &str, tipo: &str, valor: &str) -> bool {
         _ => false,
     }
 }
+
+/// Lo que hace la copia con permisos: `--registro ruta nombre tipo valor` (siempre en HKLM).
+pub fn como_copia_elevada(a: &[String]) -> Option<i32> {
+    let ["--registro", ruta, nombre, tipo, valor] = a.iter().map(String::as_str).collect::<Vec<_>>()[..] else { return None };
+    if !permitida(ruta, nombre, tipo, valor) {
+        return Some(2);
+    }
+    let bien = match tipo {
+        "dword" => valor.parse::<u32>().is_ok_and(|v| escribir(Raiz::Equipo, ruta, nombre, REG_DWORD, &v.to_le_bytes())),
+        "bin" => {
+            let b: Vec<u8> = valor.split(',').filter_map(|x| x.parse().ok()).collect();
+            escribir(Raiz::Equipo, ruta, nombre, REG_BINARY, &b)
+        }
+        _ => {
+            let w: Vec<u8> = valor.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect();
+            escribir(Raiz::Equipo, ruta, nombre, REG_SZ, &w)
+        }
+    };
+    Some(i32::from(!bien))
+}
