@@ -295,3 +295,16 @@ fn redes(w: &Wlan) -> Result<Vec<Red>, u32> {
         Ok(v)
     }
 }
+
+/// Las redes guardadas en este equipo.
+fn perfiles(w: &Wlan) -> Vec<String> {
+    unsafe {
+        let mut lista: *mut WLAN_PROFILE_INFO_LIST = std::ptr::null_mut();
+        if WlanGetProfileList(w.h, &w.interfaz, None, &mut lista) != 0 || lista.is_null() {
+            return Vec::new();
+        }
+        let v = std::slice::from_raw_parts((*lista).ProfileInfo.as_ptr(), (*lista).dwNumberOfItems as usize).iter().map(|p| de_ancho(&p.strProfileName)).collect();
+        WlanFreeMemory(lista.cast());
+        v
+    }
+}
