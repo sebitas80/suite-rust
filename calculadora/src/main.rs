@@ -366,4 +366,112 @@ impl Calculadora {
         }
     }
 
+    /// Los botones de calculadora con el puntero.
+    fn pulsar_boton(&mut self, z: Z) -> Respuesta {
+        match z {
+            Z::Nav => {
+                let abierto = self.nav.is_some();
+                self.cerrar_todo();
+                self.nav = (!abierto).then(Desplazamiento::default);
+            }
+            Z::ItemNav(p) => self.ir(p),
+            Z::Encima => {
+                self.cerrar_todo();
+                self.compacta = !self.compacta;
+                let si = self.compacta;
+                if si && self.vista != Pantalla::Estandar {
+                    self.ir(Pantalla::Estandar);
+                }
+                return Respuesta::luego(move |v| ventana::ventanita(v, si, 320.0, 440.0));
+            }
+            Z::BotonHistorial => {
+                let abrir = !self.panel;
+                self.cerrar_todo();
+                self.panel = abrir;
+                self.desp_panel.pos = 0.0;
+                if self.vista == Pantalla::Programador {
+                    self.en_memoria = true;
+                }
+            }
+            Z::Pestana(memoria) => {
+                self.en_memoria = memoria;
+                self.desp_panel.pos = 0.0;
+            }
+            Z::Borrar => {
+                if self.en_memoria { self.calc.memoria.clear() } else { self.calc.historial.clear() }
+            }
+            Z::Entrada(i) => {
+                if self.en_memoria {
+                    self.calc.memoria_usar(i);
+                } else if let Some(r) = self.calc.historial.get(i).map(|r| r.resultado.clone()) {
+                    self.calc.usar(r);
+                }
+                self.panel = false;
+            }
+            // Como en Windows, "2nd" se queda puesto y los desplegables se cierran.
+            Z::Tecla(t) => {
+                self.flotante = None;
+                self.calc.pulsar(t);
+            }
+            Z::Guardar => self.calc.memoria_guardar(),
+            Z::Recuperar => self.calc.memoria_usar(0),
+            Z::MemoriaLimpiar => self.calc.memoria.clear(),
+            Z::MemoriaSumar => self.calc.memoria_sumar(0, 1),
+            Z::MemoriaRestar => self.calc.memoria_sumar(0, -1),
+            Z::MemoriaLista => {
+                self.cerrar_todo();
+                self.en_memoria = true;
+                self.panel = !self.al_costado;
+                self.desp_panel.pos = 0.0;
+            }
+            Z::ItemSumar(i) => self.calc.memoria_sumar(i, 1),
+            Z::ItemRestar(i) => self.calc.memoria_sumar(i, -1),
+            Z::ItemBorrar(i) => {
+                if i < self.calc.memoria.len() {
+                    self.calc.memoria.remove(i);
+                }
+            }
+            Z::Segunda => self.segunda = !self.segunda,
+            Z::Angulo => self.calc.angulo = self.calc.angulo.siguiente(),
+            Z::Fe => self.calc.cientifica = !self.calc.cientifica,
+            Z::Desplegar(f) => self.flotante = (self.flotante != Some(f)).then_some(f),
+            Z::SegundaTrig => self.segunda_trig = !self.segunda_trig,
+            Z::Hiperbolica => self.hiperbolica = !self.hiperbolica,
+            Z::TecladoBits(si) => self.bits = si,
+            Z::Palabra => {
+                let bits = match self.calc.bits {
+                    64 => 32,
+                    32 => 16,
+                    16 => 8,
+                    _ => 64,
+                };
+                self.calc.cambiar_bits(bits);
+            }
+            Z::Base(b) => self.calc.cambiar_base(b),
+            Z::Bit(b) => self.calc.alternar_bit(b),
+            Z::Valor(abajo) => self.activar_lado(abajo),
+            Z::Unidad(_) | Z::ModoFecha | Z::Cantidad(_) => self.abrir_lista(z),
+            Z::ConvDigito(_) | Z::ConvComa | Z::ConvSigno | Z::ConvBorrar | Z::ConvCe => self.convertir_tecla(z),
+            Z::Desde | Z::Hasta => {
+                let f = if z == Z::Desde { self.fechas.desde } else { self.fechas.hasta };
+                self.fechas.calendario = Some((z, Fecha::nueva(f.anio, f.mes, 1)));
+            }
+            Z::Restar(r) => self.fechas.restar = r,
+            Z::Mes(n) => {
+                if let Some((_, mes)) = &mut self.fechas.calendario {
+                    *mes = mes.mas_meses(n);
+                }
+            }
+            Z::Dia(n) => {
+                if let Some((para, _)) = self.fechas.calendario.take() {
+                    let f = Fecha::de_numero(n);
+                    if para == Z::Desde { self.fechas.desde = f } else { self.fechas.hasta = f }
+                }
+            }
+            Z::Opcion(i) => self.elegir(i),
+            Z::Fondo | Z::Visor => {}
+        }
+        Respuesta::pintar()
+    }
+
 }
