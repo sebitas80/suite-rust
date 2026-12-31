@@ -354,3 +354,25 @@ fn de_inicio() -> Vec<Fila> {
     f.push(original('\u{E713}', "Aplicaciones de la tienda al iniciar", "", "ms-settings:startupapps"));
     f
 }
+
+// ---------- avanzadas ----------
+
+const EXPLORADOR: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer";
+
+fn avanzadas() -> Vec<Fila> {
+    const ORIGENES: [(&str, &str); 4] = [
+        ("De cualquier lugar", "Anywhere"),
+        ("De cualquier lugar, avisando si hay algo en la Store", "Recommendations"),
+        ("De cualquier lugar, avisando antes", "PreferStore"),
+        ("Solo de Microsoft Store", "StoreOnly"),
+    ];
+    let actual = cambios::leer_texto(Raiz::Equipo, EXPLORADOR, "AicEnabled").unwrap_or_else(|| "Anywhere".into());
+    vec![
+        lista('\u{E896}', "Elegí de dónde obtener las aplicaciones", "Pide permiso de administrador", ORIGENES.iter().map(|o| o.0.to_string()).collect(), ORIGENES.iter().position(|o| o.1 == actual), |i| {
+            cambios::poner_texto(Raiz::Equipo, EXPLORADOR, "AicEnabled", ORIGENES[i].1);
+        }),
+        reg_lista('\u{E72D}', "Compartir entre dispositivos", "Seguir en otro equipo lo que hacías", r"Software\Microsoft\Windows\CurrentVersion\CDP", "RomeSdkChannelUserAuthzPolicy", 0, &[("Desactivado", 0), ("Solo mis dispositivos", 1), ("Todos los que estén cerca", 2)], "Policy"),
+        original('\u{E756}', "Alias de ejecución de aplicaciones", "Qué se abre al escribir un comando", "ms-settings:advanced-apps"),
+        original('\u{E896}', "Archivar aplicaciones", "Las que no usás liberan espacio solas", "ms-settings:appsfeatures"),
+    ]
+}
