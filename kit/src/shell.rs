@@ -302,6 +302,49 @@ pub fn copiar_imagen(px: &Pixeles, ventana: HWND) {
     }
 }
 
+/// La imagen del portapapeles, si hay una.
+pub fn pegar_imagen(ventana: HWND) -> Option<Pixeles> {
+    unsafe {
+        OpenClipboard(Some(ventana)).ok()?;
+        let datos = GetClipboardData(CF_DIB).ok().and_then(|h| {
+            let h = HGLOBAL(h.0);
+            let p = GlobalLock(h) as *const u8;
+            let copia = (!p.is_null()).then(|| std::slice::from_raw_parts(p, GlobalSize(h)).to_vec());
+            let _ = GlobalUnlock(h);
+            copia
+        });
+        let _ = CloseClipboard();
+        de_dib(&datos?)
+    }
+}
+
+/// Un DIB (el formato de imagen del portapapeles) de 24 o 32 bits a nuestros píxeles.
+fn de_dib(dib: &[u8]) -> Option<Pixeles> {
+    let numero = |i: usize| dib.get(i..i + 4).map(|b| i32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+    let cabecera = numero(0)? as usize;
+    let (ancho, alto) = (numero(4)?, numero(8)?);
+    let bits = u16::from_le_bytes([*dib.get(14)?, *dib.get(15)?]) as usize;
+    let compresion = numero(16)?;
+    // Con máscaras de color (3) y la cabecera corta, las tres van antes de los píxeles.
+    let desde = cabecera + if compresion == 3 && cabecera == 40 { 12 } else { 0 };
+    let (w, h) = (ancho.unsigned_abs() as usize, alto.unsigned_abs() as usize);
+    if !(bits == 24 || bits == 32) || !(compresion == 0 || compresion == 3) || w == 0 || h == 0 || w > 32768 || h > 32768 {
+        return None;
+    }
+    let paso = (w * bits / 8).next_multiple_of(4);
+    let filas = dib.get(desde..desde + paso * h)?;
+    let mut datos = Vec::with_capacity(w * h * 4);
+    for y in 0..h {
+        // Con alto positivo, la primera fila guardada es la de abajo.
+        let fila = &filas[paso * if alto > 0 { h - 1 - y } else { y }..];
+        for x in 0..w {
+            let p = &fila[x * bits / 8..];
+            datos.extend_from_slice(&[p[0], p[1], p[2], 255]);
+        }
+    }
+    Some(Pixeles { ancho: w as u32, alto: h as u32, datos })
+}
+
 /// Copia archivos para pegar en cualquier programa; `cortar` los marca para mover.
 pub fn copiar_archivos(rutas: &[PathBuf], cortar: bool, ventana: HWND) {
     // DROPFILES: desplazamiento a la lista, punto, "área no cliente" y "nombres anchos".
