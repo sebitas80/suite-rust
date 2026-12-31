@@ -21,3 +21,14 @@ pub struct Pantalla {
     /// La pantalla principal, donde van los botones.
     pub principal: Caja,
 }
+
+/// La primera ventana (la de más arriba) que contiene el punto.
+pub fn ventana_en(ventanas: &[Caja], x: i32, y: i32) -> Option<Caja> {
+    ventanas.iter().copied().find(|c| x >= c.0 && x < c.0 + c.2 && y >= c.1 && y < c.1 + c.3)
+}
+
+struct Lista {
+    propia: HWND,
+    origen: (i32, i32),
+    ventanas: Vec<Caja>,
+}
