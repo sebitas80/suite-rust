@@ -233,3 +233,37 @@ fn multitarea() -> Vec<Fila> {
     f.push(reg_lista('\u{E737}', "Con Alt+Tab, ver las ventanas de", "", AVANZADO, "VirtualDesktopAltTabFilter", 1, &[("Todos los escritorios", 0), ("El escritorio actual", 1)], ""));
     f
 }
+
+fn programadores() -> Vec<Fila> {
+    let consola = r"Console\%%Startup";
+    let actual = cambios::leer_texto(Raiz::Usuario, consola, "DelegationConsole").unwrap_or_default();
+    // (consola, terminal) de cada opción.
+    const TERMINALES: [(&str, &str, &str); 3] = [
+        ("Que decida Windows", "{00000000-0000-0000-0000-000000000000}", "{00000000-0000-0000-0000-000000000000}"),
+        ("Host de consola de Windows", "{B23D10C0-E52E-411E-9D5B-C09FDF709C7D}", "{B23D10C0-E52E-411E-9D5B-C09FDF709C7D}"),
+        ("Windows Terminal", "{2EACA947-7F5F-4CFA-BA87-8F7FBEEFBE69}", "{E12CFF52-A866-4C77-9A90-F570A7AA2C6B}"),
+    ];
+    let elegida = TERMINALES.iter().position(|t| t.1.eq_ignore_ascii_case(&actual)).or(Some(0));
+    let politica = r"Software\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell";
+    let scripts = cambios::leer_texto(Raiz::Usuario, politica, "ExecutionPolicy").unwrap_or_default();
+    vec![
+        reg_equipo('\u{EC7A}', "Modo de programador", "Instalar apps de cualquier origen", r"SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock", "AllowDevelopmentWithoutDevLicense", (1, 0), false),
+        reg('\u{E711}', "Finalizar tarea desde la barra de tareas", "Suma \"Finalizar tarea\" al menú de cada app", r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings", "TaskbarEndTask", false),
+        lista('\u{E756}', "Terminal", "La que se usa para las aplicaciones de consola", TERMINALES.iter().map(|t| t.0.to_string()).collect(), elegida, move |i| {
+            cambios::poner_texto(Raiz::Usuario, consola, "DelegationConsole", TERMINALES[i].1);
+            cambios::poner_texto(Raiz::Usuario, consola, "DelegationTerminal", TERMINALES[i].2);
+        }),
+        grupo("Explorador de archivos"),
+        reg_con('\u{E8A5}', "Mostrar las extensiones de los archivos", "", AVANZADO, "HideFileExt", (0, 1), false, ""),
+        reg_con('\u{E8B7}', "Mostrar archivos y carpetas ocultos", "", AVANZADO, "Hidden", (1, 2), false, ""),
+        reg('\u{E7BA}', "Mostrar los archivos protegidos del sistema", "No conviene: se puede romper Windows", AVANZADO, "ShowSuperHidden", false),
+        reg('\u{E8B7}', "Mostrar la ruta completa en la barra de título", "", r"Software\Microsoft\Windows\CurrentVersion\Explorer\CabinetState", "FullPath", false),
+        grupo("Sistema"),
+        reg_equipo('\u{E8B7}', "Permitir rutas de más de 260 letras", "", r"SYSTEM\CurrentControlSet\Control\FileSystem", "LongPathsEnabled", (1, 0), false),
+        reg_equipo('\u{E756}', "Sudo", "Ejecutar un comando como administrador desde una consola", r"SOFTWARE\Microsoft\Windows\CurrentVersion\Sudo", "Enabled", (3, 0), false),
+        interruptor('\u{E756}', "Permitir scripts de PowerShell locales", "La directiva de ejecución para tu usuario (RemoteSigned)", scripts.eq_ignore_ascii_case("RemoteSigned") || scripts.eq_ignore_ascii_case("Unrestricted"), move |si| {
+            cambios::poner_texto(Raiz::Usuario, politica, "ExecutionPolicy", if si { "RemoteSigned" } else { "Restricted" });
+        }),
+        original('\u{EC7A}', "Portal de dispositivos y detección", "", "ms-settings:developers"),
+    ]
+}
