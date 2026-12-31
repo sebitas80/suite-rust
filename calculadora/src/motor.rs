@@ -282,4 +282,13 @@ impl Calc {
         }
     }
 
+    /// Cambiar de modo deja la cuenta en cero (la memoria y el historial quedan).
+    pub fn cambiar_modo(&mut self, m: Modo) {
+        if self.modo != m {
+            self.borrar_todo();
+            self.modo = m;
+            self.base = 10;
+        }
+    }
+
 }
