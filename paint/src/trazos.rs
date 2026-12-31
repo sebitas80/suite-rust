@@ -73,4 +73,17 @@ impl FormaViva {
         }
     }
 
+    /// El rectángulo que la encierra.
+    pub fn caja(&self) -> Zona {
+        Zona::de_puntos(&self.puntos(), 0.0)
+    }
+
+    /// Las esquinas (o las puntas) de donde se la puede estirar.
+    pub fn asas(&self) -> Vec<(f32, f32)> {
+        match self.forma {
+            Forma::Linea | Forma::Curva => vec![self.a, self.b],
+            Forma::Poligono => self.vertices.clone(),
+            _ => vec![self.a, (self.b.0, self.a.1), self.b, (self.a.0, self.b.1)],
+        }
+    }
 }
