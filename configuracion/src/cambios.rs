@@ -219,3 +219,18 @@ pub fn avisar(que: &str) {
         let _ = SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, WPARAM(0), LPARAM(que.as_ptr() as isize), SMTO_ABORTIFHUNG, 200, None);
     }
 }
+
+/// Lee un ajuste de `SystemParametersInfo` en `destino`.
+pub fn spi_leer<T>(accion: SYSTEM_PARAMETERS_INFO_ACTION, ui: u32, destino: &mut T) -> bool {
+    unsafe { SystemParametersInfoW(accion, ui, Some(std::ptr::from_mut(destino).cast()), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0)).is_ok() }
+}
+
+/// Un número de `SystemParametersInfo`, con lo que se haya puesto en una prueba.
+pub fn spi_numero(accion: SYSTEM_PARAMETERS_INFO_ACTION) -> u32 {
+    if let Some(v) = falso(&format!("spi:{}", accion.0)) {
+        return v.parse().unwrap_or(0);
+    }
+    let mut v = 0u32;
+    spi_leer(accion, 0, &mut v);
+    v
+}
