@@ -412,4 +412,14 @@ impl Recortes {
         }
     }
 
+    /// Después de anotar o recortar: la imagen nueva va al portapapeles, como en Windows.
+    fn cambiada(&mut self) {
+        if let Some(d) = &mut self.doc {
+            d.recomponer();
+            if !self.discreto {
+                shell::copiar_imagen(&d.vista.px, self.hwnd);
+            }
+        }
+    }
+
 }
