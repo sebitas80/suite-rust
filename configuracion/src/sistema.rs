@@ -302,3 +302,58 @@ fn portapapeles() -> Vec<Fila> {
         }),
     ]
 }
+
+fn acerca_de() -> Vec<Fila> {
+    let (b, ubr) = compilacion();
+    let instalado = cambios::leer_u32(Raiz::Equipo, CV, "InstallDate").map(|s| crate::tiempo::fecha_de_unix(i64::from(s))).unwrap_or_default();
+    let mut info = SYSTEM_INFO::default();
+    unsafe { GetNativeSystemInfo(&mut info) };
+    let arquitectura = match unsafe { info.Anonymous.Anonymous.wProcessorArchitecture } {
+        PROCESSOR_ARCHITECTURE_ARM64 => "Sistema operativo de 64 bits, procesador ARM",
+        PROCESSOR_ARCHITECTURE_AMD64 => "Sistema operativo de 64 bits, procesador x64",
+        _ => "Sistema operativo de 32 bits",
+    };
+    let digitalizador = unsafe { GetSystemMetrics(SM_DIGITIZER) } as u32;
+    let toques = unsafe { GetSystemMetrics(SM_MAXIMUMTOUCHES) };
+    let tacto = if digitalizador & 0x80 == 0 {
+        "Sin entrada táctil ni de lápiz".to_string()
+    } else if toques > 0 {
+        format!("Entrada táctil con {toques} puntos")
+    } else {
+        "Entrada de lápiz".to_string()
+    };
+    let datos: Vec<(&str, String)> = vec![
+        ("Nombre del dispositivo", nombre_del_equipo()),
+        ("Modelo", modelo()),
+        ("Procesador", procesador()),
+        ("RAM instalada", memoria()),
+        ("Gráficos", pantalla::adaptadores().join(", ")),
+        ("Id. de dispositivo", equipo(r"SOFTWARE\Microsoft\SQMClient", "MachineId").trim_matches(['{', '}']).to_string()),
+        ("Id. del producto", equipo(CV, "ProductId")),
+        ("Tipo de sistema", arquitectura.to_string()),
+        ("Lápiz y entrada táctil", tacto),
+    ];
+    let windows: Vec<(&str, String)> = vec![("Edición", edicion()), ("Versión", equipo(CV, "DisplayVersion")), ("Instalado el", instalado), ("Compilación del sistema operativo", format!("{b}.{ubr}"))];
+    let copiar = datos.iter().chain(&windows).map(|(k, v)| format!("{k}\t{v}")).collect::<Vec<_>>().join("\r\n");
+    let mut f = vec![grupo("Especificaciones del dispositivo")];
+    f.extend(datos.into_iter().map(|(k, v)| valor('\u{E946}', k, v)));
+    f.push(boton('\u{E8C8}', "Copiar las especificaciones", "", "Copiar", move || {
+        cambios::aplicar("portapapeles", "especificaciones", || {
+            kit::campo::copiar(&copiar, crate::hwnd());
+            true
+        });
+    }));
+    f.push(boton('\u{E8AC}', "Cambiar el nombre de este equipo", "Pide permiso y hay que reiniciar", "Cambiar nombre", || {
+        cambios::abrir_programa("SystemPropertiesComputerName.exe", "");
+    }));
+    f.push(grupo("Especificaciones de Windows"));
+    f.extend(windows.into_iter().map(|(k, v)| valor('\u{E782}', k, v)));
+    f.push(grupo("Relacionado"));
+    f.push(boton('\u{E950}', "Administrador de dispositivos", "", "Abrir", || {
+        cambios::abrir_programa("devmgmt.msc", "");
+    }));
+    f.push(boton('\u{E713}', "Configuración avanzada del sistema", "Variables de entorno, rendimiento, perfiles", "Abrir", || {
+        cambios::abrir_programa("SystemPropertiesAdvanced.exe", "");
+    }));
+    f
+}
