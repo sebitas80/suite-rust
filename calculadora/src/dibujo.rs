@@ -97,3 +97,77 @@ fn cola(l: &Lienzo, texto: &str, estilo: Estilo, ancho: f32) -> String {
     }
     std::iter::once('…').chain(letras[desde..].iter().copied()).collect()
 }
+
+/// Sombra suave de un panel flotante.
+fn sombra(l: &Lienzo, r: Rect) {
+    for i in (1..=10).rev() {
+        let d = i as f32;
+        l.redondo(Rect::new(r.x - d, r.y - d + 4.0, r.w + 2.0 * d, r.h + 2.0 * d), 8.0 + d, Color::alfa(0, 0.012));
+    }
+}
+
+impl Calculadora {
+    pub fn dibujar(&mut self, l: &Lienzo, v: &Ventana) {
+        self.zonas.limpiar();
+        let c = colores(self.oscuro);
+        let todo = Rect::new(0.0, 0.0, v.ancho, v.alto);
+        if !v.mica {
+            l.rellenar(todo, c.fondo);
+        }
+        self.al_costado = v.ancho >= 640.0 && self.vista.es_calculo() && !self.compacta;
+        if self.al_costado {
+            self.panel = false;
+        }
+        let ancho = if self.al_costado { v.ancho - COSTADO } else { v.ancho };
+
+        // Barra de título (los botones de la ventana los dibuja Windows).
+        l.icono('\u{E8EF}', Rect::new(14.0, 0.0, 16.0, TITULO), 14.0, c.acento);
+        l.texto("Calculadora", Rect::new(40.0, 0.0, 200.0, TITULO), Estilo::new(12.0), if v.activa { c.tinta } else { c.apagada });
+
+        // Cabecera
+        let y = TITULO;
+        if self.compacta {
+            self.icono_boton(l, Rect::new(8.0, y + 2.0, 40.0, 36.0), Z::Encima, '\u{EE47}', 16.0, c);
+        } else {
+            self.icono_boton(l, Rect::new(4.0, y + 2.0, 40.0, 36.0), Z::Nav, '\u{E700}', 16.0, c);
+            let titulo = Estilo::new(20.0).negrita();
+            let nombre = self.vista.titulo();
+            let w = l.ancho_texto(nombre, titulo).min(ancho - 140.0);
+            l.texto(nombre, Rect::new(52.0, y, w + 4.0, CABECERA), titulo, c.tinta);
+            if self.vista == Pantalla::Estandar {
+                self.icono_boton(l, Rect::new(60.0 + w, y + 4.0, 36.0, 32.0), Z::Encima, '\u{EE49}', 14.0, c);
+            }
+            if self.vista.es_calculo() && !self.al_costado {
+                self.icono_boton(l, Rect::new(ancho - 44.0, y + 2.0, 40.0, 36.0), Z::BotonHistorial, '\u{E81C}', 16.0, c);
+            }
+        }
+
+        let cuerpo = Rect::new(0.0, TITULO + CABECERA, ancho, (v.alto - TITULO - CABECERA).max(0.0));
+        match self.vista {
+            Pantalla::Estandar => self.estandar(l, cuerpo, c),
+            Pantalla::Cientifica => self.cientifica(l, cuerpo, c),
+            Pantalla::Programador => self.programador(l, cuerpo, c),
+            Pantalla::Fecha => self.fecha(l, cuerpo, c),
+            Pantalla::Conversor(i) => self.conversor(l, cuerpo, i, c),
+        }
+
+        if self.al_costado {
+            l.linea(ancho + 0.5, TITULO + 8.0, ancho + 0.5, v.alto - 8.0, c.linea, 1.0);
+            self.panel_de_historial(l, Rect::new(ancho + 4.0, TITULO + 4.0, COSTADO - 8.0, v.alto - TITULO - 8.0), c);
+        }
+        if let Some(mut nav) = self.nav.take() {
+            self.navegacion(l, v, &mut nav, c);
+            self.nav = Some(nav);
+        }
+        if self.fechas.calendario.is_some() {
+            self.calendario(l, v, c);
+        }
+        if self.lista.is_some() {
+            self.lista_desplegada(l, v, c);
+        }
+        if let Some(m) = &mut self.menu {
+            m.pintar(l, v);
+        }
+    }
+
+}
