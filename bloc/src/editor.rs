@@ -74,3 +74,21 @@ pub struct Editor {
     /// El renglón más ancho que se vio (sin ajuste de línea).
     pub ancho_max: f32,
 }
+
+impl Editor {
+    pub fn nuevo(tipo: Tipografo, fuente: Fuente, ajuste: bool) -> Editor {
+        let mut e = Editor { tipo, fuente: fuente.clone(), ajuste, area: Rect::default(), armados: HashMap::new(), cuadro: 0, alto_fila: 0.0, ancho_letra: 0.0, ancho_max: 0.0 };
+        e.configurar(fuente, ajuste);
+        e
+    }
+
+    pub fn configurar(&mut self, fuente: Fuente, ajuste: bool) {
+        self.fuente = fuente;
+        self.ajuste = ajuste;
+        self.armados.clear();
+        self.ancho_max = 0.0;
+        self.ancho_letra = self.tipo.ancho_medio(&self.fuente);
+        self.alto_fila = self.tipo.parrafo("Ág", &self.fuente, None).map_or(self.fuente.tam * 1.3, |p| p.alto);
+    }
+
+}
