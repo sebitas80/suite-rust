@@ -844,4 +844,36 @@ impl Calculadora {
         }
     }
 
+    fn lista_desplegada(&mut self, l: &Lienzo, v: &Ventana, c: Colores) {
+        let Some(mut lista) = self.lista.take() else { return };
+        let texto = lista.opciones.iter().take(40).map(|o| l.ancho_texto(o, Estilo::new(14.0))).fold(0.0, f32::max);
+        let w = lista.ancla.w.max(texto + 48.0).min(v.ancho - 16.0).ceil();
+        let h = (lista.opciones.len() as f32 * OPCION + 8.0).min(v.alto - TITULO - 8.0).min(392.0);
+        let x = lista.ancla.x.min(v.ancho - w - 8.0).max(8.0);
+        let y = if lista.ancla.abajo() + 4.0 + h <= v.alto - 4.0 { lista.ancla.abajo() + 4.0 } else { (lista.ancla.y - h - 4.0).max(TITULO) };
+        lista.rect = Rect::new(x, y, w, h);
+        let dentro = Rect::new(x, y + 4.0, w, h - 8.0);
+        lista.desp.ajustar(dentro, lista.opciones.len() as f32 * OPCION);
+        self.fondo_flotante(l, lista.rect, c);
+        l.recortar(dentro);
+        for (i, o) in lista.opciones.iter().enumerate() {
+            let f = Rect::new(x + 4.0, dentro.y + i as f32 * OPCION - lista.desp.pos, w - 12.0, OPCION);
+            if f.abajo() < dentro.y || f.y > dentro.abajo() {
+                continue;
+            }
+            let z = Z::Opcion(i);
+            if self.zonas.encima(z) || i == lista.actual {
+                l.redondo(f, 4.0, c.resalte);
+            }
+            if i == lista.actual {
+                l.redondo(Rect::new(f.x, f.y + 8.0, 3.0, f.h - 16.0), 1.5, c.acento);
+            }
+            l.texto(o, Rect::new(f.x + 12.0, f.y, f.w - 16.0, f.h), Estilo::new(14.0), c.tinta);
+            let visible = Rect::new(f.x, f.y.max(dentro.y), f.w, f.abajo().min(dentro.abajo()) - f.y.max(dentro.y));
+            self.zonas.poner(visible, z);
+        }
+        l.fin_recorte();
+        lista.desp.pintar(l, c.suave);
+        self.lista = Some(lista);
+    }
 }
