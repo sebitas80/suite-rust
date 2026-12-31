@@ -73,4 +73,16 @@ impl Recortes {
         }
     }
 
+    fn boton_de_barra(&mut self, l: &Lienzo, r: Rect, z: Z, habilitado: bool, elegido: bool) {
+        if habilitado && (self.zonas.encima(z) || elegido) {
+            l.redondo(r, 4.0, tema::RESALTE);
+        }
+        if elegido {
+            l.redondo(Rect::new(r.x + r.w / 2.0 - 8.0, r.abajo() - 3.0, 16.0, 3.0), 1.5, tema::acento());
+        }
+        if habilitado {
+            self.zonas.poner(r, z);
+        }
+    }
+
 }
