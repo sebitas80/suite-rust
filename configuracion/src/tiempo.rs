@@ -26,3 +26,23 @@ fn fecha_con(t: &SYSTEMTIME, formato: Option<&str>) -> String {
     };
     if n > 0 { de_ancho(&s) } else { String::new() }
 }
+
+fn hora_con(t: &SYSTEMTIME, formato: &str) -> String {
+    let mut s = [0u16; 128];
+    let f = HSTRING::from(formato);
+    let n = unsafe { GetTimeFormatEx(PCWSTR::null(), TIME_FORMAT_FLAGS(0), Some(t), &f, Some(&mut s)) };
+    if n > 0 { de_ancho(&s) } else { String::new() }
+}
+
+/// La fecha local de un momento en segundos desde 1970.
+pub fn fecha_de_unix(s: i64) -> String {
+    let ticks = (s + 11_644_473_600) as u64 * 10_000_000;
+    let ft = FILETIME { dwLowDateTime: ticks as u32, dwHighDateTime: (ticks >> 32) as u32 };
+    let (mut utc, mut local) = (SYSTEMTIME::default(), SYSTEMTIME::default());
+    unsafe {
+        if FileTimeToSystemTime(&ft, &mut utc).is_err() || SystemTimeToTzSpecificLocalTime(None, &utc, &mut local).is_err() {
+            return String::new();
+        }
+    }
+    fecha_con(&local, None)
+}
