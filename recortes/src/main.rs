@@ -674,4 +674,14 @@ impl Recortes {
         }
     }
 
+    fn borrar(&mut self, p: (f32, f32)) {
+        let radio = 6.0 * self.px_por_dip();
+        let Some(d) = &mut self.doc else { return };
+        if let Some(i) = d.marcas.iter().rposition(|m| m.tocada(p.0, p.1, radio)) {
+            d.anotar();
+            d.marcas.remove(i);
+            self.cambiada();
+        }
+    }
+
 }
