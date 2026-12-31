@@ -164,4 +164,48 @@ impl Paint {
         }
     }
 
+    fn dibujar_reglas(&self, l: &Lienzo) {
+        let a = self.area;
+        let (ox, oy) = self.origen();
+        let k = self.k();
+        // Una marca numerada cada tantos píxeles, según el zoom.
+        let paso = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].into_iter().find(|&p| p as f32 * k >= 48.0).unwrap_or(5000);
+        let chico = paso as f32 / 5.0;
+        let fondo = tema::FONDO;
+        let (horizontal, vertical) = (Rect::new(a.x, a.y, a.w, REGLA), Rect::new(a.x, a.y, REGLA, a.h));
+        l.rellenar(horizontal, fondo);
+        l.rellenar(vertical, fondo);
+        l.linea(a.x, a.y + REGLA - 0.5, a.derecha(), a.y + REGLA - 0.5, tema::BORDE_TARJETA, 1.0);
+        l.linea(a.x + REGLA - 0.5, a.y, a.x + REGLA - 0.5, a.abajo(), tema::BORDE_TARJETA, 1.0);
+        let e = Estilo::new(9.0);
+        l.recortar(Rect::new(a.x + REGLA, a.y, a.w - REGLA, REGLA));
+        let mut i = ((a.x - ox) / (chico * k)).floor() as i32;
+        while ox + i as f32 * chico * k <= a.derecha() {
+            let x = ox + i as f32 * chico * k;
+            let mayor = i.rem_euclid(5) == 0;
+            l.linea(x, a.y + if mayor { 4.0 } else { 14.0 }, x, a.y + REGLA, tema::TINTA_APAGADA, 1.0);
+            if mayor {
+                l.texto(&((i / 5) * paso).to_string(), Rect::new(x + 3.0, a.y + 1.0, 44.0, 12.0), e, tema::TINTA_SUAVE);
+            }
+            i += 1;
+        }
+        l.fin_recorte();
+        l.recortar(Rect::new(a.x, a.y + REGLA, REGLA, a.h - REGLA));
+        let mut i = ((a.y - oy) / (chico * k)).floor() as i32;
+        while oy + i as f32 * chico * k <= a.abajo() {
+            let y = oy + i as f32 * chico * k;
+            let mayor = i.rem_euclid(5) == 0;
+            l.linea(a.x + if mayor { 4.0 } else { 14.0 }, y, a.x + REGLA, y, tema::TINTA_APAGADA, 1.0);
+            if mayor {
+                // La regla es angosta: las cifras van una debajo de la otra.
+                for (n, cifra) in ((i / 5) * paso).to_string().chars().enumerate() {
+                    l.texto(&cifra.to_string(), Rect::new(a.x + 3.0, y + 1.0 + n as f32 * 8.0, 10.0, 10.0), e, tema::TINTA_SUAVE);
+                }
+            }
+            i += 1;
+        }
+        l.fin_recorte();
+        l.rellenar(Rect::new(a.x, a.y, REGLA - 1.0, REGLA - 1.0), fondo);
+    }
+
 }
