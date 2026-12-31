@@ -376,3 +376,20 @@ fn avanzadas() -> Vec<Fila> {
         original('\u{E896}', "Archivar aplicaciones", "Las que no usás liberan espacio solas", "ms-settings:appsfeatures"),
     ]
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn comandos_de_desinstalacion() {
+        assert_eq!(partir(r#""C:\Program Files\A B\quitar.exe" /S"#), (r"C:\Program Files\A B\quitar.exe".into(), "/S".into()));
+        assert_eq!(partir("MsiExec.exe /X{123}"), ("MsiExec.exe".into(), "/X{123}".into()));
+        assert_eq!(partir(r"C:\Program Files\x\uninst.EXE --x"), (r"C:\Program Files\x\uninst.EXE".into(), "--x".into()));
+        assert_eq!(nombre_de_arranque("GoogleChromeAutoLaunch_3C2E5C164190D9A692320734B1A7FEE1"), "GoogleChrome");
+        assert_eq!(nombre_de_arranque("Ollama.lnk"), "Ollama");
+        assert_eq!(nombre_de_arranque("mi_app"), "mi_app");
+        assert_eq!(fecha("20261231"), "31/12/2026");
+        assert_eq!(tamano(2048), "2 MB");
+    }
+}
