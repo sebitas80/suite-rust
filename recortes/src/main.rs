@@ -422,4 +422,23 @@ impl Recortes {
         }
     }
 
+    fn copiar(&mut self) {
+        if let Some(d) = &self.doc {
+            shell::copiar_imagen(&d.vista.px, self.hwnd);
+            self.avisar("Copiada en el portapapeles");
+        }
+    }
+
+    fn pedir_guardar(&mut self) -> Respuesta {
+        let Some(d) = &self.doc else { return Respuesta::nada() };
+        let nombre = d.archivo.as_ref().and_then(|a| a.file_name()).map_or_else(|| format!("{}.png", nombre_nuevo()), |n| n.to_string_lossy().into_owned());
+        let dir = d.archivo.as_ref().and_then(|a| a.parent().map(Path::to_path_buf)).unwrap_or_else(carpeta_de_capturas);
+        let salida = self.elegido.clone();
+        Respuesta::luego(move |v| {
+            if let Some(ruta) = shell::guardar_como(v, Some(&dir), &nombre, &[("PNG", "*.png"), ("JPEG", "*.jpg"), ("BMP", "*.bmp"), ("GIF", "*.gif")]) {
+                *salida.borrow_mut() = Some(Elegido::Guardar(ruta));
+            }
+        })
+    }
+
 }
