@@ -70,3 +70,65 @@ fn tramos(l: &[(f32, f32)]) -> impl Iterator<Item = ((f32, f32), (f32, f32))> + 
     let suelto = if l.len() == 1 { Some((l[0], l[0])) } else { None };
     l.windows(2).map(|p| (p[0], p[1])).chain(suelto)
 }
+
+fn distancia(p: (f32, f32), a: (f32, f32), b: (f32, f32)) -> f32 {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let largo2 = dx * dx + dy * dy;
+    let t = if largo2 > 0.0 { (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / largo2).clamp(0.0, 1.0) } else { 0.0 };
+    (p.0 - a.0 - t * dx).hypot(p.1 - a.1 - t * dy)
+}
+
+/// Pinta una marca sobre los píxeles; `origen` es la esquina de la imagen dentro de la captura.
+pub fn pintar(px: &mut Pixeles, m: &Marca, origen: (f32, f32)) {
+    let lineas: Vec<Vec<(f32, f32)>> = m.lineas().into_iter().map(|l| l.into_iter().map(|p| (p.0 - origen.0, p.1 - origen.1)).collect()).collect();
+    let radio = (m.grosor / 2.0).max(0.5);
+    // La zona que puede tocar la marca, dentro de la imagen.
+    let todos = || lineas.iter().flatten();
+    let caja = |menor: f32, mayor: f32, tope: u32| {
+        let a = (menor - radio - 1.0).floor().clamp(0.0, tope as f32) as usize;
+        let b = (mayor + radio + 2.0).ceil().clamp(0.0, tope as f32) as usize;
+        (a, b.saturating_sub(a))
+    };
+    if todos().next().is_none() {
+        return;
+    }
+    let (x0, ancho) = caja(todos().map(|p| p.0).fold(f32::MAX, f32::min), todos().map(|p| p.0).fold(f32::MIN, f32::max), px.ancho);
+    let (y0, alto) = caja(todos().map(|p| p.1).fold(f32::MAX, f32::min), todos().map(|p| p.1).fold(f32::MIN, f32::max), px.alto);
+    // La cobertura se junta por píxel para que la marca no se oscurezca donde se cruza consigo misma.
+    let mut cubierto = vec![0u8; ancho * alto];
+    for (a, b) in lineas.iter().flat_map(|l| tramos(l)) {
+        let (sx, sw) = caja(a.0.min(b.0), a.0.max(b.0), px.ancho);
+        let (sy, sh) = caja(a.1.min(b.1), a.1.max(b.1), px.alto);
+        for y in sy.max(y0)..(sy + sh).min(y0 + alto) {
+            for x in sx.max(x0)..(sx + sw).min(x0 + ancho) {
+                let d = distancia((x as f32 + 0.5, y as f32 + 0.5), a, b);
+                let c = ((radio + 0.5 - d).clamp(0.0, 1.0) * 255.0) as u8;
+                let i = (y - y0) * ancho + (x - x0);
+                cubierto[i] = cubierto[i].max(c);
+            }
+        }
+    }
+    let color = [m.color & 255, (m.color >> 8) & 255, (m.color >> 16) & 255].map(|c| c as f32);
+    let fila_px = px.ancho as usize * 4;
+    for y in 0..alto {
+        for x in 0..ancho {
+            let c = cubierto[y * ancho + x];
+            if c == 0 {
+                continue;
+            }
+            let a = c as f32 / 255.0;
+            let p = &mut px.datos[(y0 + y) * fila_px + (x0 + x) * 4..][..4];
+            if m.tipo == Tipo::Resaltador {
+                // Multiplica: lo oscuro (el texto) sigue oscuro debajo del color.
+                for (d, s) in p[..3].iter_mut().zip(color) {
+                    *d = (*d as f32 * (1.0 - a * (1.0 - s / 255.0))).round() as u8;
+                }
+            } else {
+                for (d, s) in p[..3].iter_mut().zip(color) {
+                    *d = (s * a + *d as f32 * (1.0 - a)).round() as u8;
+                }
+                p[3] = (255.0 * a + p[3] as f32 * (1.0 - a)).round() as u8;
+            }
+        }
+    }
+}
