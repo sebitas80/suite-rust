@@ -138,3 +138,17 @@ fn clase(c: char) -> u8 {
         2
     }
 }
+
+/// Cuántos bytes de `resto` ocupa `aguja` si empieza ahí.
+fn coincide(resto: &str, aguja: &[char], mayusculas: bool) -> Option<usize> {
+    let mut letras = resto.chars();
+    let mut n = 0;
+    for &a in aguja {
+        let c = letras.next()?;
+        if c != a && (mayusculas || !c.to_lowercase().eq(a.to_lowercase())) {
+            return None;
+        }
+        n += c.len_utf8();
+    }
+    Some(n)
+}
