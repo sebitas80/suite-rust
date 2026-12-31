@@ -35,4 +35,17 @@ impl Fecha {
         era * 146_097 + de - 719_468
     }
 
+    pub fn de_numero(n: i64) -> Fecha {
+        let z = n + 719_468;
+        let era = z.div_euclid(146_097);
+        let de = z - era * 146_097;
+        let ae = (de - de / 1460 + de / 36_524 - de / 146_096) / 365;
+        let a = ae + era * 400;
+        let da = de - (365 * ae + ae / 4 - ae / 100);
+        let mp = (5 * da + 2) / 153;
+        let dia = (da - (153 * mp + 2) / 5 + 1) as u32;
+        let mes = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+        Fecha::nueva((a + i64::from(mes <= 2)) as i32, mes, dia)
+    }
+
 }
