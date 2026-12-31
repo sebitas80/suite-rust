@@ -183,4 +183,36 @@ impl Num {
         if a < 0 { tamano.reverse() } else { tamano }
     }
 
+    pub fn sumar(&self, o: &Num) -> Resultado {
+        if self.es_cero() {
+            return Ok(o.clone());
+        }
+        if o.es_cero() {
+            return Ok(self.clone());
+        }
+        // Lo que queda por debajo de la precisión no cambia nada.
+        let margen = PRECISION as i32 + 2;
+        if self.magnitud() - o.magnitud() > margen {
+            return Ok(self.clone());
+        }
+        if o.magnitud() - self.magnitud() > margen {
+            return Ok(o.clone());
+        }
+        let exp = self.exp.min(o.exp);
+        let alinear = |n: &Num| {
+            let mut d = vec![0; (n.exp - exp) as usize];
+            d.extend_from_slice(&n.d);
+            d
+        };
+        let (a, b) = (alinear(self), alinear(o));
+        if self.neg == o.neg {
+            return Num::crear(self.neg, sumar_cifras(&a, &b), exp);
+        }
+        match comparar_cifras(&a, &b) {
+            Ordering::Equal => Ok(Num::cero()),
+            Ordering::Greater => Num::crear(self.neg, restar_cifras(&a, &b), exp),
+            Ordering::Less => Num::crear(o.neg, restar_cifras(&b, &a), exp),
+        }
+    }
+
 }
