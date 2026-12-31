@@ -161,4 +161,101 @@ impl Config {
         }
     }
 
+    fn fila(&mut self, l: &Lienzo, i: usize, r: Rect, area: Rect) {
+        // Solo responde lo que se ve dentro del área.
+        let visible = |q: Rect| {
+            let (y0, y1) = (q.y.max(area.y), q.abajo().min(area.abajo()));
+            Rect::new(q.x, y0, q.w, (y1 - y0).max(0.0))
+        };
+        let fila = &self.filas[i];
+        if matches!(fila.control, Control::Grupo) {
+            l.texto(&fila.titulo, Rect::new(r.x, r.y + 8.0, r.w, 30.0), Estilo::new(14.0).negrita(), tema::TINTA);
+            return;
+        }
+        tarjeta(l, r);
+        let entera = matches!(fila.control, Control::Pagina(_) | Control::Original(_));
+        if entera && self.zonas.encima(Z::Fila(i)) {
+            l.redondo(r, 4.0, tema::RESALTE);
+        }
+        if entera {
+            self.zonas.poner(visible(r), Z::Fila(i));
+        }
+        l.icono(fila.icono, Rect::new(r.x + 14.0, r.y, 24.0, r.h), 18.0, tema::TINTA);
+        // El control va a la derecha; el texto ocupa lo que quede.
+        let derecha = r.derecha() - 16.0;
+        let cy = r.y + r.h / 2.0;
+        let control = |w: f32, h: f32| Rect::new(derecha - w, (cy - h / 2.0).round(), w, h);
+        let ancho_control = match &fila.control {
+            Control::Interruptor(..) => 140.0,
+            // La lista se ensancha si lo elegido es largo.
+            Control::Lista(o, e, _) => (e.and_then(|n| o.get(n)).map_or(0.0, |t| l.ancho_texto(t, Estilo::new(14.0))) + 52.0).clamp(240.0, (r.w * 0.45).max(240.0)),
+            Control::Deslizador(..) => 290.0,
+            Control::Texto(..) => 260.0,
+            Control::Boton(t, _) => (l.ancho_texto(t, Estilo::new(14.0)) + 32.0).max(96.0),
+            Control::Valor(t) => (l.ancho_texto(t, Estilo::new(14.0)) + 4.0).min(r.w * 0.55),
+            Control::Barra(..) => 340.0,
+            _ => 24.0,
+        };
+        let w_texto = (r.w - 52.0 - 32.0 - ancho_control).max(60.0);
+        if fila.detalle.is_empty() {
+            l.texto(&fila.titulo, Rect::new(r.x + 52.0, r.y, w_texto, r.h), Estilo::new(14.0), tema::TINTA);
+        } else {
+            l.texto(&fila.titulo, Rect::new(r.x + 52.0, r.y + 11.0, w_texto, 22.0), Estilo::new(14.0), tema::TINTA);
+            l.texto(&fila.detalle, Rect::new(r.x + 52.0, r.y + 34.0, w_texto, 20.0), Estilo::new(12.0), tema::TINTA_SUAVE);
+        }
+        let sobre = self.zonas.encima(Z::Control(i));
+        match &fila.control {
+            Control::Interruptor(si, _) => {
+                let s = control(40.0, 32.0);
+                l.texto(if *si { "Activado" } else { "Desactivado" }, Rect::new(s.x - 100.0, s.y, 90.0, s.h), Estilo::new(14.0).der(), tema::TINTA);
+                interruptor(l, s, *si, sobre, tema::acento());
+                self.zonas.poner(visible(Rect::new(s.x - 4.0, s.y, 48.0, s.h)), Z::Control(i));
+            }
+            Control::Lista(o, elegida, _) => {
+                let s = control(ancho_control, 32.0);
+                desplegable(l, s, elegida.and_then(|n| o.get(n)).map_or("Elegir…", String::as_str), sobre);
+                self.zonas.poner(visible(s), Z::Control(i));
+            }
+            Control::Deslizador(min, max, v, sufijo, _) => {
+                let s = control(220.0, 32.0);
+                let t = (*v - *min) as f32 / (*max - *min).max(1) as f32;
+                l.texto(&format!("{v}{sufijo}"), Rect::new(s.x - 66.0, s.y, 58.0, s.h), Estilo::new(14.0).der(), tema::TINTA);
+                kit::controles::deslizador(l, s, t, tema::acento(), tema::TARJETA, tema::BORDE_TARJETA, sobre);
+                self.zonas.poner(visible(s), Z::Control(i));
+            }
+            Control::Texto(actual, _) => {
+                let s = control(260.0, 32.0);
+                l.redondo(s, 4.0, tema::TARJETA);
+                l.contorno(s, 4.0, tema::BORDE_TARJETA);
+                let dentro = Rect::new(s.x + 8.0, s.y, s.w - 16.0, s.h);
+                match &mut self.editando {
+                    Some((n, c)) if *n == i => {
+                        l.rellenar(Rect::new(s.x + 2.0, s.abajo() - 2.0, s.w - 4.0, 2.0), tema::acento());
+                        c.pintar(l, dentro, "", tema::acento());
+                    }
+                    _ => l.texto(actual, dentro, Estilo::new(14.0), tema::TINTA),
+                }
+                self.zonas.poner(visible(s), Z::Control(i));
+            }
+            Control::Boton(t, _) => {
+                let s = control(ancho_control, 32.0);
+                boton(l, s, t, sobre, None);
+                self.zonas.poner(visible(s), Z::Control(i));
+            }
+            Control::Valor(t) => {
+                l.texto(t, control(ancho_control, 32.0), Estilo::new(14.0).der(), tema::TINTA_SUAVE);
+            }
+            Control::Barra(parte, t) => {
+                let s = Rect::new(derecha - 160.0, cy - 3.0, 160.0, 6.0);
+                l.redondo(s, 3.0, tema::BORDE_TARJETA);
+                let lleno = if *parte > 0.9 { Color::rgb(0xC42B1C) } else { tema::acento() };
+                l.redondo(Rect::new(s.x, s.y, s.w * parte.clamp(0.0, 1.0), s.h), 3.0, lleno);
+                l.texto(t, Rect::new(s.x - 182.0, cy - 12.0, 172.0, 24.0), Estilo::new(13.0).der(), tema::TINTA_SUAVE);
+            }
+            Control::Pagina(_) => l.icono('\u{E76C}', control(24.0, 32.0), 12.0, tema::TINTA_SUAVE),
+            Control::Original(_) => l.icono('\u{E8A7}', control(24.0, 32.0), 14.0, tema::TINTA_SUAVE),
+            Control::Grupo => {}
+        }
+    }
+
 }
