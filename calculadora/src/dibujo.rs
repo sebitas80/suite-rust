@@ -28,3 +28,37 @@ struct Colores {
     resalte: Color,
     linea: Color,
 }
+
+fn colores(oscuro: bool) -> Colores {
+    if oscuro {
+        Colores {
+            fondo: Color::rgb(0x202020),
+            numero: [Color::rgb(0x3B3B3B), Color::rgb(0x323232), Color::rgb(0x2E2E2E)],
+            funcion: [Color::rgb(0x323232), Color::rgb(0x3B3B3B), Color::rgb(0x2E2E2E)],
+            borde: Color::rgb(0x2A2A2A),
+            tinta: Color::rgb(0xFFFFFF),
+            suave: Color::rgb(0xC5C5C5),
+            apagada: Color::rgb(0x5C5C5C),
+            acento: tema::acento_en_oscuro(),
+            sobre_acento: Color::rgb(0x000000),
+            panel: Color::rgb(0x2C2C2C),
+            resalte: Color::alfa(0xFFFFFF, 0.061),
+            linea: Color::rgb(0x404040),
+        }
+    } else {
+        Colores {
+            fondo: Color::rgb(0xF3F3F3),
+            numero: [Color::rgb(0xFFFFFF), Color::rgb(0xF6F6F6), Color::rgb(0xEFEFEF)],
+            funcion: [Color::rgb(0xF9F9F9), Color::rgb(0xF0F0F0), Color::rgb(0xEAEAEA)],
+            borde: Color::rgb(0xE5E5E5),
+            tinta: Color::rgb(0x1A1A1A),
+            suave: Color::rgb(0x5D5D5D),
+            apagada: Color::rgb(0xA3A3A3),
+            acento: tema::acento(),
+            sobre_acento: Color::rgb(0xFFFFFF),
+            panel: Color::rgb(0xF9F9F9),
+            resalte: Color::alfa(0x000000, 0.045),
+            linea: Color::rgb(0xE0E0E0),
+        }
+    }
+}
