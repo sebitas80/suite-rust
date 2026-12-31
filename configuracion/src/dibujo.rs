@@ -282,4 +282,52 @@ impl Config {
         }
     }
 
+    /// Las opciones de la lista abierta, con desplazamiento si son muchas.
+    fn lista_abierta(&mut self, l: &Lienzo, v: &Ventana) {
+        let Some(e) = &self.emergente else { return };
+        let Some(Fila { control: Control::Lista(opciones, elegida, _), .. }) = self.filas.get(e.fila) else { return };
+        let Some(boton) = self.zonas.rect(Z::Control(e.fila)) else {
+            self.emergente = None;
+            return;
+        };
+        let ancho = opciones.iter().map(|o| l.ancho_texto(o, Estilo::new(14.0)) + 56.0).fold(boton.w, f32::max).min(v.ancho - 32.0);
+        let total = opciones.len() as f32 * OPCION + 8.0;
+        let alto = total.min(v.alto - TITULO - 16.0).min(OPCION * 12.0 + 8.0);
+        // Se abre tapando el botón, como en Windows, sin salirse de la ventana.
+        let y = (boton.y - elegida.unwrap_or(0) as f32 * OPCION - 4.0 + e.desp.pos).clamp(TITULO + 8.0, v.alto - alto - 8.0);
+        let r = Rect::new((boton.derecha() - ancho).max(16.0), y, ancho, alto);
+        // Todo lo de atrás queda tapado para el puntero.
+        self.zonas.poner(Rect::new(0.0, 0.0, v.ancho, v.alto), Z::Fondo);
+        for d in 1..=6 {
+            let d = d as f32;
+            l.redondo(Rect::new(r.x - d, r.y - d + 4.0, r.w + 2.0 * d, r.h + 2.0 * d), 8.0 + d, Color::alfa(0, 0.012));
+        }
+        l.redondo(r, 8.0, tema::EMERGENTE);
+        l.contorno(r, 8.0, tema::BORDE_TARJETA);
+        let mut desp = e.desp;
+        desp.ajustar(r, total);
+        let (marcada, elegida) = (e.marcada, *elegida);
+        l.recortar(Rect::new(r.x, r.y + 2.0, r.w, r.h - 4.0));
+        for (i, o) in opciones.iter().enumerate() {
+            let f = Rect::new(r.x + 4.0, r.y + 4.0 + i as f32 * OPCION - desp.pos, r.w - 8.0, OPCION - 2.0);
+            if f.abajo() < r.y || f.y > r.abajo() {
+                continue;
+            }
+            let si = elegida == Some(i);
+            if si || i == marcada || self.zonas.encima(Z::Opcion(i)) {
+                l.redondo(f, 4.0, tema::RESALTE);
+            }
+            if si {
+                l.redondo(Rect::new(f.x, f.y + 8.0, 3.0, 16.0), 1.5, tema::acento());
+            }
+            l.texto(o, Rect::new(f.x + 14.0, f.y, f.w - 20.0, f.h), Estilo::new(14.0), tema::TINTA);
+            let (y0, y1) = (f.y.max(r.y), f.abajo().min(r.abajo()));
+            self.zonas.poner(Rect::new(f.x, y0, f.w - 12.0, (y1 - y0).max(0.0)), Z::Opcion(i));
+        }
+        l.fin_recorte();
+        desp.pintar(l, tema::TINTA_APAGADA);
+        if let Some(e) = &mut self.emergente {
+            e.desp = desp;
+        }
+    }
 }
