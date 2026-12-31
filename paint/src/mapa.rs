@@ -70,4 +70,14 @@ impl Zona {
         (self.y1 - self.y0).max(0)
     }
 
+    pub fn unir(self, o: Zona) -> Zona {
+        if self.vacia() {
+            o
+        } else if o.vacia() {
+            self
+        } else {
+            Zona { x0: self.x0.min(o.x0), y0: self.y0.min(o.y0), x1: self.x1.max(o.x1), y1: self.y1.max(o.y1) }
+        }
+    }
+
 }
