@@ -701,3 +701,36 @@ fn proxy() -> Vec<Fila> {
         }),
     ]
 }
+
+// ---------- avanzada ----------
+
+fn avanzada() -> Vec<Fila> {
+    let mut f = vec![grupo("Adaptadores de red")];
+    for a in adaptadores() {
+        let glifo = match a.tipo {
+            WIFI => '\u{E701}',
+            ETHERNET => '\u{E839}',
+            _ => '\u{E968}',
+        };
+        let nombre = a.nombre.clone();
+        let activo = cambios::falso(&format!("adaptador:{nombre}")).is_none_or(|v| v == "true");
+        let estado = if a.conectado { format!("{} · {}", a.descripcion, velocidad(a.velocidad)) } else { format!("{} · Desconectado", a.descripcion) };
+        f.push(interruptor(glifo, a.nombre, estado, activo, move |si| {
+            let estado = if si { "enabled" } else { "disabled" };
+            cambios::aplicar(&format!("adaptador:{nombre}"), si, || cambios::como_admin("netsh.exe", &format!("interface set interface \"{nombre}\" admin={estado}")));
+        }));
+    }
+    f.push(grupo("Más"));
+    f.push(boton('\u{E72C}', "Vaciar la caché de DNS", "Si una página no carga y debería", "Vaciar", || {
+        cambios::como_admin("ipconfig.exe", "/flushdns");
+    }));
+    f.push(boton('\u{E90F}', "Todos los adaptadores", "La ventana clásica de conexiones", "Abrir", || {
+        cambios::abrir_programa("ncpa.cpl", "");
+    }));
+    f.push(boton('\u{E8A9}', "Uso compartido avanzado", "Detección de redes y archivos compartidos", "Abrir", || {
+        cambios::abrir_programa("control.exe", "/name Microsoft.NetworkAndSharingCenter /page Advanced");
+    }));
+    f.push(original('\u{E9D9}', "Uso de datos", "Cuánto consumió cada aplicación", "ms-settings:datausage"));
+    f.push(original('\u{E777}', "Restablecer la red", "Reinstala los adaptadores", "ms-settings:network-status"));
+    f
+}
