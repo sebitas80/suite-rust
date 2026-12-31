@@ -161,3 +161,12 @@ fn sesiones() -> Option<Vec<Fila>> {
     }
     Some(f)
 }
+
+pub fn mezclador() -> Vec<Fila> {
+    let mut f = sesiones().unwrap_or_default();
+    if f.is_empty() {
+        f.push(valor('\u{E74F}', "Ninguna aplicación está usando el sonido", ""));
+    }
+    f.push(boton('\u{E72C}', "Actualizar la lista", "", "Actualizar", || {}));
+    f
+}
