@@ -22,3 +22,12 @@ pub fn atenuar(c: Color, k: u8) -> Color {
         }
     }
 }
+
+/// `arriba` encima de `abajo` (los dos premultiplicados).
+pub fn sobre(abajo: Color, arriba: Color) -> Color {
+    match arriba >> 24 {
+        255 => arriba,
+        0 => abajo,
+        a => arriba + atenuar(abajo, (255 - a) as u8),
+    }
+}
