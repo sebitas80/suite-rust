@@ -304,4 +304,23 @@ impl Paint {
         self.herramienta = h;
     }
 
+    /// Deja fija en la imagen la forma, la selección o el texto que estaba suelto.
+    pub fn asentar(&mut self) {
+        self.asentar_forma();
+        self.asentar_texto();
+        self.asentar_seleccion();
+    }
+
+    pub fn deshacer(&mut self) {
+        // Con algo suelto, primero se descarta eso.
+        if self.forma_viva.is_some() {
+            self.descartar_forma();
+            return;
+        }
+        self.asentar();
+        if self.doc.deshacer() {
+            self.miniaturas.clear();
+        }
+    }
+
 }
