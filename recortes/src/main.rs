@@ -744,4 +744,30 @@ impl Recortes {
         Respuesta::pintar()
     }
 
+    fn tecla(&mut self, vk: u16, ctrl: bool, mayus: bool) -> Respuesta {
+        match vk {
+            0x4E if ctrl => return self.capturar(),
+            0x4F if ctrl => return self.pedir_abrir(),
+            0x53 if ctrl => return self.pedir_guardar(),
+            0x43 if ctrl => self.copiar(),
+            0x5A if ctrl && !mayus => {
+                if self.doc.as_mut().is_some_and(Documento::deshacer) {
+                    self.cambiada();
+                }
+            }
+            0x59 | 0x5A if ctrl => {
+                if self.doc.as_mut().is_some_and(Documento::rehacer) {
+                    self.cambiada();
+                }
+            }
+            0x0D if self.marco.is_some() => self.aplicar_recorte(),
+            0x1B => {
+                self.marco = None;
+                self.paleta = false;
+                self.herramienta = Herramienta::Nada;
+            }
+            _ => return Respuesta::nada(),
+        }
+        Respuesta::pintar()
+    }
 }
