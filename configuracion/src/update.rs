@@ -50,3 +50,30 @@ fn buscar() {
         }
     });
 }
+
+fn principal() -> Vec<Fila> {
+    let buscando = BUSCANDO.lock().is_ok_and(|b| *b);
+    let resultado = BUSQUEDA.lock().ok().and_then(|b| b.clone());
+    let estado = match (&resultado, buscando) {
+        (_, true) => "Buscando actualizaciones…".to_string(),
+        (Some(Ok(v)), _) if v.is_empty() => "Estás al día".to_string(),
+        (Some(Ok(v)), _) => format!("Hay {} para instalar", v.len()),
+        (Some(Err(e)), _) => e.clone(),
+        (None, _) => "Todavía no se buscó".to_string(),
+    };
+    let mut f = vec![boton('\u{E895}', estado, "", "Buscar actualizaciones", buscar)];
+    if let Some(Ok(v)) = resultado
+        && !v.is_empty()
+    {
+        f.extend(v.into_iter().map(|t| valor('\u{E896}', t, "")));
+        f.push(original('\u{E896}', "Descargar e instalar", "Lo hace Windows Update", "ms-settings:windowsupdate"));
+    }
+    f.push(grupo("Más opciones"));
+    f.push(original('\u{E769}', "Pausar las actualizaciones", "Por unas semanas", "ms-settings:windowsupdate"));
+    f.push(original('\u{E896}', "Actualizaciones opcionales", "Controladores y vistas previas", "ms-settings:windowsupdate-optionalupdates"));
+    f.push(boton('\u{E74D}', "Desinstalar actualizaciones", "Ver las instaladas", "Abrir", || {
+        cambios::abrir_programa("control.exe", "appwiz.cpl,,2");
+    }));
+    f.push(original('\u{E928}', "Programa Windows Insider", "Probar versiones antes de tiempo", "ms-settings:windowsinsider"));
+    f
+}
