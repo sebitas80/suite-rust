@@ -130,4 +130,15 @@ impl Pestana {
             },
         }
     }
+    /// ¿Se perdería algo al cerrarla?
+    fn sin_guardar(&self) -> bool {
+        match self.ruta {
+            Some(_) => self.texto.modificado(),
+            None => self.texto.letras() > 0,
+        }
+    }
+    /// ¿Su texto tiene que ir en la sesión? (lo demás se vuelve a leer del archivo).
+    fn propia(&self) -> bool {
+        self.ruta.is_none() || self.texto.modificado()
+    }
 }
