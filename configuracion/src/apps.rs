@@ -278,3 +278,36 @@ struct Arranque {
     raiz: Raiz,
     lista: &'static str,
 }
+
+const APROBADAS: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved";
+
+fn arranques() -> Vec<Arranque> {
+    let mut v = Vec::new();
+    let claves: [(Raiz, &str, &str); 3] = [
+        (Raiz::Usuario, r"Software\Microsoft\Windows\CurrentVersion\Run", "Run"),
+        (Raiz::Equipo, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", "Run"),
+        (Raiz::Equipo, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run", "Run32"),
+    ];
+    for (raiz, ruta, lista) in claves {
+        for nombre in cambios::nombres(raiz, ruta) {
+            if nombre.is_empty() {
+                continue;
+            }
+            let comando = cambios::leer_texto(raiz, ruta, &nombre).unwrap_or_default();
+            v.push(Arranque { nombre, comando, raiz, lista });
+        }
+    }
+    let carpetas = [(Raiz::Usuario, "APPDATA"), (Raiz::Equipo, "ProgramData")];
+    for (raiz, variable) in carpetas {
+        let Some(base) = std::env::var_os(variable) else { continue };
+        let carpeta = PathBuf::from(base).join(r"Microsoft\Windows\Start Menu\Programs\Startup");
+        for e in std::fs::read_dir(carpeta).into_iter().flatten().flatten() {
+            let nombre = e.file_name().to_string_lossy().into_owned();
+            if nombre.eq_ignore_ascii_case("desktop.ini") {
+                continue;
+            }
+            v.push(Arranque { nombre, comando: e.path().to_string_lossy().into_owned(), raiz, lista: "StartupFolder" });
+        }
+    }
+    v
+}
