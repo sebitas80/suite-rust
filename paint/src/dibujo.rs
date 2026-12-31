@@ -174,4 +174,28 @@ impl Paint {
         }
     }
 
+    fn texto_de_boton(&mut self, l: &Lienzo, r: Rect, z: Z, texto: &str) {
+        if self.zonas.encima(z) {
+            l.redondo(r, 4.0, tema::RESALTE);
+        }
+        l.texto(texto, r, Estilo::new(13.0).centro(), tema::TINTA);
+        self.zonas.poner(r, z);
+    }
+
+    fn barra_de_menu(&mut self, l: &Lienzo, v: &Ventana) {
+        let tinta = if v.activa { tema::TINTA } else { tema::TINTA_APAGADA };
+        l.icono('\u{E790}', Rect::new(12.0, 0.0, 18.0, TITULO), 15.0, tema::acento());
+        let titulo = format!("{}{} - Paint", if self.doc.modificado() { "• " } else { "" }, self.nombre());
+        l.texto(&titulo, Rect::new(40.0, 0.0, v.ancho - 200.0, TITULO), Estilo::new(12.0), tinta);
+        let y = TITULO + 4.0;
+        self.texto_de_boton(l, Rect::new(8.0, y, 64.0, 32.0), Z::MenuArchivo, "Archivo");
+        self.texto_de_boton(l, Rect::new(74.0, y, 56.0, 32.0), Z::MenuEditar, "Editar");
+        self.texto_de_boton(l, Rect::new(132.0, y, 44.0, 32.0), Z::MenuVer, "Ver");
+        l.linea(184.0, y + 8.0, 184.0, y + 24.0, tema::DIVISOR, 1.0);
+        let (atras, adelante) = (self.doc.puede_deshacer() || self.forma_viva.is_some(), self.doc.puede_rehacer());
+        self.boton(l, Rect::new(192.0, y, 34.0, 32.0), Z::Guardar, '\u{E74E}', 15.0, true, false);
+        self.boton(l, Rect::new(230.0, y, 34.0, 32.0), Z::Deshacer, '\u{E7A7}', 15.0, atras, false);
+        self.boton(l, Rect::new(268.0, y, 34.0, 32.0), Z::Rehacer, '\u{E7A6}', 15.0, adelante, false);
+    }
+
 }
