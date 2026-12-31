@@ -148,3 +148,30 @@ pub struct Fechas {
     /// Calendario abierto: para cuál fecha (`Z::Desde` o `Z::Hasta`) y el mes que se ve.
     pub calendario: Option<(Z, Fecha)>,
 }
+
+pub struct Calculadora {
+    pub hwnd: HWND,
+    pub calc: Calc,
+    pub vista: Pantalla,
+    pub zonas: Zonas<Z>,
+    pub pulsado: Option<Z>,
+    /// Panel de navegación abierto.
+    pub nav: Option<Desplazamiento>,
+    /// Historial o memoria abiertos encima (ventana angosta).
+    pub panel: bool,
+    pub en_memoria: bool,
+    pub desp_panel: Desplazamiento,
+    /// La ventana es ancha: el panel va al costado.
+    pub al_costado: bool,
+    pub flotante: Option<Flotante>,
+    pub segunda: bool,
+    pub segunda_trig: bool,
+    pub hiperbolica: bool,
+    pub bits: bool,
+    pub conv: Conversion,
+    pub fechas: Fechas,
+    pub lista: Option<Lista>,
+    pub menu: Option<Menu>,
+    pub oscuro: bool,
+    pub compacta: bool,
+}
