@@ -64,3 +64,13 @@ pub enum Z {
     Panel,
     Pagina(pagina::P),
 }
+
+mod cmd {
+    pub const NUEVA: u32 = 1;
+    pub const VENTANA: u32 = 2;
+    pub const ABRIR: u32 = 3;
+    pub const GUARDAR: u32 = 4;
+    pub const GUARDAR_COMO: u32 = 5;
+    pub const GUARDAR_TODO: u32 = 6;
+    pub const PAGINA: u32 = 7;
+}
