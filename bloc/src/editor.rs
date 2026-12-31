@@ -48,3 +48,14 @@ impl Vista {
 pub fn a_u16(s: &str, col: usize) -> usize {
     s[..col].encode_utf16().count()
 }
+
+pub fn de_u16(s: &str, unidades: usize) -> usize {
+    let mut n = 0;
+    for (i, c) in s.char_indices() {
+        if n >= unidades {
+            return i;
+        }
+        n += c.len_utf16();
+    }
+    s.len()
+}
