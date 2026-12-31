@@ -513,4 +513,13 @@ impl Calculadora {
         self.menu = Some(if self.oscuro { m.oscuro() } else { m });
     }
 
+    fn accion_del_menu(&mut self, id: u32) {
+        self.menu = None;
+        match id {
+            1 => self.copiar(),
+            2 => self.pegar(),
+            _ => {}
+        }
+    }
+
 }
