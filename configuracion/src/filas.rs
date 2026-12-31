@@ -70,3 +70,14 @@ pub fn pagina(icono: char, titulo: impl Into<String>, detalle: impl Into<String>
 pub fn original(icono: char, titulo: impl Into<String>, detalle: impl Into<String>, uri: impl Into<String>) -> Fila {
     fila(icono, titulo, detalle, Control::Original(uri.into()))
 }
+
+pub fn barra(icono: char, titulo: impl Into<String>, detalle: impl Into<String>, parte: f32, texto: impl Into<String>) -> Fila {
+    fila(icono, titulo, detalle, Control::Barra(parte, texto.into()))
+}
+
+// ---------- ajustes que son un valor del registro del usuario ----------
+
+/// Interruptor sobre un número de `HKCU` (1 = sí).
+pub fn reg(icono: char, titulo: &str, detalle: &str, ruta: &'static str, nombre: &'static str, por_defecto: bool) -> Fila {
+    reg_con(icono, titulo, detalle, ruta, nombre, (1, 0), por_defecto, "")
+}
