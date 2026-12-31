@@ -513,4 +513,83 @@ impl Recortes {
         Respuesta::pintar()
     }
 
+    fn pulsar_boton(&mut self, z: Z) -> Respuesta {
+        match z {
+            Z::Nuevo => return self.capturar(),
+            Z::ElegirModo => {
+                let elementos = Modo::TODOS.iter().enumerate().map(|(i, &m)| Elemento::item(i as u32 + 1, m.nombre()).con_icono(m.glifo()).marca(self.modo == m)).collect();
+                self.menu = Some(self.menu_en(z, elementos));
+            }
+            Z::ElegirRetraso => {
+                let elementos = RETRASOS
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &s)| {
+                        let texto = if s == 0 { "Sin retraso".to_string() } else { format!("Retraso de {s} segundos") };
+                        Elemento::item(10 + i as u32, texto).opcion(self.retraso == s)
+                    })
+                    .collect();
+                self.menu = Some(self.menu_en(z, elementos));
+            }
+            Z::Mas => {
+                let elementos = vec![
+                    Elemento::item(20, "Abrir archivo").con_icono('\u{E8E5}').atajo("Ctrl+O"),
+                    Elemento::item(22, "Abrir la carpeta de capturas").con_icono('\u{E8B7}'),
+                    Elemento::Separador,
+                    Elemento::item(21, "Guardar capturas automáticamente").marca(self.guardar_solo),
+                ];
+                self.menu = Some(self.menu_en(z, elementos));
+            }
+            Z::Herramienta(h) => {
+                self.marco = None;
+                self.trazo = None;
+                // Volver a pulsar la elegida abre o cierra sus opciones.
+                if self.herramienta == h {
+                    match h {
+                        Herramienta::Boli | Herramienta::Resaltador | Herramienta::Formas => self.paleta = !self.paleta,
+                        _ => self.herramienta = Herramienta::Nada,
+                    }
+                } else {
+                    self.herramienta = h;
+                    self.paleta = h == Herramienta::Formas;
+                }
+            }
+            Z::Deshacer => {
+                if self.doc.as_mut().is_some_and(Documento::deshacer) {
+                    self.cambiada();
+                }
+            }
+            Z::Rehacer => {
+                if self.doc.as_mut().is_some_and(Documento::rehacer) {
+                    self.cambiada();
+                }
+            }
+            Z::Copiar => self.copiar(),
+            Z::Guardar => return self.pedir_guardar(),
+            Z::Color(i) => match self.herramienta {
+                Herramienta::Boli => self.boli.0 = i,
+                Herramienta::Resaltador => self.resaltador.0 = i,
+                Herramienta::Formas => self.formas.0 = i,
+                _ => {}
+            },
+            Z::Forma(f) => self.forma = f,
+            Z::AplicarRecorte => self.aplicar_recorte(),
+            Z::CancelarRecorte => self.marco = None,
+            Z::Capa(m) => {
+                self.modo = m;
+                self.guardar_ajustes();
+                if m == Modo::Completa {
+                    return self.recortar_seleccion();
+                }
+                if let Fase::Eligiendo(s) = &mut self.fase {
+                    s.desde = None;
+                    s.camino.clear();
+                }
+            }
+            Z::Cerrar => return self.cancelar_seleccion(),
+            Z::Grosor | Z::Imagen | Z::Fondo => {}
+        }
+        Respuesta::pintar()
+    }
+
 }
