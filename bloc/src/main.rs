@@ -170,3 +170,39 @@ enum Arrastre {
     Texto,
     Barra,
 }
+
+pub struct Bloc {
+    hwnd: HWND,
+    pestanas: Vec<Pestana>,
+    activa: usize,
+    siguiente_id: u64,
+    editor: Editor,
+    ajustes: Ajustes,
+    zonas: Zonas<Z>,
+    menu: Option<Menu>,
+    busqueda: Option<Busqueda>,
+    ir_a: Option<Campo>,
+    /// Lo último que se buscó, para F3 con el panel cerrado.
+    buscado: String,
+    mayusculas: bool,
+    envolver: bool,
+    en_pagina: bool,
+    pagina: pagina::Pagina,
+    barra: Desplazamiento,
+    pendiente: Rc<RefCell<Vec<Pendiente>>>,
+    /// Fue la primera en abrirse: la única que puede llevar la sesión.
+    primera: bool,
+    /// Lo está haciendo (según la configuración).
+    persistir: bool,
+    sesion: Sesion,
+    /// Desde cuándo hay cambios sin anotar en la sesión.
+    sucio: Option<Instant>,
+    anotado: Instant,
+    arrastre: Option<Arrastre>,
+    doble: Option<(Instant, f32, f32)>,
+    parpadeo: bool,
+    con_foco: bool,
+    aviso: Option<(String, Instant)>,
+    raton: (f32, f32),
+    titulo: String,
+}
