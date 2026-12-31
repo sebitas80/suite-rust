@@ -336,4 +336,34 @@ impl Num {
         Ok(x)
     }
 
+    pub fn exp(&self) -> Resultado {
+        if self.es_cero() {
+            return Ok(Num::entero(1));
+        }
+        if self.magnitud() > 5 {
+            return if self.neg { Ok(Num::cero()) } else { Err(Error::Desbordamiento) };
+        }
+        // e^x = 10^k · (e^(r/256))^256, con r chico.
+        let k = (self.a_f64() / std::f64::consts::LN_10).round() as i64;
+        if k > MAX_EXP as i64 {
+            return Err(Error::Desbordamiento);
+        }
+        if k < -(MAX_EXP as i64) {
+            return Ok(Num::cero());
+        }
+        let r = self.restar(&Num::entero(k).por(&Num::ln10())?)?.entre(&Num::entero(256))?;
+        let (mut suma, mut termino) = (Num::entero(1), Num::entero(1));
+        for n in 1..60 {
+            termino = termino.por(&r)?.entre(&Num::entero(n))?;
+            if termino.es_cero() || termino.magnitud() < -(PRECISION as i32) - 3 {
+                break;
+            }
+            suma = suma.sumar(&termino)?;
+        }
+        for _ in 0..8 {
+            suma = suma.por(&suma.clone())?;
+        }
+        suma.correr(k as i32)
+    }
+
 }
