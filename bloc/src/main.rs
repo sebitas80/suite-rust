@@ -1321,3 +1321,18 @@ impl Bloc {
         }
     }
 }
+
+fn alt_pulsada() -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_MENU};
+    unsafe { GetKeyState(VK_MENU.0 as i32) < 0 }
+}
+
+/// Nombre que se propone al guardar.
+fn nombre_para_guardar(p: &Pestana) -> String {
+    if p.ruta.is_some() {
+        return p.nombre();
+    }
+    let limpio: String = p.nombre().chars().filter(|c| !"\\/:*?\"<>|\t".contains(*c)).collect();
+    let limpio = limpio.trim().trim_end_matches('.').trim();
+    format!("{}.txt", if limpio.is_empty() { "Sin título" } else { limpio })
+}
