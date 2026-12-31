@@ -141,3 +141,14 @@ pub fn poner_u32(r: Raiz, ruta: &str, nombre: &str, v: u32) -> bool {
         }
     })
 }
+
+pub fn poner_texto(r: Raiz, ruta: &str, nombre: &str, v: &str) -> bool {
+    aplicar(&clave(r, ruta, nombre), v, || {
+        if r == Raiz::Equipo {
+            elevado(&["--registro", ruta, nombre, "sz", v])
+        } else {
+            let w: Vec<u8> = v.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect();
+            escribir(r, ruta, nombre, REG_SZ, &w)
+        }
+    })
+}
