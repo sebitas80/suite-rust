@@ -286,4 +286,14 @@ mod pruebas {
         assert_eq!(sobre(BLANCO, 0x8000_0000), 0xFF7F_7F7F);
     }
 
+    #[test]
+    fn balde_solo_la_mancha() {
+        let mut m = Mapa::nuevo(10, 10, BLANCO);
+        m.rellenar(Zona::nueva(4, 0, 1, 10), opaco(0));
+        let z = m.inundar(0, 0, opaco(0xFF0000));
+        assert_eq!(z, Zona::nueva(0, 0, 4, 10));
+        assert_eq!(m.en(3, 9), Some(opaco(0xFF0000)));
+        assert_eq!(m.en(5, 5), Some(BLANCO));
+    }
+
 }
