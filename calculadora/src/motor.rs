@@ -1063,4 +1063,34 @@ mod pruebas {
         espera(c, "(9)s", "3", "√(( 9 ))");
     }
 
+    #[test]
+    fn programador() {
+        let mut c = Calc::nueva();
+        c.cambiar_modo(Modo::Programador);
+        c.cambiar_base(16);
+        teclas(&mut c, "FF&F=");
+        assert_eq!(c.pantalla(), "F");
+        teclas(&mut c, "c1<4=");
+        assert_eq!(c.pantalla(), "10");
+        c.cambiar_base(10);
+        teclas(&mut c, "c0");
+        c.pulsar(Unaria(super::Unaria::No));
+        assert_eq!(c.pantalla(), "-1");
+        assert_eq!(c.en_base(&c.actual(), 16), "FFFF FFFF FFFF FFFF");
+        c.cambiar_bits(8);
+        assert_eq!((c.pantalla().as_str(), c.en_base(&c.actual(), 2).as_str()), ("-1", "1111 1111"));
+        teclas(&mut c, "c127+1=");
+        assert_eq!(c.pantalla(), "-128");
+        // No deja pasarse del tamaño de palabra.
+        teclas(&mut c, "c999");
+        assert_eq!(c.pantalla(), "99");
+        c.cambiar_bits(32);
+        teclas(&mut c, "c7/2=");
+        assert_eq!(c.pantalla(), "3");
+        c.alternar_bit(4);
+        assert_eq!((c.pantalla().as_str(), c.bits_actuales()), ("19", 0b10011));
+        teclas(&mut c, "c2+3*4=");
+        assert_eq!(c.pantalla(), "14");
+    }
+
 }
