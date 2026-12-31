@@ -409,4 +409,16 @@ mod pruebas {
         assert_eq!(como_copia_elevada(&a), Some(2));
     }
 
+    #[test]
+    fn la_copia_elevada_solo_escribe_lo_suyo() {
+        const CONSENT: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore";
+        const APROBADAS: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved";
+        assert!(permitida(r"SYSTEM\CurrentControlSet\Control\FileSystem", "LongPathsEnabled", "dword", "1"));
+        assert!(permitida(&format!(r"{CONSENT}\webcam"), "Value", "sz", "Deny"));
+        assert!(permitida(&format!(r"{APROBADAS}\Run"), "Programa", "bin", "3,0,0,0,0,0,0,0,0,0,0,0"));
+        assert!(!permitida(&format!(r"{CONSENT}\webcam\otra"), "Value", "sz", "Deny"));
+        assert!(!permitida(&format!(r"{CONSENT}\webcam"), "Value", "sz", "algo"));
+        assert!(!permitida(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", "Algo", "sz", "algo.exe"));
+        assert!(!permitida(r"SYSTEM\CurrentControlSet\Control\FileSystem", "Otra", "dword", "1"));
+    }
 }
