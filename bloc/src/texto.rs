@@ -331,4 +331,14 @@ impl Texto {
         Some(antes)
     }
 
+    pub fn rehacer(&mut self) -> Option<Pos> {
+        let c = self.deshechos.pop()?;
+        self.sacar(c.inicio, fin_de(c.inicio, &c.quitado));
+        self.meter(c.inicio, &c.puesto);
+        let fin = fin_de(c.inicio, &c.puesto);
+        self.hechos.push(c);
+        self.cortado = true;
+        Some(fin)
+    }
+
 }
