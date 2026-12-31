@@ -572,4 +572,73 @@ impl Calculadora {
         }
     }
 
+    /// Historial o memoria abiertos sobre el teclado (ventana angosta).
+    fn panel_encima(&mut self, l: &Lienzo, r: Rect, c: Colores) {
+        sombra(l, r);
+        l.redondo(r, 8.0, c.panel);
+        self.zonas.poner(r, Z::Fondo);
+        self.panel_de_historial(l, r.encoger(4.0), c);
+    }
+
+    fn panel_de_historial(&mut self, l: &Lienzo, r: Rect, c: Colores) {
+        if self.vista == Pantalla::Programador {
+            self.en_memoria = true;
+        }
+        let pestanas: &[(bool, &str)] = if self.vista == Pantalla::Programador { &[(true, "Memoria")] } else { &[(false, "Historial"), (true, "Memoria")] };
+        for (i, &(memoria, nombre)) in pestanas.iter().enumerate() {
+            let p = Rect::new(r.x + 8.0 + i as f32 * 92.0, r.y, 84.0, 34.0);
+            let estilo = Estilo::new(14.0).negrita();
+            self.texto_boton(l, p, Z::Pestana(memoria), nombre, true, estilo, c);
+            if self.en_memoria == memoria {
+                l.redondo(Rect::new(p.x + 32.0, p.abajo() - 3.0, 20.0, 3.0), 1.5, c.acento);
+            }
+        }
+        let lista = Rect::new(r.x, r.y + 40.0, r.w, (r.h - 80.0).max(0.0));
+        let memoria: Vec<String> = if self.en_memoria { self.calc.memoria.iter().map(|n| self.calc.formatear(n)).collect() } else { Vec::new() };
+        let historial: Vec<(String, String)> = if self.en_memoria { Vec::new() } else { self.calc.historial.iter().map(|h| (h.cuenta.clone(), self.calc.formatear(&h.resultado))).collect() };
+        let (n, alto) = if self.en_memoria { (memoria.len(), 76.0) } else { (historial.len(), 64.0) };
+        self.desp_panel.ajustar(lista, n as f32 * alto);
+        if n == 0 {
+            let texto = if self.en_memoria { "No hay nada guardado en la memoria" } else { "Todavía no hay historial" };
+            l.texto(texto, Rect::new(r.x + 16.0, lista.y + 8.0, r.w - 32.0, 40.0), Estilo::new(14.0).envuelto(), c.tinta);
+            return;
+        }
+        l.recortar(lista);
+        for i in 0..n {
+            let f = Rect::new(lista.x + 4.0, lista.y + i as f32 * alto - self.desp_panel.pos, lista.w - 16.0, alto - 4.0);
+            if f.abajo() < lista.y || f.y > lista.abajo() {
+                continue;
+            }
+            let visible = Rect::new(f.x, f.y.max(lista.y), f.w, f.abajo().min(lista.abajo()) - f.y.max(lista.y));
+            let z = Z::Entrada(i);
+            let sobre = self.zonas.encima(z) || matches!(self.zonas.sobre, Some(Z::ItemSumar(j) | Z::ItemRestar(j) | Z::ItemBorrar(j)) if j == i);
+            if sobre {
+                l.redondo(f, 4.0, c.resalte);
+            }
+            self.zonas.poner(visible, z);
+            let numero = Rect::new(f.x + 8.0, f.y + if self.en_memoria { 8.0 } else { 24.0 }, f.w - 16.0, 30.0);
+            let texto = if self.en_memoria {
+                &memoria[i]
+            } else {
+                let (cuenta, resultado) = &historial[i];
+                let chico = Estilo::new(13.0).der();
+                l.texto(&cola(l, cuenta, chico, f.w - 16.0), Rect::new(f.x + 8.0, f.y + 4.0, f.w - 16.0, 20.0), chico, c.suave);
+                resultado
+            };
+            l.texto(texto, numero, ajustar(l, texto, Estilo::new(20.0).negrita().der(), 11.0, 20.0, numero.w), c.tinta);
+            if self.en_memoria && sobre {
+                for (k, (z, nombre)) in [(Z::ItemBorrar(i), "MC"), (Z::ItemSumar(i), "M+"), (Z::ItemRestar(i), "M−")].into_iter().enumerate() {
+                    let b = Rect::new(f.derecha() - 144.0 + k as f32 * 46.0, f.y + 42.0, 44.0, 26.0);
+                    if b.y >= lista.y && b.abajo() <= lista.abajo() {
+                        l.redondo(b, 4.0, c.numero[0]);
+                        self.texto_boton(l, b, z, nombre, true, Estilo::new(12.0), c);
+                    }
+                }
+            }
+        }
+        l.fin_recorte();
+        self.desp_panel.pintar(l, c.suave);
+        self.icono_boton(l, Rect::new(r.derecha() - 44.0, r.abajo() - 38.0, 40.0, 34.0), Z::Borrar, '\u{E74D}', 16.0, c);
+    }
+
 }
