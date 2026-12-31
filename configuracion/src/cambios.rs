@@ -382,4 +382,22 @@ mod pruebas {
         assert_eq!(leer_bytes(Raiz::Usuario, r"Software\NoExiste", "B"), Some(vec![2, 0, 255]));
     }
 
+    #[test]
+    fn el_registro_se_escribe_de_verdad() {
+        use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RegDeleteKeyW};
+        // Una clave propia, que se borra al final: no es ningún ajuste de Windows.
+        const CLAVE: &str = r"Software\SuiteRustPruebas";
+        let texto: Vec<u8> = "año".encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect();
+        assert!(escribir(Raiz::Usuario, CLAVE, "N", REG_DWORD, &7u32.to_le_bytes()));
+        assert!(escribir(Raiz::Usuario, CLAVE, "T", REG_SZ, &texto));
+        assert!(escribir(Raiz::Usuario, CLAVE, "B", REG_BINARY, &[3, 0, 255]));
+        let numero = leer(Raiz::Usuario, CLAVE, "N", RRF_RT_REG_DWORD).map(|v| v.1);
+        let escrito = leer(Raiz::Usuario, CLAVE, "T", RRF_RT_REG_SZ).map(|v| v.1);
+        let bytes = leer(Raiz::Usuario, CLAVE, "B", RRF_RT_REG_BINARY).map(|v| v.1);
+        let _ = unsafe { RegDeleteKeyW(HKEY_CURRENT_USER, &HSTRING::from(CLAVE)) };
+        assert_eq!(numero, Some(vec![7, 0, 0, 0]));
+        assert_eq!(escrito, Some(texto));
+        assert_eq!(bytes, Some(vec![3, 0, 255]));
+    }
+
 }
