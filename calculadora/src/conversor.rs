@@ -267,4 +267,12 @@ mod pruebas {
         assert_eq!(conv("Volumen", "Cucharadas (Reino Unido)", "Cucharaditas (Reino Unido)", "1"), "3");
     }
 
+    #[test]
+    fn los_pares_por_defecto_existen() {
+        for c in CATEGORIAS {
+            assert!(c.par.0 < c.unidades.len() && c.par.1 < c.unidades.len(), "{}", c.nombre);
+        }
+        let v = &CATEGORIAS[0];
+        assert_eq!((v.unidades[v.par.0].nombre, v.unidades[v.par.1].nombre), ("Litros", "Galones (EE. UU.)"));
+    }
 }
