@@ -136,4 +136,16 @@ impl Documento {
         }
         self.futuro.clear();
     }
+    pub fn deshacer(&mut self) -> bool {
+        let Some(antes) = self.pasado.pop() else { return false };
+        self.futuro.push((std::mem::replace(&mut self.marcas, antes.0), std::mem::replace(&mut self.recorte, antes.1)));
+        self.recomponer();
+        true
+    }
+    pub fn rehacer(&mut self) -> bool {
+        let Some(luego) = self.futuro.pop() else { return false };
+        self.pasado.push((std::mem::replace(&mut self.marcas, luego.0), std::mem::replace(&mut self.recorte, luego.1)));
+        self.recomponer();
+        true
+    }
 }
