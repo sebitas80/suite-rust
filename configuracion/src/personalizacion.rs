@@ -139,3 +139,20 @@ fn avisar_colores() {
 fn claro(nombre: &str) -> bool {
     cambios::leer_u32(Raiz::Usuario, PERSONALIZAR, nombre) != Some(0)
 }
+
+fn poner_claro(nombre: &str, si: bool) {
+    cambios::poner_u32(Raiz::Usuario, PERSONALIZAR, nombre, u32::from(si));
+    avisar_colores();
+}
+
+/// La paleta de Windows 11 (RRGGBB).
+const PALETA: [(&str, u32); 32] = [
+    ("Azul predeterminado", 0x0078D4), ("Azul marino", 0x0063B1), ("Azul frío", 0x0099BC), ("Azul turquesa", 0x00B7C3),
+    ("Turquesa", 0x038387), ("Verde menta", 0x00B294), ("Verde césped", 0x00CC6A), ("Verde", 0x107C10),
+    ("Verde pradera", 0x498205), ("Verde musgo", 0x486860), ("Amarillo dorado", 0xFFB900), ("Oro", 0xFF8C00),
+    ("Naranja", 0xF7630C), ("Calabaza", 0xCA5010), ("Ladrillo", 0xDA3B01), ("Salmón", 0xEF6950),
+    ("Rojo ladrillo", 0xD13438), ("Rojo", 0xE81123), ("Frambuesa", 0xC30052), ("Rosa brillante", 0xEA005E),
+    ("Rosa", 0xE3008C), ("Ciruela", 0xBF0077), ("Orquídea", 0xC239B3), ("Violeta", 0x881798),
+    ("Púrpura", 0x744DA9), ("Iris", 0x8764B8), ("Púrpura sombra", 0x8E8CD8), ("Gris azulado", 0x68768A),
+    ("Gris tormenta", 0x4C4A48), ("Gris", 0x7A7574), ("Arena", 0x847545), ("Salvia", 0x647C64),
+];
