@@ -78,3 +78,21 @@ pub fn en_otro_hilo<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -
     .join()
     .ok()
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn se_lee_una_vez_y_queda() {
+        static G: Guardado<u32> = Guardado::nuevo();
+        let antes = listas();
+        assert_eq!(G.pedir(|| 7), None);
+        while listas() == antes {
+            std::thread::yield_now();
+        }
+        assert_eq!(G.pedir(|| 9), Some(7));
+        G.olvidar();
+        assert_eq!(G.pedir(|| 9), None);
+    }
+}
