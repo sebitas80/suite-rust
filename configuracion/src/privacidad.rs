@@ -149,3 +149,14 @@ fn busqueda() -> Vec<Fila> {
         original('\u{E721}', "Qué carpetas se buscan", "Indexación de archivos", "ms-settings:cortana-windowssearch"),
     ]
 }
+
+// ---------- permisos ----------
+
+fn permitido(raiz: Raiz, ruta: &str) -> bool {
+    cambios::leer_texto(raiz, ruta, "Value").is_none_or(|v| v != "Deny")
+}
+
+fn global(permiso: &str) -> bool {
+    let r = format!(r"{PERMISOS}\{permiso}");
+    permitido(Raiz::Usuario, &r) && permitido(Raiz::Equipo, &r)
+}
