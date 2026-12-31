@@ -734,3 +734,15 @@ fn avanzada() -> Vec<Fila> {
     f.push(original('\u{E777}', "Restablecer la red", "Reinstala los adaptadores", "ms-settings:network-status"));
     f
 }
+
+#[cfg(test)]
+mod pruebas {
+    #[test]
+    fn el_perfil_escapa_lo_raro() {
+        let x = super::perfil_xml("Casa & <Familia>", "a\"b'c1234", false);
+        assert!(x.contains("<name>Casa &amp; &lt;Familia&gt;</name>"));
+        assert!(x.contains("<keyMaterial>a&quot;b&apos;c1234</keyMaterial>"));
+        assert!(x.contains("WPA2PSK"));
+        assert!(super::perfil_xml("abierta", "", false).contains("<authentication>open</authentication>"));
+    }
+}
