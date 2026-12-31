@@ -167,3 +167,14 @@ fn en_renglon(s: &str, aguja: &[char], mayusculas: bool) -> Vec<(usize, usize)> 
     }
     salida
 }
+
+impl Texto {
+    pub fn de(s: &str) -> Texto {
+        let t = partir(s);
+        let salto = t.first().map_or(Salto::CrLf, |p| if p.1 == Salto::Nada { Salto::CrLf } else { p.1 });
+        let letras = letras_de(&t);
+        let lineas: Vec<Linea> = t.into_iter().map(|(texto, salto)| Linea { texto, salto, id: nuevo_id() }).collect();
+        Texto { lineas, salto, letras, hechos: Vec::new(), deshechos: Vec::new(), guardado: Some(0), cortado: false, version: 0 }
+    }
+
+}
