@@ -86,3 +86,15 @@ pub struct Config {
     vistas: usize,
     pub usuario: (String, String),
 }
+
+/// Para buscar sin importar mayúsculas ni tildes.
+fn simple(t: &str) -> String {
+    t.to_lowercase().chars().map(|c| match c {
+        'á' => 'a',
+        'é' => 'e',
+        'í' => 'i',
+        'ó' => 'o',
+        'ú' | 'ü' => 'u',
+        _ => c,
+    }).collect()
+}
