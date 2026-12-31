@@ -234,3 +234,14 @@ pub fn spi_numero(accion: SYSTEM_PARAMETERS_INFO_ACTION) -> u32 {
     spi_leer(accion, 0, &mut v);
     v
 }
+
+/// En las pruebas un ajuste se recuerda con el número de la acción que lo lee, que es la
+/// anterior a la que lo escribe.
+fn clave_spi(escribe: SYSTEM_PARAMETERS_INFO_ACTION) -> String {
+    format!("spi:{}", escribe.0 - 1)
+}
+
+/// Lo que se "puso" en una prueba, buscado por la acción que lee.
+pub fn spi_falso(lee: SYSTEM_PARAMETERS_INFO_ACTION) -> Option<String> {
+    falso(&format!("spi:{}", lee.0))
+}
