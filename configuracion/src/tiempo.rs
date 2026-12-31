@@ -274,3 +274,16 @@ fn voz() -> Vec<Fila> {
     f.push(original('\u{E720}', "Micrófono", "Configurarlo para hablar con Windows", "ms-settings:speech"));
     f
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn zonas_en_orden() {
+        assert_eq!(diferencia("(UTC-03:00) Buenos Aires"), -180);
+        assert_eq!(diferencia("(UTC+05:30) Chennai"), 330);
+        assert_eq!(diferencia("(UTC) Hora universal"), 0);
+        assert!(fecha_de_unix(0).contains("19"));
+    }
+}
