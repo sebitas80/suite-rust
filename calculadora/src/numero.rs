@@ -675,4 +675,21 @@ mod pruebas {
         Num::leer(s).unwrap()
     }
 
+    fn ver(r: Resultado) -> String {
+        r.unwrap().mostrar(32, '.', None, false)
+    }
+
+    #[test]
+    fn leer_y_mostrar() {
+        for s in ["0", "1", "-12.5", "1000000", "0.000001", "123456789.987654321"] {
+            assert_eq!(n(s).mostrar(32, '.', None, false), s);
+        }
+        assert_eq!(n("1234567.5").mostrar(16, ',', Some('.'), false), "1.234.567,5");
+        assert_eq!(n("1e16").mostrar(16, ',', Some('.'), false), "1,e+16");
+        assert_eq!(n("-2.5e-20").mostrar(16, ',', None, false), "-2,5e-20");
+        assert_eq!(n("12345").mostrar(16, '.', None, true), "1.2345e+4");
+        assert_eq!(Num::leer("1.e+3"), Num::leer("1000"));
+        assert_eq!(Num::leer("x"), None);
+    }
+
 }
