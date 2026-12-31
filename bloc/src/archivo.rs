@@ -7,3 +7,15 @@ use windows::Win32::Globalization::{GetACP, MULTI_BYTE_TO_WIDE_CHAR_FLAGS, Multi
 use windows::Win32::Storage::FileSystem::{REPLACE_FILE_FLAGS, ReplaceFileW};
 use windows::core::{BOOL, HSTRING, PCSTR};
 
+/// Más grande que esto no se abre: entero en memoria dejaría la app sin responder.
+const MAXIMO: u64 = 256 * 1024 * 1024;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Codificacion {
+    #[default]
+    Utf8,
+    Utf8Bom,
+    Utf16Le,
+    Utf16Be,
+    Ansi,
+}
