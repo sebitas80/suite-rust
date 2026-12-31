@@ -242,4 +242,20 @@ impl Editor {
         }
     }
 
+    /// La posición del texto bajo un punto de la ventana.
+    fn en(&mut self, t: &Texto, v: &Vista, x: f32, y: f32) -> (Pos, bool) {
+        let zona = self.zona();
+        let (mut i, mut arriba) = (v.arriba.min(t.lineas().len() - 1), zona.y - v.dentro);
+        while y < arriba && i > 0 {
+            i -= 1;
+            arriba -= self.alto(t, i);
+        }
+        while i + 1 < t.lineas().len() && y >= arriba + self.alto(t, i) {
+            arriba += self.alto(t, i);
+            i += 1;
+        }
+        let (u, atras) = self.parrafo(t, i).en(x - zona.x + v.izquierda, y - arriba);
+        (Pos { linea: i, col: de_u16(t.linea(i), u) }, atras)
+    }
+
 }
