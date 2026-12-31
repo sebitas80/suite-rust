@@ -165,3 +165,53 @@ fn peso(carpeta: &std::path::Path, cupo: &mut u32) -> u64 {
     }
     total
 }
+
+fn almacenamiento() -> Vec<Fila> {
+    let mut f = Vec::new();
+    let unidades = unsafe { GetLogicalDrives() };
+    for i in 0..26u8 {
+        if unidades & (1 << i) == 0 {
+            continue;
+        }
+        let letra = (b'A' + i) as char;
+        let raiz = HSTRING::from(format!("{letra}:\\"));
+        // Solo discos (fijos o de quitar); las de red y los CD pueden tardar.
+        let tipo = unsafe { GetDriveTypeW(&raiz) };
+        if tipo != 3 && tipo != 2 {
+            continue;
+        }
+        let (mut total, mut libre) = (0u64, 0u64);
+        if unsafe { GetDiskFreeSpaceExW(&raiz, None, Some(&mut total), Some(&mut libre)) }.is_err() || total == 0 {
+            continue;
+        }
+        let mut etiqueta = [0u16; 64];
+        let _ = unsafe { GetVolumeInformationW(&raiz, Some(&mut etiqueta), None, None, None, None) };
+        let nombre = String::from_utf16_lossy(&etiqueta).trim_end_matches('\0').to_string();
+        let nombre = if nombre.is_empty() { "Disco local".to_string() } else { nombre };
+        f.push(barra('\u{EDA2}', format!("{nombre} ({letra}:)"), format!("{} libres", tamano(libre)), 1.0 - libre as f32 / total as f32, format!("{} de {}", tamano(total - libre), tamano(total))));
+    }
+    f.push(grupo("Limpiar"));
+    let mut cupo = 20_000;
+    let temporales = peso(&std::env::temp_dir(), &mut cupo);
+    f.push(boton('\u{E74D}', "Archivos temporales", format!("{}{} en la carpeta temporal", if cupo == 0 { "Más de " } else { "" }, tamano(temporales)), "Liberador de espacio", || {
+        cambios::abrir_programa("cleanmgr.exe", "");
+    }));
+    let mut papelera = SHQUERYRBINFO { cbSize: size_of::<SHQUERYRBINFO>() as u32, ..Default::default() };
+    unsafe {
+        let _ = SHQueryRecycleBinW(PCWSTR::null(), &mut papelera);
+    }
+    let (bytes, cuantos) = (papelera.i64Size, papelera.i64NumItems);
+    f.push(boton('\u{E74D}', "Papelera de reciclaje", format!("{cuantos} elementos, {}", tamano(bytes as u64)), "Vaciar", move || {
+        if cuantos > 0 && shell::preguntar(crate::hwnd(), "Configuración", "¿Vaciar la papelera de reciclaje?", "Lo que tiene se borra para siempre.", "Vaciar") {
+            cambios::aplicar("papelera", "vaciada", || unsafe { SHEmptyRecycleBinW(Some(crate::hwnd()), PCWSTR::null(), 1).is_ok() });
+        }
+    }));
+    f.push(grupo("Sensor de almacenamiento"));
+    f.push(reg('\u{E9D9}', "Sensor de almacenamiento", "Libera espacio solo, borrando lo que no se necesita", ALMACEN, "01", false));
+    f.push(reg_lista('\u{E823}', "Ejecutar el sensor", "", ALMACEN, "2048", 0, &[("Cuando quede poco espacio", 0), ("Todos los días", 1), ("Todas las semanas", 7), ("Todos los meses", 30)], ""));
+    f.push(reg('\u{E74D}', "Borrar archivos temporales que las apps no usan", "", ALMACEN, "04", true));
+    f.push(reg_lista('\u{E74D}', "Vaciar de la papelera lo que lleve ahí", "", ALMACEN, "256", 30, &[("Nunca", 0), ("1 día", 1), ("14 días", 14), ("30 días", 30), ("60 días", 60)], ""));
+    f.push(reg_lista('\u{E896}', "Borrar de Descargas lo que no se abrió en", "", ALMACEN, "512", 0, &[("Nunca", 0), ("1 día", 1), ("14 días", 14), ("30 días", 30), ("60 días", 60)], ""));
+    f.push(original('\u{EDA2}', "Qué ocupa el espacio y más opciones", "Categorías, unidades nuevas, dónde se guarda", "ms-settings:storagesense"));
+    f
+}
