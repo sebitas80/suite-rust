@@ -752,4 +752,58 @@ impl Calculadora {
         self.boton(l, k(2, 4), Z::ConvComa, ",", Clase::Numero, true, c);
     }
 
+    fn fecha(&mut self, l: &Lienzo, r: Rect, c: Colores) {
+        let x = r.x + 16.0;
+        let ancho = r.w - 32.0;
+        let modo = if self.fechas.sumar { "Sumar o restar días" } else { "Diferencia entre fechas" };
+        self.desplegable(l, Rect::new(x, r.y + 4.0, ancho.min(250.0), 32.0), Z::ModoFecha, modo, c);
+        let etiqueta = |l: &Lienzo, y: f32, t: &str| l.texto(t, Rect::new(x, y, ancho, 20.0), Estilo::new(13.0), c.suave);
+        let fecha_boton = |yo: &mut Calculadora, l: &Lienzo, y: f32, z: Z, f: Fecha| {
+            let b = Rect::new(x, y, 190.0_f32.min(ancho), 32.0);
+            l.redondo(b, 4.0, if yo.zonas.encima(z) { c.numero[1] } else { c.numero[0] });
+            l.contorno(b, 4.0, c.borde);
+            l.texto(&f.corta(), Rect::new(b.x + 11.0, b.y, b.w - 40.0, b.h), Estilo::new(14.0), c.tinta);
+            l.icono('\u{E787}', Rect::new(b.derecha() - 32.0, b.y, 24.0, b.h), 14.0, c.suave);
+            yo.zonas.poner(b, z);
+        };
+        etiqueta(l, r.y + 52.0, "Desde");
+        fecha_boton(self, l, r.y + 74.0, Z::Desde, self.fechas.desde);
+        if !self.fechas.sumar {
+            etiqueta(l, r.y + 120.0, "Hasta");
+            fecha_boton(self, l, r.y + 142.0, Z::Hasta, self.fechas.hasta);
+            etiqueta(l, r.y + 194.0, "Diferencia");
+            let (detalle, dias) = fecha::texto_diferencia(self.fechas.desde, self.fechas.hasta);
+            let caja = Rect::new(x, r.y + 216.0, ancho, 56.0);
+            l.texto(&detalle, caja, Estilo::new(20.0).negrita().envuelto(), c.tinta);
+            if let Some(dias) = dias {
+                l.texto(&dias, Rect::new(x, r.y + 274.0, ancho, 20.0), Estilo::new(14.0), c.suave);
+            }
+            return;
+        }
+        for (i, (restar, nombre)) in [(false, "Sumar"), (true, "Restar")].into_iter().enumerate() {
+            let zona = Rect::new(x + i as f32 * 110.0, r.y + 116.0, 100.0, 28.0);
+            let z = Z::Restar(restar);
+            let (cx, cy) = (zona.x + 10.0, zona.y + 14.0);
+            if self.fechas.restar == restar {
+                l.circulo(cx, cy, 9.0, c.acento, None);
+                l.circulo(cx, cy, 4.0, c.numero[0], None);
+            } else {
+                l.circulo(cx, cy, 8.5, c.suave, Some(1.0));
+            }
+            l.texto(nombre, Rect::new(zona.x + 28.0, zona.y, zona.w - 28.0, zona.h), Estilo::new(14.0), c.tinta);
+            self.zonas.poner(zona, z);
+        }
+        let w = ((ancho - 16.0) / 3.0).min(100.0);
+        for (i, nombre) in ["Años", "Meses", "Días"].into_iter().enumerate() {
+            let bx = x + i as f32 * (w + 8.0);
+            l.texto(nombre, Rect::new(bx, r.y + 152.0, w, 20.0), Estilo::new(13.0), c.suave);
+            let cantidad = self.fechas.cantidad[i].to_string();
+            self.desplegable(l, Rect::new(bx, r.y + 174.0, w, 32.0), Z::Cantidad(i), &cantidad, c);
+        }
+        etiqueta(l, r.y + 224.0, "Fecha");
+        let [a, m, d] = self.fechas.cantidad;
+        let resultado = fecha::sumar(self.fechas.desde, if self.fechas.restar { -1 } else { 1 }, a, m, d);
+        l.texto(&resultado.larga(), Rect::new(x, r.y + 246.0, ancho, 56.0), Estilo::new(20.0).negrita().envuelto(), c.tinta);
+    }
+
 }
