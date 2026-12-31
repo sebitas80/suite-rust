@@ -39,4 +39,12 @@ impl Vista {
         self.atras = false;
         self.x_deseada = None;
     }
+    pub fn seleccionar(&mut self, a: Pos, b: Pos) {
+        self.ir(a, false);
+        self.ir(b, true);
+    }
+}
+
+pub fn a_u16(s: &str, col: usize) -> usize {
+    s[..col].encode_utf16().count()
 }
