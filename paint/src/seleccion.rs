@@ -222,4 +222,17 @@ impl Paint {
         }
     }
 
+    pub fn eliminar_seleccion(&mut self) {
+        if self.seleccion.is_none() {
+            return;
+        }
+        self.levantar();
+        let Some(s) = self.seleccion.take() else { return };
+        let (Some(base), Some(antes)) = (s.base, s.antes) else { return };
+        self.doc.mapa_mut().pegar(&base.copiar(s.tocada), s.tocada.x0, s.tocada.y0, false);
+        self.doc.componer(s.tocada);
+        self.doc.anotar(&antes, s.tocada);
+        self.miniaturas.clear();
+    }
+
 }
