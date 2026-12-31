@@ -40,7 +40,7 @@
   </picture>
 </p>
 
-Y cada app es un solo `.exe` de **menos de 1 MB**.
+Y cada app es un solo `.exe` de **entre 0,3 y 1,2 MB**.
 
 <details>
 <summary><b>Cómo se midió cada una</b></summary>
