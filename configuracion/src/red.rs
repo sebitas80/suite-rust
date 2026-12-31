@@ -317,3 +317,19 @@ fn conectar(perfil: String) {
         unsafe { WlanConnect(w.h, &w.interfaz, &p, None) == 0 }
     });
 }
+
+fn xml(t: &str) -> String {
+    t.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&apos;")
+}
+
+/// El perfil de una red nueva: abierta, WPA2 o WPA3 con contraseña.
+pub fn perfil_xml(nombre: &str, clave: &str, wpa3: bool) -> String {
+    let seguridad = if clave.is_empty() {
+        "<authEncryption><authentication>open</authentication><encryption>none</encryption><useOneX>false</useOneX></authEncryption>".to_string()
+    } else {
+        let auth = if wpa3 { "WPA3SAE" } else { "WPA2PSK" };
+        format!("<authEncryption><authentication>{auth}</authentication><encryption>AES</encryption><useOneX>false</useOneX></authEncryption><sharedKey><keyType>passPhrase</keyType><protected>false</protected><keyMaterial>{}</keyMaterial></sharedKey>", xml(clave))
+    };
+    let n = xml(nombre);
+    format!("<?xml version=\"1.0\"?><WLANProfile xmlns=\"http://www.microsoft.com/networking/WLAN/profile/v1\"><name>{n}</name><SSIDConfig><SSID><name>{n}</name></SSID></SSIDConfig><connectionType>ESS</connectionType><connectionMode>auto</connectionMode><MSM><security>{seguridad}</security></MSM></WLANProfile>")
+}
