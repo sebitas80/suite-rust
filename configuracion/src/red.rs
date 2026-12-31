@@ -33,3 +33,19 @@ pub fn pagina(id: &str) -> Vec<Fila> {
         _ => Vec::new(),
     }
 }
+
+// ---------- adaptadores ----------
+
+struct Adaptador {
+    /// El identificador `{…}`.
+    id: String,
+    nombre: String,
+    descripcion: String,
+    tipo: u32,
+    conectado: bool,
+    mac: String,
+    ips: Vec<IpAddr>,
+    puertas: Vec<IpAddr>,
+    dns: Vec<IpAddr>,
+    velocidad: u64,
+}
