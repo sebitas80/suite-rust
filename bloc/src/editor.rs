@@ -182,4 +182,24 @@ impl Editor {
         self.acotar(t, v);
     }
 
+    /// Que no quede un hueco abajo habiendo texto arriba para llenarlo.
+    fn acotar(&mut self, t: &Texto, v: &mut Vista) {
+        let n = t.lineas().len();
+        v.arriba = v.arriba.min(n - 1);
+        let visible = self.zona().h;
+        let (mut resto, mut i) = (-v.dentro, v.arriba);
+        while i < n && resto < visible {
+            resto += self.alto(t, i);
+            i += 1;
+        }
+        if resto < visible {
+            v.dentro -= visible - resto;
+            while v.dentro < 0.0 && v.arriba > 0 {
+                v.arriba -= 1;
+                v.dentro += self.alto(t, v.arriba);
+            }
+        }
+        v.dentro = v.dentro.max(0.0);
+    }
+
 }
