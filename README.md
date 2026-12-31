@@ -5,7 +5,8 @@
 <h1 align="center">Suite Rust para Windows 11</h1>
 
 <p align="center">
-  <b>Administrador de tareas, Fotos, Reproductor multimedia y Explorador de archivos, escritos de nuevo en Rust.</b><br>
+  <b>Nueve apps de Windows escritas de nuevo en Rust:</b> Administrador de tareas, Fotos, Reproductor, Explorador,<br>
+  Bloc de notas, Calculadora, Recortes, Paint y Configuración.<br>
   Se ven como los de Windows 11, gastan menos memoria y se pueden instalar aparte o en lugar de los originales.<br>
   <sub>(nombre provisorio)</sub>
 </p>
