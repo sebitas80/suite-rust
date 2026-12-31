@@ -33,3 +33,18 @@ impl Paso {
         }
     }
 }
+
+pub struct Documento {
+    /// De la de abajo a la de arriba.
+    pub capas: Vec<Capa>,
+    pub activa: usize,
+    /// Las capas juntas: como se ven y como se guardan.
+    pub vista: EnPantalla,
+    /// Hay partes transparentes (se dibuja un damero detrás).
+    pub translucida: bool,
+    hechos: Vec<(u64, Paso)>,
+    deshechos: Vec<(u64, Paso)>,
+    numero: u64,
+    /// El paso en que estaba al guardar (0 = sin tocar).
+    guardado: u64,
+}
