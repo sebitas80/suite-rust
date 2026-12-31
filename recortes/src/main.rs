@@ -302,4 +302,18 @@ impl Recortes {
         ventana::modo_oscuro(self.hwnd, oscuro);
     }
 
+    fn avisar(&mut self, texto: impl Into<String>) {
+        self.aviso = Some((texto.into(), Instant::now()));
+    }
+
+    /// Empieza una captura: se esconde y espera a que Windows termine de sacarla de la pantalla.
+    pub fn capturar(&mut self) -> Respuesta {
+        self.menu = None;
+        self.paleta = false;
+        self.marco = None;
+        self.trazo = None;
+        self.fase = Fase::Esperando(Instant::now() + Duration::from_millis(300) + Duration::from_secs(self.retraso));
+        Respuesta::luego(ventana::ocultar)
+    }
+
 }
