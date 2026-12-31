@@ -124,6 +124,7 @@ function Par([string]$id, [string]$abrir, [string]$proceso, [string]$paquete) {
 }
 if ($Solo -contains 'calculadora') { $r.calculadora = Par 'calculadora' 'shell:AppsFolder\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App' 'CalculatorApp' 'Microsoft.WindowsCalculator' }
 if ($Solo -contains 'recortes') { $r.recortes = Par 'recortes' 'shell:AppsFolder\Microsoft.ScreenSketch_8wekyb3d8bbwe!App' 'SnippingTool' 'Microsoft.ScreenSketch' }
+if ($Solo -contains 'paint') { $r.paint = Par 'paint' 'shell:AppsFolder\Microsoft.Paint_8wekyb3d8bbwe!App' 'mspaint' 'Microsoft.Paint' }
 $cpu = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name.Trim() -replace ' \d+-Core Processor$', ''
 $salida = [ordered]@{ fecha = (Get-Date -Format 'yyyy-MM-dd'); equipo = "$cpu, Windows 11"; piezas = $r }
 $json = $salida | ConvertTo-Json -Depth 6
