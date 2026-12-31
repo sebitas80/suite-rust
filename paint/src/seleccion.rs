@@ -143,4 +143,22 @@ impl Paint {
 
     // ---------- lo que se hace con la selección ----------
 
+    /// El color que queda donde se saca algo de la capa activa.
+    fn hueco(&self) -> Color {
+        if self.doc.activa == 0 { opaco(self.color2) } else { TRANSPARENTE }
+    }
+
+    /// Los píxeles seleccionados, recortados a su contorno.
+    pub fn pixeles_seleccionados(&self) -> Option<Mapa> {
+        let s = self.seleccion.as_ref()?;
+        let mut m = match &s.flotante {
+            Some(f) => f.escalar(s.caja.ancho(), s.caja.alto()),
+            None => self.doc.mapa().copiar(s.caja),
+        };
+        if let (Some(c), None) = (&s.contorno, &s.flotante) {
+            enmascarar(&mut m, c);
+        }
+        Some(m)
+    }
+
 }
