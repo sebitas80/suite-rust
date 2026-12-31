@@ -257,3 +257,41 @@ fn abrir_wlan() -> Option<Wlan> {
         }
     }
 }
+
+fn ssid(s: &DOT11_SSID) -> String {
+    String::from_utf8_lossy(&s.ucSSID[..(s.uSSIDLength as usize).min(32)]).into_owned()
+}
+
+/// Las redes a la vista, una por nombre. El error es el código de Windows.
+fn redes(w: &Wlan) -> Result<Vec<Red>, u32> {
+    unsafe {
+        let mut lista: *mut WLAN_AVAILABLE_NETWORK_LIST = std::ptr::null_mut();
+        let r = WlanGetAvailableNetworkList(w.h, &w.interfaz, 0, None, &mut lista);
+        if r != 0 || lista.is_null() {
+            return Err(r);
+        }
+        let todas = std::slice::from_raw_parts((*lista).Network.as_ptr(), (*lista).dwNumberOfItems as usize);
+        let mut v: Vec<Red> = Vec::new();
+        for n in todas {
+            let nombre = ssid(&n.dot11Ssid);
+            if nombre.is_empty() {
+                continue;
+            }
+            let conectada = n.dwFlags & WLAN_AVAILABLE_NETWORK_CONNECTED != 0;
+            let perfil = de_ancho(&n.strProfileName);
+            match v.iter_mut().find(|r| r.ssid == nombre) {
+                Some(r) => {
+                    r.senal = r.senal.max(n.wlanSignalQuality);
+                    r.conectada |= conectada;
+                    if r.perfil.is_empty() {
+                        r.perfil = perfil;
+                    }
+                }
+                None => v.push(Red { ssid: nombre, perfil, senal: n.wlanSignalQuality, segura: n.bSecurityEnabled.as_bool(), conectada, wpa3: n.dot11DefaultAuthAlgorithm == DOT11_AUTH_ALGO_WPA3_SAE }),
+            }
+        }
+        WlanFreeMemory(lista.cast());
+        v.sort_by_key(|r| (!r.conectada, std::cmp::Reverse(r.senal)));
+        Ok(v)
+    }
+}
