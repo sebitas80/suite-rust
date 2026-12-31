@@ -501,4 +501,18 @@ mod pruebas {
         Pos { linea, col }
     }
 
+    fn escribir(t: &mut Texto, en: Pos, s: &str) -> Pos {
+        t.reemplazar(en, en, partir(s), Tipo::Escribir, (en, en))
+    }
+
+    #[test]
+    fn ida_y_vuelta_con_saltos_mezclados() {
+        for s in ["", "a", "a\r\nb\nc\rd", "\n\n", "x\r\n", "\r\n\r\n"] {
+            assert_eq!(Texto::de(s).todo(), s);
+        }
+        assert_eq!(Texto::de("a\nb").salto, Salto::Lf);
+        assert_eq!(Texto::de("a").salto, Salto::CrLf);
+        assert_eq!(Texto::de("a\r\nb").letras(), 3);
+    }
+
 }
