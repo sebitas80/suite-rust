@@ -258,9 +258,16 @@ fn despachar(v: HWND, estado: &Estado, e: Evento) {
             let _ = InvalidateRect(Some(v), None, false);
         }
     }
+    accion(v, estado, r);
+}
+
+/// Ejecuta lo diferido de una respuesta (con la app libre) y avisa para releer.
+fn accion(v: HWND, estado: &Estado, r: Respuesta) {
     if let Some(f) = r.despues {
         f(v);
-        despachar(v, estado, Evento::Refrescar);
+        if unsafe { IsWindow(Some(v)) }.as_bool() {
+            despachar(v, estado, Evento::Refrescar);
+        }
     }
 }
 
