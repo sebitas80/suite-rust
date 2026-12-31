@@ -148,4 +148,14 @@ impl Documento {
         self.recomponer();
         true
     }
+    pub fn puede_deshacer(&self) -> bool {
+        !self.pasado.is_empty()
+    }
+    pub fn puede_rehacer(&self) -> bool {
+        !self.futuro.is_empty()
+    }
+    /// La esquina de lo que se ve dentro de la captura.
+    pub fn origen(&self) -> (f32, f32) {
+        self.recorte.map_or((0.0, 0.0), |z| (z.0 as f32, z.1 as f32))
+    }
 }
