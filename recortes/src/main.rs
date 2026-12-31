@@ -203,3 +203,16 @@ pub struct Recortes {
     /// Se anotan las respuestas de los diálogos para procesarlas al volver.
     elegido: Rc<RefCell<Option<Elegido>>>,
 }
+
+enum Elegido {
+    Abrir(PathBuf),
+    Guardar(PathBuf),
+}
+
+fn carpeta() -> PathBuf {
+    std::env::var_os("SUITE_DATOS")
+        .or_else(|| std::env::var_os("LOCALAPPDATA").map(|l| PathBuf::from(l).join("SuiteRust").into()))
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join("Recortes")
+}
