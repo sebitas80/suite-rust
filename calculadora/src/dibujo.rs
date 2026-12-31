@@ -266,4 +266,43 @@ impl Calculadora {
         }
     }
 
+    /// Alto de la cuenta más el número, según la ventana.
+    fn alto_visor(cuerpo: Rect, parte: f32) -> f32 {
+        (cuerpo.h * parte).clamp(66.0, 132.0).floor()
+    }
+
+    fn estandar(&mut self, l: &Lienzo, r: Rect, c: Colores) {
+        let visor = Self::alto_visor(r, 0.23);
+        self.visor(l, Rect::new(r.x, r.y, r.w, visor), c);
+        let mut y = r.y + visor;
+        if !self.compacta {
+            self.memoria(l, Rect::new(r.x + 4.0, y, r.w - 8.0, 30.0), c);
+            y += 34.0;
+        }
+        let area = Rect::new(r.x + 4.0, y, r.w - 8.0, r.abajo() - y - 4.0);
+        let k = |col, fila| celda(area, 4, 6, col, fila);
+        use Clase::{Funcion, Igual, Numero};
+        use Tecla::{Borrar, C, Ce, Coma, Porcentaje, Signo, Unaria as U};
+        for (col, t, texto) in [(0, Porcentaje, "\u{E94C}"), (1, Ce, "CE"), (2, C, "C"), (3, Borrar, "\u{E94F}")] {
+            self.tecla_en(l, k(col, 0), t, texto, Funcion, c);
+        }
+        for (col, t, texto) in [(0, U(Unaria::Inverso), "¹⁄ₓ"), (1, U(Unaria::Cuadrado), "x²"), (2, U(Unaria::Raiz), "²√x"), (3, Tecla::Operador(Op::Dividir), "\u{E94A}")] {
+            self.tecla_en(l, k(col, 1), t, texto, Funcion, c);
+        }
+        for (fila, op, texto) in [(2, Op::Multiplicar, "\u{E947}"), (3, Op::Restar, "\u{E949}"), (4, Op::Sumar, "\u{E948}")] {
+            self.tecla_en(l, k(3, fila), Tecla::Operador(op), texto, Funcion, c);
+        }
+        for d in 1..=9u8 {
+            let i = (d - 1) as usize;
+            self.tecla_en(l, k(i % 3, 4 - i / 3), Tecla::Digito(d), &d.to_string(), Numero, c);
+        }
+        self.tecla_en(l, k(0, 5), Signo, "⁺∕₋", Numero, c);
+        self.tecla_en(l, k(1, 5), Tecla::Digito(0), "0", Numero, c);
+        self.tecla_en(l, k(2, 5), Coma, ",", Numero, c);
+        self.tecla_en(l, k(3, 5), Tecla::Igual, "\u{E94E}", Igual, c);
+        if self.panel {
+            self.panel_encima(l, Rect::new(r.x, r.y + visor, r.w, r.h - visor), c);
+        }
+    }
+
 }
