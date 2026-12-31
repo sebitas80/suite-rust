@@ -568,3 +568,22 @@ fn leer_zona() -> Option<Zona> {
     }
     Some(zona)
 }
+
+/// Cambia el nombre o la contraseña de la zona.
+fn configurar_zona(nombre: Option<String>, clave: Option<String>) {
+    let anotado = nombre.clone().unwrap_or_else(|| "(clave)".into());
+    cambios::aplicar("zona:configuracion", anotado, || {
+        let cambiar = move || -> windows::core::Result<()> {
+            let m = manejador_de_zona()?;
+            let c = m.GetCurrentAccessPointConfiguration()?;
+            if let Some(n) = nombre {
+                c.SetSsid(&HSTRING::from(n))?;
+            }
+            if let Some(k) = clave {
+                c.SetPassphrase(&HSTRING::from(k))?;
+            }
+            m.ConfigureAccessPointAsync(&c)?.join()
+        };
+        fondo::en_otro_hilo(move || cambiar().is_ok()) == Some(true)
+    });
+}
