@@ -545,4 +545,15 @@ mod pruebas {
         assert!(!t.modificado());
     }
 
+    #[test]
+    fn borrar_seguido_se_deshace_junto() {
+        let mut t = Texto::de("abcdef");
+        for col in (3..6).rev() {
+            t.reemplazar(p(0, col), p(0, col + 1), partir(""), Tipo::Borrar, (p(0, col + 1), p(0, col + 1)));
+        }
+        assert_eq!(t.todo(), "abc");
+        assert_eq!(t.deshacer(), Some((p(0, 6), p(0, 6))));
+        assert_eq!(t.todo(), "abcdef");
+    }
+
 }
