@@ -1,5 +1,5 @@
 //! Piezas comunes: zonas sensibles, botones, deslizadores y barra de desplazamiento.
-use crate::lienzo::{Color, Lienzo, Rect};
+use crate::lienzo::{Color, Estilo, Lienzo, Rect};
 use crate::tema::{self, Paleta};
 
 /// Rectángulos que responden al puntero, anotados mientras se pinta.
@@ -95,6 +95,21 @@ pub fn radio(l: &Lienzo, x: f32, y: f32, si: bool, sobre: bool, acento: Color) {
     } else {
         l.circulo(x, y, 9.5, if sobre { tema::RESALTE } else { tema::TARJETA }, None);
         l.circulo(x, y, 9.5, tema::TINTA_APAGADA, Some(1.0));
+    }
+}
+
+/// Botón con texto; con `acento` es el destacado (relleno de color).
+pub fn boton(l: &Lienzo, r: Rect, texto: &str, sobre: bool, acento: Option<Color>) {
+    match acento {
+        Some(a) => {
+            l.redondo(r, 4.0, Color { a: if sobre { 0.9 } else { 1.0 }, ..a });
+            l.texto(texto, r, Estilo::new(14.0).centro(), tema::TARJETA);
+        }
+        None => {
+            l.redondo(r, 4.0, if sobre { tema::FONDO } else { tema::TARJETA });
+            l.contorno(r, 4.0, tema::BORDE_TARJETA);
+            l.texto(texto, r, Estilo::new(14.0).centro(), tema::TINTA);
+        }
     }
 }
 
