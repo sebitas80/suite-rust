@@ -81,3 +81,19 @@ pub fn barra(icono: char, titulo: impl Into<String>, detalle: impl Into<String>,
 pub fn reg(icono: char, titulo: &str, detalle: &str, ruta: &'static str, nombre: &'static str, por_defecto: bool) -> Fila {
     reg_con(icono, titulo, detalle, ruta, nombre, (1, 0), por_defecto, "")
 }
+
+/// Como [`reg`], avisando a Windows para que se aplique enseguida.
+pub fn reg_avisa(icono: char, titulo: &str, detalle: &str, ruta: &'static str, nombre: &'static str, por_defecto: bool, aviso: &'static str) -> Fila {
+    reg_con(icono, titulo, detalle, ruta, nombre, (1, 0), por_defecto, aviso)
+}
+
+/// Interruptor con los números que valen "sí" y "no".
+pub fn reg_con(icono: char, titulo: &str, detalle: &str, ruta: &'static str, nombre: &'static str, valores: (u32, u32), por_defecto: bool, aviso: &'static str) -> Fila {
+    let actual = cambios::leer_u32(Raiz::Usuario, ruta, nombre).map_or(por_defecto, |v| v != valores.1);
+    interruptor(icono, titulo, detalle, actual, move |si| {
+        cambios::poner_u32(Raiz::Usuario, ruta, nombre, if si { valores.0 } else { valores.1 });
+        if !aviso.is_empty() {
+            cambios::avisar(aviso);
+        }
+    })
+}
