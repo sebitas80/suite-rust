@@ -151,3 +151,15 @@ pub struct Anotada {
     pub seleccion: ((usize, usize), (usize, usize)),
     pub arriba: usize,
 }
+
+fn texto_de(carpeta: &Path, id: u64) -> PathBuf {
+    carpeta.join(format!("texto-{id}.txt"))
+}
+
+/// La sesión en disco; recuerda qué textos escribió o leyó, que son los únicos que puede borrar.
+#[derive(Default)]
+pub struct Sesion {
+    carpeta: PathBuf,
+    /// id → versión del texto ya escrito.
+    escritos: HashMap<u64, u64>,
+}
