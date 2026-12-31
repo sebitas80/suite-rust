@@ -323,4 +323,13 @@ impl Paint {
         }
     }
 
+    pub fn rehacer(&mut self) {
+        self.asentar();
+        if self.doc.rehacer() {
+            self.miniaturas.clear();
+        }
+    }
+
+    // ---------- coordenadas ----------
+
 }
