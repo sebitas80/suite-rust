@@ -80,4 +80,15 @@ impl Zona {
         }
     }
 
+    pub fn cortar(self, o: Zona) -> Zona {
+        Zona { x0: self.x0.max(o.x0), y0: self.y0.max(o.y0), x1: self.x1.min(o.x1), y1: self.y1.min(o.y1) }
+    }
+
+    pub fn contiene(self, x: i32, y: i32) -> bool {
+        x >= self.x0 && x < self.x1 && y >= self.y0 && y < self.y1
+    }
+
+    pub fn corrida(self, dx: i32, dy: i32) -> Zona {
+        Zona { x0: self.x0 + dx, y0: self.y0 + dy, x1: self.x1 + dx, y1: self.y1 + dy }
+    }
 }
