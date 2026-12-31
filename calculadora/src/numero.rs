@@ -383,4 +383,26 @@ impl Num {
         y.sumar(&Num::entero(grado as i64).por(&Num::ln10())?)
     }
 
+    pub fn log10(&self) -> Resultado {
+        // Las potencias exactas de diez dan un entero exacto.
+        if !self.neg && self.d == [1] {
+            return Ok(Num::entero(self.exp as i64));
+        }
+        self.ln()?.entre(&Num::ln10())
+    }
+
+    fn potencia_entera(&self, n: i64) -> Resultado {
+        let (mut base, mut k, mut r) = (self.clone(), n.unsigned_abs(), Num::entero(1));
+        while k > 0 {
+            if k & 1 == 1 {
+                r = r.por(&base)?;
+            }
+            k >>= 1;
+            if k > 0 {
+                base = base.por(&base.clone())?;
+            }
+        }
+        if n < 0 { Num::entero(1).entre(&r) } else { Ok(r) }
+    }
+
 }
