@@ -123,4 +123,25 @@ impl Paint {
         }
     }
 
+    pub fn soltar_lienzo(&mut self, accion: Accion) {
+        match accion {
+            Accion::Trazo(t) => {
+                self.doc.anotar(&t.original, t.mascara.usada);
+                self.miniaturas.clear();
+            }
+            Accion::Lienzo { tamano, .. } => self.cambiar_lienzo(tamano.0, tamano.1),
+            Accion::Forma => {
+                if let Some(f) = &mut self.forma_viva {
+                    // Una forma sin arrastrar no es nada.
+                    if f.forma != Forma::Poligono && (f.a.0 - f.b.0).hypot(f.a.1 - f.b.1) < 1.0 {
+                        self.descartar_forma();
+                    }
+                }
+            }
+            otra => self.soltar_seleccion(otra),
+        }
+    }
+
+    // ---------- lápiz, pinceles y borrador ----------
+
 }
