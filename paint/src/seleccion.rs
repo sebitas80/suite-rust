@@ -358,4 +358,27 @@ impl Paint {
         self.redibujar_texto();
     }
 
+    pub fn redibujar_texto(&mut self) {
+        let (color, fondo) = (opaco(self.color1), self.fondo_texto.then(|| opaco(self.color2)));
+        let Some(c) = &mut self.cuadro else { return };
+        let e = texto::escribir(&c.texto, &self.fuente, c.ancho, c.cursor);
+        c.alto = e.mascara.alto;
+        c.lugar = e.cursor;
+        let nueva = Zona::nueva(c.x, c.y, c.ancho, c.alto).cortar(self.doc.entera());
+        let zona = nueva.unir(c.pintado);
+        c.pintado = nueva;
+        let capa = self.doc.mapa_mut();
+        capa.pegar(&c.original.copiar(zona), zona.x0, zona.y0, false);
+        for y in nueva.y0..nueva.y1 {
+            for x in nueva.x0..nueva.x1 {
+                let i = capa.indice(x, y);
+                if let Some(f) = fondo {
+                    capa.px[i] = f;
+                }
+                capa.px[i] = sobre(capa.px[i], atenuar(color, e.mascara.en(x - c.x, y - c.y)));
+            }
+        }
+        self.doc.componer(zona);
+    }
+
 }
