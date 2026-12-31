@@ -81,4 +81,26 @@ impl Ajustes {
         t
     }
 
+    pub fn guardar(&self) {
+        let carpeta = archivo::carpeta();
+        if std::fs::create_dir_all(&carpeta).is_ok() {
+            let _ = archivo::escribir(&carpeta.join("ajustes.txt"), self.texto().as_bytes());
+        }
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn ida_y_vuelta() {
+        let mut a = Ajustes { tema: 2, familia: "Cascadia Mono".into(), negrita: true, puntos: 14.0, ajuste: false, zoom: 130, margenes: [1, 2, 3, 4], ..Default::default() };
+        a.recordar(Path::new("C:\\a.txt"));
+        a.recordar(Path::new("C:\\b.txt"));
+        a.recordar(Path::new("c:\\A.TXT"));
+        assert_eq!(a.recientes.len(), 2);
+        assert_eq!(Ajustes::de(&a.texto()), a);
+        assert_eq!(Ajustes::de("basura\npuntos=abc"), Ajustes::default());
+    }
 }
