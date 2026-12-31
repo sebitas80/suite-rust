@@ -31,3 +31,12 @@ pub fn sobre(abajo: Color, arriba: Color) -> Color {
         a => arriba + atenuar(abajo, (255 - a) as u8),
     }
 }
+
+/// Un rectángulo en píxeles; el borde derecho y el de abajo quedan fuera.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Zona {
+    pub x0: i32,
+    pub y0: i32,
+    pub x1: i32,
+    pub y1: i32,
+}
