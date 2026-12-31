@@ -474,4 +474,33 @@ impl Calculadora {
         Respuesta::pintar()
     }
 
+    /// ¿El clic fuera de algo abierto lo cierra? Devuelve si el clic ya se usó.
+    fn cerrar_lo_de_afuera(&mut self, x: f32, y: f32) -> bool {
+        let z = self.zonas.en(x, y);
+        if let Some(l) = &self.lista {
+            if !l.rect.contiene(x, y) {
+                self.lista = None;
+                return true;
+            }
+            return false;
+        }
+        if self.nav.is_some() && !matches!(z, Some(Z::ItemNav(_) | Z::Nav | Z::Fondo)) {
+            self.nav = None;
+            return true;
+        }
+        if self.fechas.calendario.is_some() && !matches!(z, Some(Z::Mes(_) | Z::Dia(_) | Z::Fondo)) {
+            self.fechas.calendario = None;
+            return true;
+        }
+        if self.flotante.is_some() && !matches!(z, Some(Z::Tecla(_) | Z::SegundaTrig | Z::Hiperbolica | Z::Desplegar(_) | Z::Fondo)) {
+            self.flotante = None;
+            return true;
+        }
+        if self.panel && !matches!(z, Some(Z::Fondo | Z::Pestana(_) | Z::Borrar | Z::Entrada(_) | Z::ItemSumar(_) | Z::ItemRestar(_) | Z::ItemBorrar(_) | Z::BotonHistorial)) {
+            self.panel = false;
+            return true;
+        }
+        false
+    }
+
 }
