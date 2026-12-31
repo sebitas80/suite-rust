@@ -110,3 +110,17 @@ struct Cambio {
     antes: (Pos, Pos),
     tipo: Tipo,
 }
+
+pub struct Texto {
+    lineas: Vec<Linea>,
+    /// El de los renglones nuevos: el primero que tenía el archivo.
+    pub salto: Salto,
+    letras: usize,
+    hechos: Vec<Cambio>,
+    deshechos: Vec<Cambio>,
+    /// Cuántos cambios había al guardar; `None` si ya no se puede volver a lo guardado.
+    guardado: Option<usize>,
+    cortado: bool,
+    /// Sube con cada cambio.
+    pub version: u64,
+}
