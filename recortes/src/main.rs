@@ -22,3 +22,14 @@ use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::UI::Shell::FOLDERID_Screenshots;
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Modo {
+    Rectangulo,
+    Ventana,
+    Completa,
+    Libre,
+}
+
+impl Modo {
+    pub const TODOS: [Modo; 4] = [Modo::Rectangulo, Modo::Ventana, Modo::Completa, Modo::Libre];
+}
