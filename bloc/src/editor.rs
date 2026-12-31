@@ -300,4 +300,13 @@ impl Editor {
         v.x_deseada = Some(x);
     }
 
+    /// Inicio y Fin van a las puntas de la fila que se ve, no del renglón entero.
+    pub fn punta_de_fila(&mut self, t: &Texto, v: &mut Vista, al_final: bool, extender: bool) {
+        let c = self.del_cursor(t, v);
+        let linea = v.cursor.linea;
+        let (u, atras) = self.parrafo(t, linea).en(if al_final { 1.0e7 } else { -1.0e7 }, c.y + c.h / 2.0);
+        v.ir(Pos { linea, col: de_u16(t.linea(linea), u) }, extender);
+        v.atras = al_final && atras;
+    }
+
 }
