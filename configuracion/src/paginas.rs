@@ -3,3 +3,37 @@ use crate::filas::*;
 use crate::indice::{self, SECCIONES};
 use crate::{apps, cuentas, dispositivos, juegos, personalizacion, privacidad, red, sistema, tiempo, update};
 
+pub fn existe(id: &str) -> bool {
+    SECCIONES.iter().any(|s| s.0 == id) || indice::PAGINAS.iter().any(|p| p.0 == id) || id.starts_with("privacidad/permisos/")
+}
+
+/// Las filas de una página, leyendo cómo está todo ahora.
+pub fn cargar(id: &str) -> Vec<Fila> {
+    if id == "inicio" {
+        return inicio();
+    }
+    let mut filas = match indice::seccion(id) {
+        "sistema" => sistema::pagina(id),
+        "dispositivos" => dispositivos::pagina(id),
+        "red" => red::pagina(id),
+        "personalizacion" => personalizacion::pagina(id),
+        "apps" => apps::pagina(id),
+        "cuentas" => cuentas::pagina(id),
+        "hora" => tiempo::pagina(id),
+        "juegos" => juegos::juegos(id),
+        "accesibilidad" => juegos::accesibilidad(id),
+        "privacidad" => privacidad::pagina(id),
+        "update" => update::pagina(id),
+        _ => Vec::new(),
+    };
+    // Las páginas que tienen hijas las listan: en las secciones primero (salvo Windows
+    // Update y Hora e idioma, que muestran antes cómo está todo), en las demás al final.
+    let hijas = indice::hijas(id).map(|p| pagina(p.2, p.1, p.3, p.0));
+    if id != "update" && id != "hora" && SECCIONES.iter().any(|s| s.0 == id) {
+        let mut todas: Vec<Fila> = hijas.collect();
+        todas.append(&mut filas);
+        return todas;
+    }
+    filas.extend(hijas);
+    filas
+}
