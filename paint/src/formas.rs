@@ -83,3 +83,23 @@ impl Forma {
         }
     }
 }
+
+/// Puntos de un arco de elipse de centro (cx, cy), del ángulo `de` al `a`.
+fn arco(cx: f32, cy: f32, rx: f32, ry: f32, de: f32, a: f32, pasos: u32) -> impl Iterator<Item = (f32, f32)> {
+    (0..=pasos).map(move |i| {
+        let t = de + (a - de) * i as f32 / pasos as f32;
+        (cx + rx * t.cos(), cy + ry * t.sin())
+    })
+}
+
+/// Estrella de `puntas` puntas; `adentro` es cuánto se meten los huecos (0 a 1).
+fn estrella(puntas: u32, adentro: f32) -> Vec<(f32, f32)> {
+    let p: Vec<(f32, f32)> = (0..puntas * 2)
+        .map(|i| {
+            let t = -PI / 2.0 + i as f32 * PI / puntas as f32;
+            let r = if i % 2 == 0 { 0.5 } else { 0.5 * adentro };
+            (r * t.cos(), r * t.sin())
+        })
+        .collect();
+    ajustar(p)
+}
