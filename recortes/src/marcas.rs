@@ -190,4 +190,14 @@ mod pruebas {
         Pixeles { ancho, alto, datos: vec![255; (ancho * alto * 4) as usize] }
     }
 
+    /// (B, G, R, A)
+    fn en(px: &Pixeles, x: u32, y: u32) -> [u8; 4] {
+        let i = ((y * px.ancho + x) * 4) as usize;
+        px.datos[i..i + 4].try_into().unwrap()
+    }
+
+    fn marca(tipo: Tipo, color: u32, grosor: f32, puntos: &[(f32, f32)]) -> Marca {
+        Marca { tipo, color, grosor, puntos: puntos.to_vec() }
+    }
+
 }
