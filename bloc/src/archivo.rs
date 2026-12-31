@@ -98,3 +98,38 @@ pub fn codificar(texto: &str, c: Codificacion) -> Option<Vec<u8>> {
         }
     })
 }
+
+pub fn leer(ruta: &Path) -> Result<(String, Codificacion), String> {
+    let datos = std::fs::metadata(ruta).map_err(|e| e.to_string())?;
+    if datos.len() > MAXIMO {
+        return Err("El archivo es demasiado grande para el Bloc de notas (más de 256 MB).".into());
+    }
+    Ok(decodificar(&std::fs::read(ruta).map_err(|e| e.to_string())?))
+}
+
+/// Guarda sin dejar nunca el archivo a medias: escribe al lado y lo cambia de una vez, conservando
+/// permisos y atributos. Si la carpeta no deja crear el de al lado, escribe encima.
+pub fn escribir(ruta: &Path, datos: &[u8]) -> std::io::Result<()> {
+    let mut nombre = ruta.file_name().unwrap_or_default().to_os_string();
+    nombre.push(format!(".{}.tmp", std::process::id()));
+    let temporal = ruta.with_file_name(nombre);
+    if std::fs::write(&temporal, datos).is_err() {
+        return std::fs::write(ruta, datos);
+    }
+    let hecho = if ruta.exists() {
+        if std::fs::metadata(ruta)?.permissions().readonly() {
+            let _ = std::fs::remove_file(&temporal);
+            return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "el archivo es de solo lectura"));
+        }
+        let (a, b) = (HSTRING::from(ruta), HSTRING::from(temporal.as_path()));
+        unsafe { ReplaceFileW(&a, &b, None, REPLACE_FILE_FLAGS(0), None, None) }.is_ok()
+    } else {
+        std::fs::rename(&temporal, ruta).is_ok()
+    };
+    if hecho {
+        return Ok(());
+    }
+    let r = std::fs::write(ruta, datos);
+    let _ = std::fs::remove_file(&temporal);
+    r
+}
