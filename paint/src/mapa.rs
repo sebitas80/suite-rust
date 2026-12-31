@@ -241,4 +241,16 @@ impl Mapa {
         r
     }
 
+    /// Estira la imagen a otro tamaño.
+    pub fn escalar(&self, ancho: i32, alto: i32) -> Mapa {
+        let (ancho, alto) = (ancho.max(1), alto.max(1));
+        if ancho == self.ancho && alto == self.alto {
+            return self.clone();
+        }
+        match imagenes::escalar(&self.a_pixeles(), ancho as u32, alto as u32) {
+            Ok(p) => Mapa::de_pixeles(&p),
+            Err(_) => self.copiar(Zona::nueva(0, 0, ancho, alto)),
+        }
+    }
+
 }
