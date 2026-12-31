@@ -587,3 +587,32 @@ fn configurar_zona(nombre: Option<String>, clave: Option<String>) {
         fondo::en_otro_hilo(move || cambiar().is_ok()) == Some(true)
     });
 }
+
+fn cobertura() -> Vec<Fila> {
+    let Some(z) = leer_zona() else {
+        return vec![
+            valor('\u{E704}', "No hay una conexión a Internet que compartir", ""),
+            original('\u{E704}', "Zona con cobertura móvil", "", "ms-settings:network-mobilehotspot"),
+        ];
+    };
+    let encendida = cambios::falso("zona").map_or(z.encendida, |v| v == "true");
+    let clave = z.clave.clone();
+    vec![
+        interruptor('\u{E704}', "Zona con cobertura móvil", "Compartir la conexión de este equipo por Wi-Fi", encendida, |si| {
+            cambios::aplicar("zona", si, || {
+                fondo::en_otro_hilo(move || manejador_de_zona().and_then(|m| if si { m.StartTetheringAsync() } else { m.StopTetheringAsync() }).and_then(|o| o.join()).is_ok()) == Some(true)
+            });
+        }),
+        texto('\u{E701}', "Nombre de la red", "Entrar para aplicarlo", z.nombre, |t| {
+            if !t.is_empty() {
+                configurar_zona(Some(t), None);
+            }
+        }),
+        texto('\u{E72E}', "Contraseña", "Al menos 8 letras", clave, |t| {
+            if t.len() >= 8 {
+                configurar_zona(None, Some(t));
+            }
+        }),
+        original('\u{E713}', "Más opciones", "Banda, apagado automático", "ms-settings:network-mobilehotspot"),
+    ]
+}
