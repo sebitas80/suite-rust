@@ -517,3 +517,36 @@ fn desinstalar(etiqueta: String, ruta: PathBuf) {
     cambios::borrar_valor(Raiz::Usuario, FUENTES, &etiqueta);
     avisar_fuentes();
 }
+
+fn fuentes() -> Vec<Fila> {
+    let mut f = vec![boton('\u{E710}', "Agregar fuentes", "Archivos .ttf, .otf o .ttc", "Examinar", || {
+        let a = shell::elegir_archivos(crate::hwnd(), &[("Fuentes", "*.ttf;*.otf;*.ttc")], true);
+        if !a.is_empty() {
+            instalar(a);
+        }
+    })];
+    let windows = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into())).join("Fonts");
+    for (raiz, titulo) in [(Raiz::Usuario, "Instaladas para vos"), (Raiz::Equipo, "Instaladas en el equipo")] {
+        let mut nombres = cambios::nombres(raiz, FUENTES);
+        nombres.sort_by_key(|n| n.to_lowercase());
+        if nombres.is_empty() {
+            continue;
+        }
+        f.push(grupo(format!("{titulo} ({})", nombres.len())));
+        for n in nombres {
+            let archivo = cambios::leer_texto(raiz, FUENTES, &n).unwrap_or_default();
+            let ruta = if archivo.contains('\\') { PathBuf::from(&archivo) } else { windows.join(&archivo) };
+            let bonito = n.trim_end_matches(" (TrueType)").trim_end_matches(" (OpenType)").to_string();
+            if raiz == Raiz::Usuario {
+                let (etiqueta, r) = (n.clone(), ruta.clone());
+                f.push(boton('\u{E8D2}', bonito, archivo, "Desinstalar", move || desinstalar(etiqueta.clone(), r.clone())));
+            } else {
+                let r = ruta.clone();
+                f.push(boton('\u{E8D2}', bonito, "", "Ver", move || {
+                    cambios::abrir_programa("fontview.exe", &format!("\"{}\"", r.display()));
+                }));
+            }
+        }
+    }
+    f
+}
