@@ -148,3 +148,15 @@ fn impresoras_instaladas() -> Vec<String> {
         todas.iter().filter_map(|p| p.pPrinterName.to_string().ok()).collect()
     }
 }
+
+fn impresora_predeterminada() -> String {
+    if let Some(v) = cambios::falso("impresora") {
+        return v;
+    }
+    let mut n = 1024u32;
+    let mut t = vec![0u16; 1024];
+    unsafe {
+        let _ = GetDefaultPrinterW(Some(PWSTR(t.as_mut_ptr())), &mut n);
+    }
+    de_ancho(&t)
+}
