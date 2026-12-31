@@ -263,3 +263,14 @@ fn escritura() -> Vec<Fila> {
         original('\u{E713}', "Más opciones de escritura", "Diccionario y atajos", "ms-settings:typing"),
     ]
 }
+
+fn voz() -> Vec<Fila> {
+    const VOCES: &str = r"SOFTWARE\Microsoft\Speech_OneCore\Voices\Tokens";
+    let mut f = vec![original('\u{E775}', "Idioma de voz", "Para hablar con Windows y para que te hable", "ms-settings:speech"), grupo("Voces instaladas")];
+    for t in cambios::subclaves(Raiz::Equipo, VOCES) {
+        let nombre = cambios::leer_texto(Raiz::Equipo, &format!(r"{VOCES}\{t}"), "").unwrap_or(t);
+        f.push(valor('\u{E720}', nombre, ""));
+    }
+    f.push(original('\u{E720}', "Micrófono", "Configurarlo para hablar con Windows", "ms-settings:speech"));
+    f
+}
