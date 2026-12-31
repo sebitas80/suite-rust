@@ -193,3 +193,16 @@ fn fila_de_perfil(a: &Adaptador) -> Option<Fila> {
         });
     }))
 }
+
+fn estado() -> Vec<Fila> {
+    let todos = adaptadores();
+    let activo = todos.iter().find(|a| a.conectado && !a.puertas.is_empty()).or_else(|| todos.iter().find(|a| a.conectado));
+    match activo {
+        Some(a) => {
+            let glifo = if a.tipo == WIFI { '\u{E701}' } else { '\u{E839}' };
+            let red = perfil_de_red(&a.id).map(|p| p.0).unwrap_or_else(|| a.nombre.clone());
+            vec![barra_de_estado(glifo, red, format!("{} · Conectado", a.nombre))]
+        }
+        None => vec![barra_de_estado('\u{EB55}', "Sin conexión".into(), "No estás conectado a ninguna red".into())],
+    }
+}
