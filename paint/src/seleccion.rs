@@ -34,3 +34,13 @@ impl Seleccion {
         }
     }
 }
+
+/// Deja transparente lo que queda fuera del contorno (en fracciones del mapa).
+fn enmascarar(m: &mut Mapa, contorno: &[(f32, f32)]) {
+    let mut mascara = Mascara::nueva(m.ancho, m.alto);
+    let puntos: Vec<(f32, f32)> = contorno.iter().map(|p| (p.0 * m.ancho as f32, p.1 * m.alto as f32)).collect();
+    mascara.poligono(&puntos, 255);
+    for (c, &v) in m.px.iter_mut().zip(&mascara.v) {
+        *c = atenuar(*c, v);
+    }
+}
