@@ -133,4 +133,27 @@ impl Paint {
         true
     }
 
+    pub fn al_volver(&mut self) -> Respuesta {
+        let elegido = self.elegido.borrow_mut().take();
+        match elegido {
+            Some(Elegido::Pregunta(Some(true), s)) => return self.guardar(s),
+            Some(Elegido::Pregunta(Some(false), s)) => return self.seguir(s),
+            Some(Elegido::Abrir(r)) => self.abrir(&r),
+            Some(Elegido::Guardar(r, s)) => {
+                if self.guardar_en(&r) {
+                    return self.seguir(s);
+                }
+            }
+            Some(Elegido::Pegar(r)) => {
+                if let Ok(mut f) = imagenes::cargar(&r, 16384) {
+                    self.pegar_mapa(Mapa::de_pixeles(&f.cuadros.swap_remove(0).0));
+                }
+            }
+            Some(Elegido::Pregunta(None, _)) | None => return Respuesta::nada(),
+        }
+        Respuesta::pintar()
+    }
+
+    // ---------- portapapeles ----------
+
 }
