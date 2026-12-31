@@ -260,4 +260,18 @@ impl Paint {
         p
     }
 
+    fn leer_ajustes(&mut self) {
+        let Ok(s) = std::fs::read_to_string(carpeta().join("ajustes.txt")) else { return };
+        for linea in s.lines() {
+            let Some((clave, valor)) = linea.split_once('=') else { continue };
+            match clave {
+                "reglas" => self.reglas = valor == "1",
+                "cuadricula" => self.cuadricula = valor == "1",
+                "estado" => self.barra_estado = valor == "1",
+                "propios" => self.propios = valor.split(',').filter_map(colores::de_hex).take(10).collect(),
+                _ => {}
+            }
+        }
+    }
+
 }
