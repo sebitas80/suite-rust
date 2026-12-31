@@ -182,7 +182,7 @@ async function hacer(accion, ids) {
     pintar();
     const r = accion === "instalar" ? await pywebview.api.instalar(id, eleccion[id].modo) : await pywebview.api.quitar(id);
     datos.estado = r.estado;
-    const configurar = accion === "instalar" && eleccion[id].modo === "reemplazar" && (id === "fotos" || id === "reproductor");
+    const configurar = accion === "instalar" && eleccion[id].modo === "reemplazar" && datos.piezas.find((p) => p.id === id).elegir;
     avisos[id] = r.error ? { texto: r.error, mal: true }
       : { texto: accion === "quitar" ? "Quitada. La de Windows quedó como estaba." : configurar ? "Instalada. Falta elegirla como predeterminada." : "Instalada.", configurar };
   }
