@@ -38,3 +38,23 @@ pub fn de_hsv(h: f32, s: f32, v: f32) -> u32 {
     let canal = |n: f32| ((n + v - c) * 255.0).round() as u32;
     canal(r) << 16 | canal(g) << 8 | canal(b)
 }
+
+/// "#RRGGBB" (con o sin el numeral) a color.
+pub fn de_hex(s: &str) -> Option<u32> {
+    let s = s.trim().trim_start_matches('#');
+    (s.len() == 6).then(|| u32::from_str_radix(s, 16).ok()).flatten()
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn ida_y_vuelta() {
+        for c in PALETA {
+            let (h, s, v) = a_hsv(c);
+            assert_eq!(de_hsv(h, s, v), c, "{c:06X}");
+        }
+        assert_eq!((de_hex("#3f48cc"), de_hex("abc")), (Some(0x3F48CC), None));
+    }
+}
