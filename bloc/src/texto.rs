@@ -515,4 +515,20 @@ mod pruebas {
         assert_eq!(Texto::de("a\r\nb").letras(), 3);
     }
 
+    #[test]
+    fn insertar_borrar_deshacer_y_rehacer() {
+        let original = "uno\ndos\r\ntres";
+        let mut t = Texto::de(original);
+        let fin = t.reemplazar(p(0, 1), p(2, 2), partir("X\nY"), Tipo::Otro, (p(0, 1), p(2, 2)));
+        assert_eq!(t.todo(), "uX\nYes");
+        assert_eq!(fin, p(1, 1));
+        assert_eq!(t.letras(), t.todo().replace("\r\n", "\n").chars().count());
+        assert_eq!(t.deshacer(), Some((p(0, 1), p(2, 2))));
+        assert_eq!(t.todo(), original);
+        assert!(!t.modificado());
+        assert_eq!(t.rehacer(), Some(p(1, 1)));
+        assert_eq!(t.todo(), "uX\nYes");
+        assert!(t.modificado());
+    }
+
 }
