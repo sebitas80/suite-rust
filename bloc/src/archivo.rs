@@ -294,4 +294,34 @@ mod pruebas {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    #[test]
+    fn la_sesion_vuelve_igual_y_no_borra_lo_ajeno() {
+        let dir = std::env::temp_dir().join(format!("suite-bloc-sesion-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("texto-99.txt"), "de otra sesión").unwrap();
+        let pestanas = [
+            Anotada { id: 1, propia: true, seleccion: ((0, 1), (2, 3)), arriba: 4, ..Default::default() },
+            Anotada { id: 2, ruta: Some("C:\\a b\\c.txt".into()), codificacion: Codificacion::Utf16Le, ..Default::default() },
+        ];
+        let uno = || "línea\r\notra".to_string();
+        let mut s = Sesion::nueva(dir.clone());
+        s.guardar(&pestanas, 1, &[(1, 7, &uno)]).unwrap();
+        let mut otra = Sesion::nueva(dir.clone());
+        let (leidas, activa) = otra.leer();
+        assert_eq!(activa, 1);
+        assert_eq!(leidas.len(), 2);
+        assert_eq!(leidas[0].0, pestanas[0]);
+        assert_eq!(leidas[0].1.as_deref(), Some("línea\r\notra"));
+        assert_eq!(leidas[1], (Anotada { id: 2, ruta: Some("C:\\a b\\c.txt".into()), codificacion: Codificacion::Utf16Le, ..Default::default() }, None));
+        // Al cerrar la primera se borra su texto, pero no el que no es de esta sesión.
+        otra.guardar(&pestanas[1..], 0, &[]).unwrap();
+        assert!(!dir.join("texto-1.txt").exists());
+        assert!(dir.join("texto-99.txt").exists());
+        // Sin lista, los textos sueltos se rescatan.
+        std::fs::remove_file(dir.join("sesion.txt")).unwrap();
+        let (rescatadas, _) = Sesion::nueva(dir.clone()).leer();
+        assert_eq!(rescatadas.len(), 1);
+        assert_eq!(rescatadas[0].1.as_deref(), Some("de otra sesión"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
