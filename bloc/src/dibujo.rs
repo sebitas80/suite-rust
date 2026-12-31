@@ -106,4 +106,20 @@ impl Bloc {
         icono(l, &mut self.zonas, mas, Z::Nueva, '\u{E710}');
     }
 
+    fn pintar_menu(&mut self, l: &Lienzo, v: &Ventana) {
+        l.rellenar(Rect::new(0.0, PESTANAS, v.ancho, MENU), CROMO);
+        let mut x = 8.0;
+        for (texto, z) in [("Archivo", Z::Archivo), ("Editar", Z::Editar), ("Ver", Z::Ver)] {
+            let ancho = (l.ancho_texto(texto, Estilo::new(14.0)) + 22.0).ceil();
+            let r = Rect::new(x, PESTANAS + 5.0, ancho, 30.0);
+            self.zonas.boton(l, r, z, true, tema::CLARO);
+            l.texto(texto, r, Estilo::new(14.0).centro(), tema::TINTA);
+            x += ancho + 4.0;
+        }
+        let ajustes = Rect::new(v.ancho - 44.0, PESTANAS + 5.0, 34.0, 30.0);
+        self.zonas.boton(l, ajustes, Z::Ajustes, true, tema::CLARO);
+        l.icono('\u{E713}', ajustes, 16.0, tema::TINTA);
+        l.linea(0.0, PESTANAS + MENU - 0.5, v.ancho, PESTANAS + MENU - 0.5, tema::DIVISOR, 1.0);
+    }
+
 }
