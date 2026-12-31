@@ -2,7 +2,7 @@
 # Abre y cierra SOLO lo que abre él; si una original ya está abierta, no la toca y queda "sin medir".
 # Uso: powershell -File instalador\medir.ps1 (con las apps ya compiladas: cargo build --release).
 # -Solo reproductor,explorador vuelve a medir solo esas y conserva el resto del archivo.
-param([string[]]$Solo = @('tareas', 'fotos', 'reproductor', 'explorador'))
+param([string[]]$Solo = @('tareas', 'fotos', 'reproductor', 'explorador', 'bloc', 'calculadora', 'recortes', 'paint', 'configuracion'))
 # Con -File las listas llegan como un solo texto separado por comas.
 $Solo = $Solo -split ','
 $raiz = Split-Path $PSScriptRoot
