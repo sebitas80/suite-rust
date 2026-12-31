@@ -66,3 +66,75 @@ fn renglones(texto: &str, ancho: i32, medir: impl Fn(&str) -> i32) -> Vec<(usize
     }
     r
 }
+
+/// Escribe el texto en un cuadro de `ancho` píxeles; `cursor` es su lugar en bytes dentro del texto.
+pub fn escribir(texto: &str, f: &Fuente, ancho: i32, cursor: usize) -> Escrito {
+    let ancho = ancho.clamp(1, 16384);
+    unsafe {
+        let dc = CreateCompatibleDC(None);
+        let letra = CreateFontW(
+            -((f.tamano * 96 + 36) as i32 / 72),
+            0,
+            0,
+            0,
+            if f.negrita { FW_BOLD.0 as i32 } else { FW_NORMAL.0 as i32 },
+            u32::from(f.cursiva),
+            u32::from(f.subrayado),
+            u32::from(f.tachado),
+            DEFAULT_CHARSET,
+            OUT_TT_PRECIS,
+            CLIP_DEFAULT_PRECIS,
+            ANTIALIASED_QUALITY,
+            0,
+            &HSTRING::from(f.familia.as_str()),
+        );
+        let anterior = SelectObject(dc, letra.into());
+        let medir = |s: &str| {
+            let u: Vec<u16> = s.encode_utf16().collect();
+            let mut t = SIZE::default();
+            if !u.is_empty() {
+                let _ = GetTextExtentPoint32W(dc, &u, &mut t);
+            }
+            t.cx
+        };
+        let mut medidas = TEXTMETRICW::default();
+        let _ = GetTextMetricsW(dc, &mut medidas);
+        let alto_renglon = (medidas.tmHeight + medidas.tmExternalLeading).max(1);
+        let filas = renglones(texto, ancho, medir);
+        let alto = (alto_renglon * filas.len() as i32).min(16384);
+        let mut mascara = Mascara::nueva(ancho, alto);
+        let i = filas.iter().rposition(|r| r.0 <= cursor).unwrap_or(0);
+        let x = medir(&texto[filas[i].0..cursor.clamp(filas[i].0, filas[i].1)]);
+        let lugar = (x.min(ancho - 1), i as i32 * alto_renglon, alto_renglon);
+
+        // Blanco sobre negro: cualquier canal es la cobertura.
+        let info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: ancho, biHeight: -alto, biPlanes: 1, biBitCount: 32, biCompression: BI_RGB.0, ..Default::default() },
+            ..Default::default()
+        };
+        let mut bits = std::ptr::null_mut();
+        if let Ok(mapa) = CreateDIBSection(Some(dc), &info, DIB_RGB_COLORS, &mut bits, None, 0) {
+            let antes = SelectObject(dc, mapa.into());
+            SetBkMode(dc, TRANSPARENT);
+            SetTextColor(dc, COLORREF(0x00FF_FFFF));
+            for (n, &(desde, hasta)) in filas.iter().enumerate() {
+                let u: Vec<u16> = texto[desde..hasta].encode_utf16().collect();
+                if !u.is_empty() {
+                    let _ = TextOutW(dc, 0, n as i32 * alto_renglon, &u);
+                }
+            }
+            let _ = GdiFlush();
+            let pixeles = std::slice::from_raw_parts(bits as *const u8, (ancho * alto) as usize * 4);
+            for (v, p) in mascara.v.iter_mut().zip(pixeles.chunks_exact(4)) {
+                *v = p[1];
+            }
+            mascara.usada = mascara.entera();
+            SelectObject(dc, antes);
+            let _ = DeleteObject(mapa.into());
+        }
+        SelectObject(dc, anterior);
+        let _ = DeleteObject(letra.into());
+        let _ = DeleteDC(dc);
+        Escrito { mascara, cursor: lugar }
+    }
+}
