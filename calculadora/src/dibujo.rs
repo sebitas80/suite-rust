@@ -641,4 +641,52 @@ impl Calculadora {
         self.icono_boton(l, Rect::new(r.derecha() - 44.0, r.abajo() - 38.0, 40.0, 34.0), Z::Borrar, '\u{E74D}', 16.0, c);
     }
 
+    fn navegacion(&mut self, l: &Lienzo, v: &Ventana, nav: &mut kit::controles::Desplazamiento, c: Colores) {
+        let r = Rect::new(0.0, TITULO, NAV, v.alto - TITULO);
+        sombra(l, r);
+        l.redondo(r, 8.0, c.panel);
+        self.zonas.poner(r, Z::Fondo);
+        self.icono_boton(l, Rect::new(4.0, TITULO + 2.0, 40.0, 36.0), Z::Nav, '\u{E700}', 16.0, c);
+        let lista = Rect::new(r.x, r.y + CABECERA, r.w, r.h - CABECERA - 4.0);
+        let calculo = [
+            (Pantalla::Estandar, '\u{E8EF}'),
+            (Pantalla::Cientifica, '\u{F196}'),
+            (Pantalla::Programador, '\u{E943}'),
+            (Pantalla::Fecha, '\u{E787}'),
+        ];
+        let conversores: Vec<(Pantalla, char)> = CATEGORIAS.iter().enumerate().map(|(i, k)| (Pantalla::Conversor(i), k.glifo)).collect();
+        nav.ajustar(lista, 2.0 * 32.0 + (calculo.len() + conversores.len()) as f32 * 38.0);
+        l.recortar(lista);
+        let mut y = lista.y - nav.pos;
+        for (titulo, items) in [("Calculadora", &calculo[..]), ("Convertidor", &conversores[..])] {
+            l.texto(titulo, Rect::new(r.x + 16.0, y, r.w - 32.0, 32.0), Estilo::new(14.0).negrita(), c.tinta);
+            y += 32.0;
+            for &(p, glifo) in items {
+                let f = Rect::new(r.x + 4.0, y, r.w - 14.0, 36.0);
+                y += 38.0;
+                if f.abajo() < lista.y || f.y > lista.abajo() {
+                    continue;
+                }
+                let z = Z::ItemNav(p);
+                if self.zonas.encima(z) || self.vista == p {
+                    l.redondo(f, 4.0, c.resalte);
+                }
+                if self.vista == p {
+                    l.redondo(Rect::new(f.x, f.y + 10.0, 3.0, 16.0), 1.5, c.acento);
+                }
+                let icono = Rect::new(f.x + 12.0, f.y, 20.0, f.h);
+                if glifo == '\u{2220}' {
+                    l.texto("∠", icono, Estilo::new(18.0).centro(), c.tinta);
+                } else {
+                    l.icono(glifo, icono, 16.0, c.tinta);
+                }
+                l.texto(p.titulo(), Rect::new(f.x + 44.0, f.y, f.w - 48.0, f.h), Estilo::new(14.0), c.tinta);
+                let visible = Rect::new(f.x, f.y.max(lista.y), f.w, f.abajo().min(lista.abajo()) - f.y.max(lista.y));
+                self.zonas.poner(visible, z);
+            }
+        }
+        l.fin_recorte();
+        nav.pintar(l, c.suave);
+    }
+
 }
