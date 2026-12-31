@@ -241,6 +241,12 @@ suite. Falta sumarlas al instalador y al README.
   resaltador, borrador, formas, recortar, deshacer, copiar, guardar y guardado automático. Falta: grabar
   la pantalla en video, texto sobre la captura y OCR, comparar con el original, atajo Impr Pant, lectores
   de pantalla. Sin probar: la captura real a pantalla completa, varios monitores, copiar al portapapeles.
+- **Paint** (hecho): lápiz, nueve pinceles, borrador, balde, selector de color, lupa, 23 formas, selección
+  rectangular y libre, texto, capas, deshacer, recortar, girar, voltear, cambiar tamaño e inclinar, reglas,
+  cuadrícula, zoom y fondo de escritorio. Falta: imprimir, las funciones con IA (quitar fondo, Cocreator,
+  borrado generativo), estilos de trazo para las formas, presión del lápiz, comparar con el original,
+  lectores de pantalla. Sin probar: los cuadros de abrir y "guardar como", copiar y pegar con el
+  portapapeles, fondo de escritorio.
 - Pruebas sin tocar Windows: `SUITE_DATOS` (datos aparte), `SUITE_DISCRETO` (ventana detrás, sin foco),
   `SUITE_OSCURO` (tema oscuro), `SUITE_CAPTURA` (imagen que Recortes usa como pantalla).
 
