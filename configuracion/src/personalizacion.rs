@@ -447,3 +447,29 @@ fn protegido(icono: char, titulo: &str, ruta: &'static str, nombre: &'static str
         }
     })
 }
+
+fn barra_de_tareas() -> Vec<Fila> {
+    vec![
+        grupo("Elementos de la barra de tareas"),
+        reg_lista('\u{E721}', "Buscar", "", r"Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", 2, &[("Ocultar", 0), ("Solo el icono", 1), ("Cuadro de búsqueda", 2), ("Icono y etiqueta", 3)], BARRA),
+        reg_avisa('\u{E7C4}', "Vista de tareas", "", AVANZADO, "ShowTaskViewButton", true, BARRA),
+        protegido('\u{E8A9}', "Widgets", AVANZADO, "TaskbarDa", true),
+        grupo("Iconos de la bandeja del sistema"),
+        reg('\u{EDC6}', "Menú de lápiz", "", r"Software\Microsoft\Windows\CurrentVersion\PenWorkspace", "PenWorkspaceButtonDesiredVisibility", false),
+        reg('\u{E765}', "Teclado táctil", "", r"Software\Microsoft\TabletTip\1.7", "TipbandDesiredVisibility", false),
+        original('\u{EB9D}', "Otros iconos de la bandeja", "Cuáles se ven y cuáles quedan escondidos", "ms-settings:taskbar"),
+        grupo("Comportamientos"),
+        reg_lista('\u{E8E3}', "Alineación de la barra de tareas", "", AVANZADO, "TaskbarAl", 1, &[("Izquierda", 0), ("Centro", 1)], BARRA),
+        interruptor('\u{E90E}', "Ocultar automáticamente la barra de tareas", "", barra_oculta(), ocultar_barra),
+        reg_avisa('\u{EA8F}', "Mostrar notificaciones (globos) en las aplicaciones", "", AVANZADO, "TaskbarBadges", true, BARRA),
+        reg_avisa('\u{E7BA}', "Mostrar parpadeo en las aplicaciones", "Cuando piden atención", AVANZADO, "TaskbarFlashing", true, BARRA),
+        reg_avisa('\u{E72D}', "Compartir cualquier ventana desde la barra de tareas", "", AVANZADO, "TaskbarSn", true, BARRA),
+        reg_avisa('\u{E7C4}', "Esquina para mostrar el escritorio", "", AVANZADO, "TaskbarSd", true, BARRA),
+        reg_avisa('\u{E823}', "Mostrar los segundos en el reloj", "Consume un poco más de energía", AVANZADO, "ShowSecondsInSystemClock", false, BARRA),
+        reg_lista('\u{E74C}', "Combinar botones y ocultar etiquetas", "", AVANZADO, "TaskbarGlomLevel", 0, &[("Siempre", 0), ("Cuando la barra está llena", 1), ("Nunca", 2)], BARRA),
+        grupo("Varias pantallas"),
+        reg_avisa('\u{E7F4}', "Mostrar la barra de tareas en todas las pantallas", "", AVANZADO, "MMTaskbarEnabled", true, BARRA),
+        reg_lista('\u{E7F4}', "Al usar varias, mostrar los botones en", "", AVANZADO, "MMTaskbarMode", 0, &[("Todas las barras", 0), ("La principal y donde está la ventana", 1), ("Donde está la ventana", 2)], BARRA),
+        reg_lista('\u{E74C}', "Combinar botones en las otras barras", "", AVANZADO, "MMTaskbarGlomLevel", 0, &[("Siempre", 0), ("Cuando la barra está llena", 1), ("Nunca", 2)], BARRA),
+    ]
+}
