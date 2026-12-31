@@ -363,4 +363,35 @@ impl Bloc {
         self.ensuciar();
     }
 
+    /// Abre en una pestaña (o pasa a la que ya lo tiene). Un nombre que no existe queda listo para guardar.
+    fn abrir(&mut self, ruta: &Path) -> Result<(), String> {
+        let ruta = std::path::absolute(ruta).unwrap_or_else(|_| ruta.to_path_buf());
+        if let Some(i) = self.pestanas.iter().position(|p| p.ruta.as_deref().is_some_and(|r| mismo(r, &ruta))) {
+            self.ir_pestana(i);
+            return Ok(());
+        }
+        let (contenido, codificacion) = if ruta.exists() {
+            archivo::leer(&ruta).map_err(|e| format!("No se pudo abrir {}: {e}", ruta.display()))?
+        } else {
+            (String::new(), Codificacion::Utf8)
+        };
+        self.ajustes.recordar(&ruta);
+        self.ajustes.guardar();
+        let id = self.siguiente_id;
+        self.siguiente_id += 1;
+        let pestana = Pestana { id, texto: Texto::de(&contenido), vista: Vista::default(), ruta: Some(ruta), codificacion };
+        // La pestaña vacía sin nombre se aprovecha.
+        match self.pestanas.get(self.activa) {
+            Some(p) if p.ruta.is_none() && p.texto.letras() == 0 => {
+                self.pestanas[self.activa] = pestana;
+                self.ir_pestana(self.activa);
+            }
+            _ => {
+                self.pestanas.push(pestana);
+                self.ir_pestana(self.pestanas.len() - 1);
+            }
+        }
+        Ok(())
+    }
+
 }
