@@ -272,4 +272,17 @@ impl Num {
         Num::crear(self.neg != o.neg, cociente, self.exp.saturating_sub(o.exp).saturating_sub(extra as i32))
     }
 
+    pub fn a_f64(&self) -> f64 {
+        let mantisa: String = self.d.iter().rev().take(20).map(|c| (b'0' + c) as char).collect();
+        let corte = self.d.len().saturating_sub(20) as i32;
+        format!("{}{}e{}", if self.neg { "-" } else { "" }, if mantisa.is_empty() { "0" } else { &mantisa }, self.exp + corte).parse().unwrap_or(0.0)
+    }
+
+    pub fn de_f64(v: f64) -> Resultado {
+        if !v.is_finite() {
+            return Err(Error::Desbordamiento);
+        }
+        Num::leer(&format!("{v:.16e}")).ok_or(Error::Invalida)
+    }
+
 }
