@@ -86,3 +86,17 @@ pub enum Z {
     Cerrar,
     Fondo,
 }
+
+/// La pantalla congelada mientras se elige qué recortar.
+pub struct Seleccion {
+    pub imagen: EnPantalla,
+    pub x: i32,
+    pub y: i32,
+    pub ventanas: Vec<Caja>,
+    pub principal: Caja,
+    /// Dónde empezó el arrastre, en píxeles de la imagen.
+    pub desde: Option<(i32, i32)>,
+    pub hasta: (i32, i32),
+    /// Contorno de la forma libre.
+    pub camino: Vec<(f32, f32)>,
+}
