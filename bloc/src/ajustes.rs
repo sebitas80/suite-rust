@@ -33,4 +33,14 @@ impl Ajustes {
         Fuente { familia: self.familia.clone(), tam: self.puntos * 96.0 / 72.0 * self.zoom as f32 / 100.0, negrita: self.negrita, cursiva: self.cursiva }
     }
 
+    pub fn recordar(&mut self, ruta: &Path) {
+        self.recientes.retain(|r| !r.as_os_str().eq_ignore_ascii_case(ruta.as_os_str()));
+        self.recientes.insert(0, ruta.to_path_buf());
+        self.recientes.truncate(10);
+    }
+
+    pub fn leer() -> Ajustes {
+        Self::de(&std::fs::read_to_string(archivo::carpeta().join("ajustes.txt")).unwrap_or_default())
+    }
+
 }
