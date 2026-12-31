@@ -32,4 +32,20 @@ pub enum Modo {
 
 impl Modo {
     pub const TODOS: [Modo; 4] = [Modo::Rectangulo, Modo::Ventana, Modo::Completa, Modo::Libre];
+    pub fn nombre(self) -> &'static str {
+        match self {
+            Modo::Rectangulo => "Modo rectangular",
+            Modo::Ventana => "Modo de ventana",
+            Modo::Completa => "Modo de pantalla completa",
+            Modo::Libre => "Modo de forma libre",
+        }
+    }
+    pub fn glifo(self) -> char {
+        match self {
+            Modo::Rectangulo => '\u{F407}',
+            Modo::Ventana => '\u{E737}',
+            Modo::Completa => '\u{E740}',
+            Modo::Libre => '\u{F408}',
+        }
+    }
 }
