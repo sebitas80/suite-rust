@@ -275,3 +275,13 @@ fn teclado() -> Vec<Fila> {
         }),
     ]
 }
+
+fn teclas_de_mouse() -> Vec<Fila> {
+    const ACCIONES: (SYSTEM_PARAMETERS_INFO_ACTION, SYSTEM_PARAMETERS_INFO_ACTION) = (SPI_GETMOUSEKEYS, SPI_SETMOUSEKEYS);
+    let marcas: fn(&mut MOUSEKEYS) -> &mut u32 = |s| &mut s.dwFlags;
+    vec![
+        bit('\u{E962}', "Teclas de mouse", "Mover el puntero con el teclado numérico", ACCIONES, 1, marcas),
+        bit('\u{E962}', "Atajo para las teclas de mouse", "Alt izquierdo + Mayús izquierdo + Bloq Num", ACCIONES, 4, marcas),
+        bit('\u{E962}', "Usar Ctrl para ir más rápido y Mayús para ir más lento", "", ACCIONES, 0x40, marcas),
+    ]
+}
