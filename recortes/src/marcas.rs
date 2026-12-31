@@ -145,3 +145,29 @@ pub fn recortar(px: &Pixeles, z: Zona) -> Pixeles {
     }
     Pixeles { ancho: w, alto: h, datos }
 }
+
+/// Deja transparente lo que queda fuera del contorno (recorte de forma libre).
+pub fn enmascarar(px: &mut Pixeles, contorno: &[(f32, f32)]) {
+    let ancho = px.ancho as usize;
+    let mut cortes: Vec<f32> = Vec::new();
+    for (y, fila) in px.datos.chunks_exact_mut(ancho * 4).enumerate() {
+        let centro = y as f32 + 0.5;
+        cortes.clear();
+        for (i, &a) in contorno.iter().enumerate() {
+            let b = contorno[(i + 1) % contorno.len()];
+            if (a.1 <= centro) != (b.1 <= centro) {
+                cortes.push(a.0 + (centro - a.1) / (b.1 - a.1) * (b.0 - a.0));
+            }
+        }
+        cortes.sort_by(f32::total_cmp);
+        let mut desde = 0;
+        // Entre cada par de cortes está adentro; el resto se borra.
+        for par in cortes.chunks_exact(2) {
+            let a = ((par[0] - 0.5).ceil().max(0.0) as usize).min(ancho);
+            let b = ((par[1] - 0.5).floor().max(-1.0) as isize + 1).clamp(a as isize, ancho as isize) as usize;
+            fila[desde * 4..a.max(desde) * 4].fill(0);
+            desde = b.max(desde);
+        }
+        fila[desde * 4..].fill(0);
+    }
+}
