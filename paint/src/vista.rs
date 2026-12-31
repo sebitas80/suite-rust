@@ -255,3 +255,25 @@ impl Paint {
         }
     }
 }
+
+/// El cuadriculado gris que muestra lo transparente, solo donde se ve.
+fn damero(l: &Lienzo, imagen: Rect, area: Rect) {
+    let lado = 8.0;
+    let visible = Rect::new(imagen.x.max(area.x), imagen.y.max(area.y), imagen.derecha().min(area.derecha()) - imagen.x.max(area.x), imagen.abajo().min(area.abajo()) - imagen.y.max(area.y));
+    if visible.w <= 0.0 || visible.h <= 0.0 {
+        return;
+    }
+    l.rellenar(visible, Color::rgb(0xFFFFFF));
+    let mut j = ((visible.y - imagen.y) / lado) as i32;
+    while imagen.y + j as f32 * lado < visible.abajo() {
+        let y = imagen.y + j as f32 * lado;
+        let mut i = ((visible.x - imagen.x) / lado) as i32;
+        i += (i + j) % 2;
+        while imagen.x + i as f32 * lado < visible.derecha() {
+            let x = imagen.x + i as f32 * lado;
+            l.rellenar(Rect::new(x.max(visible.x), y.max(visible.y), (x + lado).min(visible.derecha()) - x.max(visible.x), (y + lado).min(visible.abajo()) - y.max(visible.y)), Color::rgb(0xCCCCCC));
+            i += 2;
+        }
+        j += 1;
+    }
+}
