@@ -161,4 +161,32 @@ impl Paint {
         Some(m)
     }
 
+    /// Separa de la capa lo seleccionado, para poder moverlo.
+    fn levantar(&mut self) {
+        let hueco = self.hueco();
+        if self.seleccion.as_ref().is_none_or(|s| s.flotante.is_some()) {
+            return;
+        }
+        let Some(pixeles) = self.pixeles_seleccionados() else { return };
+        let antes = self.doc.mapa().clone();
+        let Some(s) = &mut self.seleccion else { return };
+        let mut mascara = Mascara::nueva(antes.ancho, antes.alto);
+        mascara.poligono(&s.puntos(), 255);
+        let capa = self.doc.mapa_mut();
+        let z = s.caja.cortar(capa.entera());
+        for y in z.y0..z.y1 {
+            for x in z.x0..z.x1 {
+                let v = mascara.en(x, y);
+                let i = capa.indice(x, y);
+                // Lo de adentro del contorno se cambia por el hueco.
+                capa.px[i] = atenuar(capa.px[i], 255 - v) + atenuar(hueco, v);
+            }
+        }
+        s.base = Some(capa.clone());
+        s.antes = Some(antes);
+        s.tocada = z;
+        s.flotante = Some(pixeles);
+        self.redibujar_seleccion();
+    }
+
 }
