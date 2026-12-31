@@ -20,3 +20,17 @@ pub struct Ajustes {
     pub margenes: Margenes,
     pub recientes: Vec<PathBuf>,
 }
+
+impl Default for Ajustes {
+    fn default() -> Self {
+        Ajustes { tema: 0, familia: "Consolas".into(), negrita: false, cursiva: false, puntos: 11.0, ajuste: true, barra_estado: true, continuar: true, zoom: 100, margenes: MARGENES, recientes: Vec::new() }
+    }
+}
+
+impl Ajustes {
+    /// La letra del editor, con el zoom puesto.
+    pub fn fuente(&self) -> Fuente {
+        Fuente { familia: self.familia.clone(), tam: self.puntos * 96.0 / 72.0 * self.zoom as f32 / 100.0, negrita: self.negrita, cursiva: self.cursiva }
+    }
+
+}
