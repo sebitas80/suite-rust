@@ -684,4 +684,17 @@ impl Recortes {
         }
     }
 
+    fn soltar_en_imagen(&mut self) {
+        self.arrastrando = false;
+        if let (Some(t), Some(d)) = (self.trazo.take(), &mut self.doc) {
+            // Una forma sin arrastrar no es nada.
+            if matches!(t.tipo, Tipo::Forma(_)) && t.puntos.len() < 2 {
+                return;
+            }
+            d.anotar();
+            d.marcas.push(t);
+            self.cambiada();
+        }
+    }
+
 }
