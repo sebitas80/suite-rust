@@ -216,8 +216,9 @@ tocar el sistema.
 
 ## Compilar
 
-Todavía no hay un `.exe` para descargar: se compila desde el código. Hace falta Windows 11 x64,
-[Rust](https://rustup.rs) con las herramientas de C++ de Visual Studio y, solo para el instalador, Python 3.
+El instalador ya armado está en [Releases](https://github.com/sebitas80/suite-rust/releases/latest). Para
+compilarlo hace falta Windows 11 x64, [Rust](https://rustup.rs) con las herramientas de C++ de Visual Studio
+y, solo para el instalador, Python 3.
 
 ```powershell
 git clone https://github.com/sebitas80/suite-rust
