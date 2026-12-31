@@ -32,4 +32,15 @@ impl Codificacion {
             Codificacion::Ansi => "ANSI",
         }
     }
+    fn numero(self) -> usize {
+        Self::TODAS.iter().position(|&c| c == self).unwrap_or(0)
+    }
+}
+
+/// La página de códigos "ANSI" del sistema; si Windows usa UTF-8, la occidental de siempre.
+fn pagina() -> u32 {
+    match unsafe { GetACP() } {
+        65001 => 1252,
+        p => p,
+    }
 }
