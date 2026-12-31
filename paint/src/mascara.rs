@@ -2,3 +2,17 @@
 //! que pasa dos veces por el mismo lugar no se oscurece.
 use crate::mapa::Zona;
 
+pub struct Mascara {
+    pub ancho: i32,
+    pub alto: i32,
+    pub v: Vec<u8>,
+    /// Lo que tiene algo escrito.
+    pub usada: Zona,
+}
+
+impl Mascara {
+    pub fn nueva(ancho: i32, alto: i32) -> Mascara {
+        Mascara { ancho, alto, v: vec![0; ancho as usize * alto as usize], usada: Zona::default() }
+    }
+
+}
