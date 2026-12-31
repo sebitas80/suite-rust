@@ -167,3 +167,12 @@ fn desinstalar(nombre: String, quitar: Quitar) {
         }
     }
 }
+
+fn tamano(kb: u64) -> String {
+    match kb {
+        0 => String::new(),
+        k if k >= 1 << 20 => format!("{:.1} GB", k as f64 / f64::from(1 << 20)).replace('.', ","),
+        k if k >= 1024 => format!("{:.0} MB", k as f64 / 1024.0),
+        k => format!("{k} KB"),
+    }
+}
