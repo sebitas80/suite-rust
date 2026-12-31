@@ -188,3 +188,37 @@ fn hoy() -> Fecha {
     let t = unsafe { GetLocalTime() };
     Fecha::nueva(t.wYear.into(), t.wMonth.into(), t.wDay.into())
 }
+
+impl Calculadora {
+    fn nueva(hwnd: HWND) -> Calculadora {
+        let vista = std::fs::read_to_string(carpeta().join("ajustes.txt")).ok().and_then(|s| Pantalla::leido(s.trim())).unwrap_or(Pantalla::Estandar);
+        let hoy = hoy();
+        let mut c = Calculadora {
+            hwnd,
+            calc: Calc::nueva(),
+            vista: Pantalla::Estandar,
+            zonas: Zonas::default(),
+            pulsado: None,
+            nav: None,
+            panel: false,
+            en_memoria: false,
+            desp_panel: Desplazamiento::default(),
+            al_costado: false,
+            flotante: None,
+            segunda: false,
+            segunda_trig: false,
+            hiperbolica: false,
+            bits: false,
+            conv: Conversion { de: 0, a: 1, entrada: "0".into(), abajo: false },
+            fechas: Fechas { sumar: false, desde: hoy, hasta: hoy, restar: false, cantidad: [0; 3], calendario: None },
+            lista: None,
+            menu: None,
+            oscuro: false,
+            compacta: false,
+        };
+        c.ir(vista);
+        c.aplicar_tema();
+        c
+    }
+
+}
