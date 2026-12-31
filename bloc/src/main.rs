@@ -629,4 +629,17 @@ impl Bloc {
         }
     }
 
+    fn deshacer(&mut self, rehacer: bool) {
+        let p = &mut self.pestanas[self.activa];
+        let hecho = if rehacer {
+            p.texto.rehacer().map(|fin| (fin, fin))
+        } else {
+            p.texto.deshacer()
+        };
+        if let Some((a, c)) = hecho {
+            p.vista.seleccionar(a, c);
+            self.cambiado();
+        }
+    }
+
 }
