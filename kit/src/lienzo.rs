@@ -441,6 +441,14 @@ impl Lienzo {
         }
     }
 
+    /// Dibuja un párrafo (varias filas) con su esquina en (x, y).
+    pub fn parrafo(&self, p: &crate::parrafo::Parrafo, x: f32, y: f32, c: Color) {
+        unsafe {
+            self.dc.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+            self.dc.DrawTextLayout(Vector2 { X: x, Y: y }, &p.d, self.pincel(c), D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT);
+        }
+    }
+
     /// Glifo de Segoe Fluent Icons centrado en el rectángulo.
     pub fn icono(&self, glifo: char, r: Rect, tam: f32, c: Color) {
         let Ok(f) = self.formato(tam, 400, Alineacion::Centro, Familia::Iconos) else { return };
