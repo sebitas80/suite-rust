@@ -103,3 +103,39 @@ fn zona_actual() -> String {
     unsafe { GetDynamicTimeZoneInformation(&mut z) };
     de_ancho(&z.TimeZoneKeyName)
 }
+
+fn fecha_y_hora() -> Vec<Fila> {
+    let t = ahora();
+    let zonas = zonas();
+    let actual = zona_actual();
+    let elegida = zonas.iter().position(|z| z.0 == actual);
+    let claves: Vec<String> = zonas.iter().map(|z| z.0.clone()).collect();
+    let tipo = cambios::leer_texto(Raiz::Equipo, r"SYSTEM\CurrentControlSet\Services\W32Time\Parameters", "Type").unwrap_or_default();
+    let automatica = cambios::falso("hora:automatica").map_or(tipo != "NoSync", |v| v == "true");
+    vec![
+        valor('\u{E823}', fecha_con(&t, None), hora_con(&t, "HH:mm")),
+        interruptor('\u{E895}', "Establecer la hora automáticamente", "Con un servidor de hora (pide permiso)", automatica, |si| {
+            let tipo = if si { "NTP" } else { "NoSync" };
+            cambios::aplicar("hora:automatica", si, || {
+                cambios::como_admin("cmd.exe", &format!(r#"/c reg add HKLM\SYSTEM\CurrentControlSet\Services\W32Time\Parameters /v Type /t REG_SZ /d {tipo} /f && w32tm /config /update"#))
+            });
+        }),
+        boton('\u{E72C}', "Sincronizar el reloj ahora", "Pide permiso de administrador", "Sincronizar", || {
+            cambios::como_admin("cmd.exe", "/c net start w32time & w32tm /resync");
+        }),
+        lista('\u{E774}', "Zona horaria", "", zonas.iter().map(|z| z.1.clone()).collect(), elegida, move |i| {
+            let clave = claves[i].clone();
+            cambios::aplicar("zona_horaria", clave.clone(), || cambios::consola("tzutil.exe", &["/s", &clave]));
+        }),
+        original('\u{E81D}', "Establecer la zona horaria automáticamente", "Usa la ubicación", "ms-settings:dateandtime"),
+        boton('\u{E787}', "Cambiar la fecha y la hora a mano", "Con la hora automática apagada", "Cambiar", || {
+            cambios::abrir_programa("control.exe", "timedate.cpl");
+        }),
+        grupo("En la barra de tareas"),
+        reg_avisa('\u{E823}', "Mostrar la fecha y la hora", "", AVANZADO, "ShowSystrayDateTimeValueName", true, "TraySettings"),
+        reg_avisa('\u{E916}', "Mostrar los segundos", "", AVANZADO, "ShowSecondsInSystemClock", false, "TraySettings"),
+        boton('\u{E917}', "Relojes adicionales", "Ver la hora de otras ciudades", "Abrir", || {
+            cambios::abrir_programa("control.exe", "timedate.cpl,,1");
+        }),
+    ]
+}
