@@ -7,9 +7,13 @@ $programas = $piezas + 'lanzador'
 
 function Comprobar($paso) { if ($LASTEXITCODE) { throw "Falló: $paso" } }
 
+# Sin esto, los mensajes de error de Rust guardan rutas con el nombre de usuario de quien compila.
+$antes = $env:CARGO_ENCODED_RUSTFLAGS
+$env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=~", "--remap-path-prefix=$raiz=suite-rust" -join [char]0x1f
 Push-Location $raiz
 cargo build --release
 Pop-Location
+$env:CARGO_ENCODED_RUSTFLAGS = $antes
 Comprobar 'compilar las apps'
 
 $python = Join-Path $aqui '.venv\Scripts\python.exe'
