@@ -499,4 +499,28 @@ impl Bloc {
         Respuesta::luego(ventana::destruir)
     }
 
+    fn al_volver(&mut self) -> Respuesta {
+        let Some(p) = self.pendiente.borrow_mut().pop() else { return Respuesta::pintar() };
+        let indice = |app: &Bloc, id: u64| app.pestanas.iter().position(|p| p.id == id);
+        match p {
+            Pendiente::Abrir(rutas) => self.abrir_varios(rutas),
+            Pendiente::Guardar { id, ruta, seguir } => match indice(self, id) {
+                Some(i) => self.guardar_en(i, ruta, seguir),
+                None => Respuesta::pintar(),
+            },
+            Pendiente::Descartar { id, seguir } => match indice(self, id) {
+                Some(i) => {
+                    let r = self.quitar(i);
+                    if seguir == Seguir::CerrarVentana && !self.pestanas.is_empty() { self.cerrar_ventana() } else { r }
+                }
+                None => Respuesta::pintar(),
+            },
+            Pendiente::Margenes(m) => {
+                self.ajustes.margenes = m;
+                self.ajustes.guardar();
+                Respuesta::pintar()
+            }
+        }
+    }
+
 }
