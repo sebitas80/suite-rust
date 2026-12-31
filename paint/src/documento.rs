@@ -86,4 +86,22 @@ impl Documento {
         &mut self.capas[self.activa].mapa
     }
 
+    /// Vuelve a juntar las capas en esa zona.
+    pub fn componer(&mut self, z: Zona) {
+        let z = z.cortar(self.entera());
+        if z.vacia() {
+            return;
+        }
+        let ancho = self.ancho() as usize;
+        let visibles: Vec<&Mapa> = self.capas.iter().filter(|c| c.visible).map(|c| &c.mapa).collect();
+        for y in z.y0 as usize..z.y1 as usize {
+            for i in y * ancho + z.x0 as usize..y * ancho + z.x1 as usize {
+                let c = visibles.iter().fold(TRANSPARENTE, |abajo, m| sobre(abajo, m.px[i]));
+                self.translucida |= c >> 24 != 255;
+                self.vista.px.datos[i * 4..i * 4 + 4].copy_from_slice(&c.to_le_bytes());
+            }
+        }
+        self.vista.ensuciar([z.x0 as u32, z.y0 as u32, z.x1 as u32, z.y1 as u32]);
+    }
+
 }
