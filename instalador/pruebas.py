@@ -72,6 +72,10 @@ def con_valores_previos():
     assert a.estado() == esperado, a.estado()
     assert a.leer("HKCU", a.TECLA_CALCULADORA, "ShellExecute")[0].strip('"') == str(a.PROGRAMAS / "calculadora.exe")
     assert a.leer("HKCU", a.TECLA_CALCULADORA, "Association") is None
+    assert a.leer("HKCU", r"Software\RegisteredApplications", "SuiteRust Bloc de notas")
+    # Paint aparece en "Abrir con", sin proponerse como predeterminado.
+    assert a.leer("HKCU", r"Software\Classes\.png\OpenWithProgids", "SuiteRust.Paint")
+    assert a.leer("HKCU", r"Software\RegisteredApplications", "SuiteRust Paint") is None
     exe = a.PROGRAMAS / "explorador.exe"
     assert a.leer("HKCU", SHELL, "")[0] == "suiterust"
     assert a.leer("HKCU", rf"{SHELL}\suiterust\command", "")[0] == f'"{exe}" "%1"'
