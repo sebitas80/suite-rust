@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/portada.jpg" alt="Las cuatro apps de la suite abiertas a la vez: Explorador de archivos, Administrador de tareas, Fotos y Reproductor multimedia">
+  <img src="docs/img/portada.jpg" alt="Las nueve apps de la suite: Explorador, Administrador de tareas, Fotos, Reproductor, Configuración, Paint, Recortes, Bloc de notas y Calculadora">
 </p>
 
 <h1 align="center">Suite Rust para Windows 11</h1>
