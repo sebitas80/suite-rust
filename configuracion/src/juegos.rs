@@ -248,3 +248,30 @@ macro_rules! con_tamano {
         }
     )*};
 }
+con_tamano!(STICKYKEYS, FILTERKEYS, TOGGLEKEYS, MOUSEKEYS);
+
+fn teclado() -> Vec<Fila> {
+    const PEGAJOSAS: (SYSTEM_PARAMETERS_INFO_ACTION, SYSTEM_PARAMETERS_INFO_ACTION) = (SPI_GETSTICKYKEYS, SPI_SETSTICKYKEYS);
+    const DE_FILTRO: (SYSTEM_PARAMETERS_INFO_ACTION, SYSTEM_PARAMETERS_INFO_ACTION) = (SPI_GETFILTERKEYS, SPI_SETFILTERKEYS);
+    const DE_ALTERNANCIA: (SYSTEM_PARAMETERS_INFO_ACTION, SYSTEM_PARAMETERS_INFO_ACTION) = (SPI_GETTOGGLEKEYS, SPI_SETTOGGLEKEYS);
+    // 1 = encendida; 4 = tiene atajo.
+    let marcas_pegajosas: fn(&mut STICKYKEYS) -> &mut u32 = |s| &mut s.dwFlags.0;
+    let marcas_de_filtro: fn(&mut FILTERKEYS) -> &mut u32 = |s| &mut s.dwFlags;
+    let marcas_de_alternancia: fn(&mut TOGGLEKEYS) -> &mut u32 = |s| &mut s.dwFlags;
+    let cues = cambios::spi_numero(SPI_GETKEYBOARDCUES) != 0;
+    vec![
+        bit('\u{E765}', "Teclas especiales", "Pulsar Ctrl, Alt, Mayús y Windows de a una", PEGAJOSAS, 1, marcas_pegajosas),
+        bit('\u{E765}', "Atajo para las teclas especiales", "Pulsar Mayús cinco veces", PEGAJOSAS, 4, marcas_pegajosas),
+        bit('\u{E916}', "Teclas de filtro", "Ignora las pulsaciones muy cortas o repetidas", DE_FILTRO, 1, marcas_de_filtro),
+        bit('\u{E916}', "Atajo para las teclas de filtro", "Mantener Mayús derecha ocho segundos", DE_FILTRO, 4, marcas_de_filtro),
+        bit('\u{E767}', "Teclas de alternancia", "Un sonido al tocar Bloq Mayús, Bloq Num o Bloq Despl", DE_ALTERNANCIA, 1, marcas_de_alternancia),
+        bit('\u{E767}', "Atajo para las teclas de alternancia", "Mantener Bloq Num cinco segundos", DE_ALTERNANCIA, 4, marcas_de_alternancia),
+        interruptor('\u{E8E9}', "Subrayar las teclas de acceso", "La letra que se usa con Alt en los menús", cues, |si| {
+            cambios::spi_poner(SPI_SETKEYBOARDCUES, 0, usize::from(si), u32::from(si));
+        }),
+        reg('\u{E7B3}', "La tecla Impr Pant abre Recortes", "", r"Control Panel\Keyboard", "PrintScreenKeyForSnippingEnabled", true),
+        boton('\u{E765}', "Teclado en pantalla", "Escribir con el mouse o tocando", "Abrir", || {
+            cambios::abrir_programa("osk.exe", "");
+        }),
+    ]
+}
