@@ -28,4 +28,18 @@ impl Salto {
             Salto::Nada => "",
         }
     }
+    pub fn nombre(self) -> &'static str {
+        match self {
+            Salto::Lf => "Unix (LF)",
+            Salto::Cr => "Macintosh (CR)",
+            _ => "Windows (CRLF)",
+        }
+    }
+}
+
+pub struct Linea {
+    pub texto: String,
+    pub salto: Salto,
+    /// Cambia cada vez que cambia el texto: sirve para no rearmar lo que ya está dibujado.
+    pub id: u64,
 }
