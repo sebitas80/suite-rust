@@ -567,4 +567,35 @@ impl Calc {
         }
     }
 
+    fn digito(&mut self, d: u8) {
+        if d as u32 >= self.base {
+            return;
+        }
+        let nueva = self.entrada.is_none();
+        self.empezar_entrada();
+        let letra = char::from_digit(d as u32, 16).unwrap_or('0').to_ascii_uppercase();
+        let mut e = self.entrada.clone().unwrap_or_default();
+        if nueva || e == "0" {
+            e = letra.to_string();
+        } else if e == "-0" {
+            e = format!("-{letra}");
+        } else {
+            e.push(letra);
+        }
+        let cabe = match self.modo {
+            Modo::Programador => i128::from_str_radix(&e, self.base).is_ok_and(|v| {
+                let v = v.unsigned_abs();
+                // En decimal entra con signo; en las otras bases, todos los bits.
+                if self.base == 10 { v <= self.mascara() >> 1 } else { v <= self.mascara() }
+            }),
+            _ => match e.split_once('e') {
+                Some((_, x)) => x.trim_start_matches(['+', '-']).len() <= 4,
+                None => e.chars().filter(char::is_ascii_digit).count() - usize::from(e.trim_start_matches('-').starts_with("0.")) <= self.cifras(),
+            },
+        };
+        if cabe {
+            self.entrada = Some(e);
+        }
+    }
+
 }
