@@ -228,7 +228,11 @@ Para ahorrar memoria y completar Windows 11, de la más chica a la más grande y
 Bloc de notas, Calculadora, Recortes, Paint y Configuración (con todas sus funciones; lo que Windows solo
 deja cambiar en la suya —apps predeterminadas, PIN, cuenta de Microsoft— abre la página original).
 Los ajustes del sistema para gastar menos (widgets, sugerencias, apps en segundo plano) no van en la
-suite. Falta sumarlas al instalador y al README.
+suite. Ya están en el instalador y en el README.
+
+- **En el instalador:** el Bloc se reemplaza como Fotos (se elige en Configuración); la Calculadora toma la
+  tecla de calculadora (`HKCU\...\Explorer\AppKey\18`); Recortes, Paint y Configuración van solo aparte.
+  Sin probar: la tecla en un teclado real (las guías solo documentan la clave para todo el equipo, HKLM).
 
 - **Bloc de notas** (hecho): pestañas, sesión que se recupera, buscar/reemplazar, ir a línea, zoom,
   codificaciones, configuración, tema claro/oscuro. Falta: comparar con el original, lista de fuentes
