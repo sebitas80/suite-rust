@@ -171,3 +171,20 @@ pub fn tonos(c: u32) -> Vec<u8> {
     let lista = [mezclar(c, blanco, 0.65), mezclar(c, blanco, 0.45), mezclar(c, blanco, 0.22), mezclar(c, c, 0.0), mezclar(c, negro, 0.18), mezclar(c, negro, 0.36), mezclar(c, negro, 0.55), mezclar(c, blanco, 0.0)];
     lista.iter().enumerate().flat_map(|(i, [r, g, b])| [*r, *g, *b, if i == 7 { 0 } else { 0xFF }]).collect()
 }
+
+/// De `RRGGBB` a como lo quiere el registro (`AABBGGRR`).
+fn abgr(c: u32) -> u32 {
+    0xFF00_0000 | (c & 0xFF) << 16 | (c & 0xFF00) | (c >> 16) & 0xFF
+}
+
+fn poner_acento(c: u32) {
+    cambios::poner_u32(Raiz::Usuario, ESCRITORIO, "AutoColorization", 0);
+    cambios::poner_u32(Raiz::Usuario, DWM, "AccentColor", abgr(c));
+    cambios::poner_u32(Raiz::Usuario, DWM, "ColorizationColor", 0xC400_0000 | c);
+    cambios::poner_u32(Raiz::Usuario, DWM, "ColorizationAfterglow", 0xC400_0000 | c);
+    cambios::poner_bytes(Raiz::Usuario, ACENTO, "AccentPalette", &tonos(c));
+    cambios::poner_u32(Raiz::Usuario, ACENTO, "AccentColorMenu", abgr(c));
+    let [r, g, b] = mezclar(c, 0, 0.18);
+    cambios::poner_u32(Raiz::Usuario, ACENTO, "StartColorMenu", abgr(u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b)));
+    avisar_colores();
+}
