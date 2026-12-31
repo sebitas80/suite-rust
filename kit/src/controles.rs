@@ -1,6 +1,6 @@
 //! Piezas comunes: zonas sensibles, botones, deslizadores y barra de desplazamiento.
 use crate::lienzo::{Color, Lienzo, Rect};
-use crate::tema::Paleta;
+use crate::tema::{self, Paleta};
 
 /// Rectángulos que responden al puntero, anotados mientras se pinta.
 pub struct Zonas<Z> {
@@ -71,6 +71,20 @@ pub fn deslizador_centrado(l: &Lienzo, r: Rect, v: f32, acento: Color, aro: Colo
     l.rellenar(Rect::new(centro.min(x), y - 2.0, (x - centro).abs(), 4.0), acento);
     l.circulo(x, y, 10.0, aro, None);
     l.circulo(x, y, if sobre { 7.0 } else { 6.0 }, acento, None);
+}
+
+/// Interruptor de Windows 11 (40×20 dentro de `r`).
+pub fn interruptor(l: &Lienzo, r: Rect, si: bool, sobre: bool, acento: Color) {
+    let c = Rect::new(r.x, (r.y + (r.h - 20.0) / 2.0).floor(), 40.0, 20.0);
+    let radio = if sobre { 7.0 } else { 6.0 };
+    if si {
+        l.redondo(c, 10.0, acento);
+        l.circulo(c.x + 30.0, c.y + 10.0, radio, tema::TARJETA, None);
+    } else {
+        l.redondo(c, 10.0, if sobre { tema::RESALTE } else { Color::alfa(0, 0.0) });
+        l.contorno(c, 10.0, tema::TINTA_APAGADA);
+        l.circulo(c.x + 10.0, c.y + 10.0, radio, tema::TINTA_SUAVE, None);
+    }
 }
 
 /// El valor (0 a 1) que corresponde a una posición del puntero.
