@@ -487,4 +487,30 @@ impl Num {
         Ok(self.seno()?.entre(&c)?.limpio())
     }
 
+    pub fn arcotangente(&self) -> Resultado {
+        if self.es_cero() {
+            return Ok(Num::cero());
+        }
+        let medio_pi = Num::pi().entre(&Num::entero(2))?;
+        if self.abs().comparar(&Num::entero(1)) == Ordering::Greater {
+            let r = medio_pi.restar(&Num::entero(1).entre(&self.abs())?.arcotangente()?)?;
+            return Ok(if self.neg { r.negado() } else { r });
+        }
+        // Se achica el ángulo a un octavo para que la serie converja rápido.
+        let mut x = self.clone();
+        for _ in 0..3 {
+            x = x.entre(&Num::entero(1).sumar(&Num::entero(1).sumar(&x.por(&x.clone())?)?.raiz()?)?)?;
+        }
+        let x2 = x.por(&x.clone())?;
+        let (mut suma, mut potencia) = (x.clone(), x);
+        for n in 1..80 {
+            potencia = potencia.por(&x2)?.negado();
+            if potencia.es_cero() || potencia.magnitud() < -(PRECISION as i32) - 3 {
+                break;
+            }
+            suma = suma.sumar(&potencia.entre(&Num::entero(2 * n + 1))?)?;
+        }
+        suma.por(&Num::entero(8))
+    }
+
 }
