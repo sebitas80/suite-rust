@@ -101,7 +101,8 @@ try {
             'doble'   { $l = Punto $a[1] $a[2]; Enviar 0x200 0 $l; Enviar 0x201 1 $l; Enviar 0x202 0 $l; Enviar 0x203 1 $l; Enviar 0x202 0 $l }
             'derecho' { $l = Punto $a[1] $a[2]; Enviar 0x200 0 $l; Enviar 0x204 2 $l; Enviar 0x205 0 $l }
             'mover'   { Enviar 0x200 0 (Punto $a[1] $a[2]) }
-            'arrastrar' { $l = Punto $a[1] $a[2]; $f = Punto $a[3] $a[4]; Enviar 0x200 0 $l; Enviar 0x201 1 $l; Enviar 0x200 1 $f; Enviar 0x202 0 $f }
+            # Con más pares de coordenadas, el arrastre pasa por todos los puntos.
+            'arrastrar' { $l = Punto $a[1] $a[2]; Enviar 0x200 0 $l; Enviar 0x201 1 $l; for ($i = 3; $i + 1 -lt $a.Count; $i += 2) { $l = Punto $a[$i] $a[$i + 1]; Enviar 0x200 1 $l }; Enviar 0x202 0 $l }
             'tecla'   { Enviar 0x100 ([int]$a[1]) 1 }
             'texto'   { foreach ($c in $a[1].ToCharArray()) { Enviar 0x102 ([int]$c) 1 } }
             'ctrl'    { [U]::Atajo($h, 17, [int]$a[1]) }
