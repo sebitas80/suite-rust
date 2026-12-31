@@ -248,4 +248,22 @@ impl Calculadora {
         self.zonas.poner(r, Z::Visor);
     }
 
+    fn memoria(&mut self, l: &Lienzo, r: Rect, c: Colores) {
+        let hay = !self.calc.memoria.is_empty();
+        let programador = self.vista == Pantalla::Programador;
+        let botones: &[(Z, &str, bool)] = if programador {
+            &[(Z::Guardar, "MS", true), (Z::MemoriaLista, "M⌄", hay)]
+        } else {
+            &[(Z::MemoriaLimpiar, "MC", hay), (Z::Recuperar, "MR", hay), (Z::MemoriaSumar, "M+", true), (Z::MemoriaRestar, "M−", true), (Z::Guardar, "MS", true), (Z::MemoriaLista, "M⌄", hay)]
+        };
+        for (i, &(z, texto, habilitado)) in botones.iter().enumerate() {
+            let celda = celda(r, botones.len(), 1, i, 0);
+            // Con el panel al costado, la lista de memoria ya se ve.
+            if z == Z::MemoriaLista && self.al_costado {
+                continue;
+            }
+            self.texto_boton(l, celda, z, texto, habilitado, Estilo::new(12.0).negrita(), c);
+        }
+    }
+
 }
