@@ -78,3 +78,13 @@ pub fn accesibilidad(id: &str) -> Vec<Fila> {
         _ => Vec::new(),
     }
 }
+
+fn texto_grande() -> Vec<Fila> {
+    let v = cambios::leer_u32(Raiz::Usuario, ACCESIBILIDAD, "TextScaleFactor").unwrap_or(100).clamp(100, 225);
+    vec![
+        deslizador('\u{E8E9}', "Tamaño del texto", "Se aplica al volver a iniciar sesión", (100, 225), v as i32, " %", |v| {
+            cambios::poner_u32(Raiz::Usuario, ACCESIBILIDAD, "TextScaleFactor", v as u32);
+        }),
+        original('\u{E713}', "Aplicarlo enseguida", "Desde la Configuración de Windows", "ms-settings:easeofaccess-display"),
+    ]
+}
