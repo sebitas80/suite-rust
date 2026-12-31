@@ -274,4 +274,62 @@ impl Config {
 
     // ---------- eventos ----------
 
+    fn pulsar(&mut self, x: f32, y: f32) -> Respuesta {
+        let z = self.zonas.en(x, y);
+        if self.emergente.is_some() {
+            if let Some(e) = &mut self.emergente
+                && e.desp.pulsar(x, y)
+            {
+                return Respuesta::pintar();
+            }
+            return match z {
+                Some(Z::Opcion(i)) => self.elegir(i),
+                _ => {
+                    self.emergente = None;
+                    Respuesta::pintar()
+                }
+            };
+        }
+        // Un campo sin aplicar se descarta al pulsar en otro lado.
+        if self.editando.as_ref().is_some_and(|(i, _)| z != Some(Z::Control(*i))) {
+            self.editando = None;
+        }
+        if !matches!(z, Some(Z::Buscar | Z::Lupa | Z::Resultado(_))) {
+            self.busqueda.enfocado = false;
+            self.resultados.clear();
+        }
+        if self.desp.pulsar(x, y) {
+            return Respuesta::pintar();
+        }
+        match z {
+            Some(Z::Atras) => self.atras(),
+            Some(Z::Usuario) => self.ir("cuentas/informacion"),
+            Some(Z::Lupa) => {
+                self.busqueda.enfocado = true;
+                self.buscar();
+            }
+            Some(Z::Buscar) => {
+                self.busqueda.enfocado = true;
+                let r = self.zonas.rect(Z::Buscar).unwrap_or_default();
+                self.busqueda.clic(x - r.x - 12.0);
+                self.buscar();
+            }
+            Some(Z::Resultado(i)) => {
+                if let Some((_, p)) = self.resultados.get(i).cloned() {
+                    self.ir(&p);
+                }
+            }
+            Some(Z::Seccion(i)) => self.ir(indice::SECCIONES[i].0),
+            Some(Z::Miga(n)) => {
+                let partes: Vec<&str> = self.pagina.split('/').take(n + 1).collect();
+                let id = partes.join("/");
+                self.ir(&id);
+            }
+            Some(Z::Control(i)) => return self.pulsar_control(i, x),
+            Some(Z::Fila(i)) => return self.pulsar_fila(i),
+            _ => {}
+        }
+        Respuesta::pintar()
+    }
+
 }
