@@ -263,3 +263,23 @@ fn entender(lista: &str) -> (Vec<Anotada>, usize) {
     }
     (pestanas, activa)
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn codificaciones_de_ida_y_vuelta() {
+        for c in [Codificacion::Utf8, Codificacion::Utf8Bom, Codificacion::Utf16Le, Codificacion::Utf16Be, Codificacion::Ansi] {
+            let datos = codificar("año\r\nÑandú", c).unwrap();
+            assert_eq!(decodificar(&datos), ("año\r\nÑandú".to_string(), c), "{c:?}");
+        }
+        assert_eq!(codificar("日本", Codificacion::Ansi), None);
+        assert_eq!(decodificar(b"solo ascii").1, Codificacion::Utf8);
+        // Un archivo ANSI vuelve a quedar byte por byte igual.
+        let ansi: Vec<u8> = (1..=255u8).collect();
+        let (texto, c) = decodificar(&ansi);
+        assert_eq!((c, codificar(&texto, c)), (Codificacion::Ansi, Some(ansi)));
+    }
+
+}
