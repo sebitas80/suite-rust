@@ -603,4 +603,13 @@ mod pruebas {
         assert_eq!(Texto::de("xabcx").buscar(p(0, 3), "abc", false, false, true).map(|h| h.0), Some(p(0, 1)));
     }
 
+    #[test]
+    fn reemplazar_todo_es_un_solo_paso() {
+        let mut t = Texto::de("aa aa\nbb\r\naa");
+        assert_eq!(t.reemplazar_todo("AA", "c", false, (p(0, 0), p(0, 0))), 3);
+        assert_eq!(t.todo(), "c c\nbb\r\nc");
+        t.deshacer();
+        assert_eq!(t.todo(), "aa aa\nbb\r\naa");
+        assert_eq!(t.reemplazar_todo("zz", "c", false, (p(0, 0), p(0, 0))), 0);
+    }
 }
