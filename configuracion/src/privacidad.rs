@@ -138,3 +138,14 @@ fn diagnostico() -> Vec<Fila> {
         original('\u{E74D}', "Borrar los datos de diagnóstico", "", "ms-settings:privacy-feedback"),
     ]
 }
+
+fn busqueda() -> Vec<Fila> {
+    vec![
+        reg_lista('\u{E72E}', "SafeSearch", "Filtrar contenido para adultos en los resultados web", BUSQUEDA, "SafeSearchMode", 1, &[("Estricto", 2), ("Moderado", 1), ("Desactivado", 0)], ""),
+        reg('\u{E753}', "Buscar en la nube con la cuenta de Microsoft", "", BUSQUEDA, "IsMSACloudSearchEnabled", true),
+        reg('\u{E753}', "Buscar en la nube con la cuenta del trabajo o escuela", "", BUSQUEDA, "IsAADCloudSearchEnabled", true),
+        reg('\u{E81C}', "Historial de búsqueda en este dispositivo", "", BUSQUEDA, "IsDeviceSearchHistoryEnabled", true),
+        reg('\u{E82F}', "Mostrar destacados de búsqueda", "Lo del día en el cuadro de búsqueda", BUSQUEDA, "IsDynamicSearchBoxEnabled", true),
+        original('\u{E721}', "Qué carpetas se buscan", "Indexación de archivos", "ms-settings:cortana-windowssearch"),
+    ]
+}
