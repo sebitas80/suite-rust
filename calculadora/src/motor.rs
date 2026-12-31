@@ -440,4 +440,18 @@ impl Calc {
         }
     }
 
+    fn a_radianes(&self, x: &Num) -> Resultado {
+        match self.angulo.media_vuelta() {
+            Some(m) => x.por(&Num::pi())?.entre(&m),
+            None => Ok(x.clone()),
+        }
+    }
+
+    fn desde_radianes(&self, x: Num) -> Resultado {
+        match self.angulo.media_vuelta() {
+            Some(m) => x.por(&m)?.entre(&Num::pi()),
+            None => Ok(x),
+        }
+    }
+
 }
