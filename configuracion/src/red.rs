@@ -616,3 +616,27 @@ fn cobertura() -> Vec<Fila> {
         original('\u{E713}', "Más opciones", "Banda, apagado automático", "ms-settings:network-mobilehotspot"),
     ]
 }
+
+// ---------- modo avión ----------
+
+fn avion() -> Vec<Fila> {
+    let todas = radios::leer();
+    if todas.is_empty() {
+        return vec![valor('\u{E709}', "Este equipo no tiene radios inalámbricas", "")];
+    }
+    let avion = todas.iter().all(|a| !a.encendida);
+    let clases: Vec<_> = todas.iter().map(|a| a.clase).collect();
+    let mut f = vec![interruptor('\u{E709}', "Modo avión", "Apaga Wi-Fi, Bluetooth y datos móviles", avion, move |si| {
+        for &c in &clases {
+            radios::poner(c, !si);
+        }
+    })];
+    f.push(grupo("Dispositivos inalámbricos"));
+    for a in todas {
+        let clase = a.clase;
+        f.push(interruptor(if clase == RadioKind::Bluetooth { '\u{E702}' } else { '\u{E701}' }, a.nombre, "", a.encendida, move |si| {
+            radios::poner(clase, si);
+        }));
+    }
+    f
+}
