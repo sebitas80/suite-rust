@@ -15,3 +15,13 @@ pub enum Tipo {
     Resaltador,
     Forma(Forma),
 }
+
+#[derive(Clone, PartialEq, Debug)]
+pub struct Marca {
+    pub tipo: Tipo,
+    /// 0xRRGGBB
+    pub color: u32,
+    pub grosor: f32,
+    /// En píxeles de la captura sin recortar. Las formas guardan de dónde a dónde.
+    pub puntos: Vec<(f32, f32)>,
+}
