@@ -550,3 +550,16 @@ fn fuentes() -> Vec<Fila> {
     }
     f
 }
+
+#[cfg(test)]
+mod pruebas {
+    #[test]
+    fn los_tonos_van_de_claro_a_oscuro() {
+        let t = super::tonos(0x0078D4);
+        assert_eq!(t.len(), 32);
+        let luz = |i: usize| u32::from(t[i * 4]) + u32::from(t[i * 4 + 1]) + u32::from(t[i * 4 + 2]);
+        assert!((0..6).all(|i| luz(i) > luz(i + 1)));
+        assert_eq!(&t[12..16], &[0x00, 0x78, 0xD4, 0xFF]);
+        assert_eq!(super::abgr(0x0078D4), 0xFFD4_7800);
+    }
+}
