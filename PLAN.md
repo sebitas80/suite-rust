@@ -237,7 +237,8 @@ suite. Ya están en el instalador y en el README.
 
 - **En el instalador:** el Bloc se reemplaza como Fotos (se elige en Configuración); la Calculadora toma la
   tecla de calculadora (`HKCU\...\Explorer\AppKey\18`); Recortes, Paint y Configuración van solo aparte.
-  Sin probar: la tecla en un teclado real (las guías solo documentan la clave para todo el equipo, HKLM).
+  La clave por usuario funciona (probada con la tecla simulada; las guías solo documentan la de todo el
+  equipo, HKLM).
 
 - **Bloc de notas** (hecho): pestañas, sesión que se recupera, buscar/reemplazar, ir a línea, zoom,
   codificaciones, configuración, tema claro/oscuro. Falta: comparar con el original, lista de fuentes
