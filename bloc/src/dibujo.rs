@@ -156,4 +156,31 @@ impl Bloc {
         l.texto(p.codificacion.nombre(), Rect::new(v.ancho - 116.0, y, 110.0, ESTADO), letra, tema::TINTA);
     }
 
+    fn pintar_busqueda(&mut self, l: &Lienzo, v: &Ventana, acento: Color) {
+        let Some(b) = &mut self.busqueda else { return };
+        let ancho = 392.0;
+        let r = Rect::new((v.ancho - ancho - 24.0).max(8.0), PESTANAS + MENU + 6.0, ancho, if b.con_reemplazo { 88.0 } else { 48.0 });
+        panel(l, r);
+        self.zonas.poner(r, Z::Panel);
+        let abrir = Rect::new(r.x + 4.0, r.y + 8.0, 28.0, 32.0);
+        icono(l, &mut self.zonas, abrir, Z::Expandir, if b.con_reemplazo { '\u{E70D}' } else { '\u{E76C}' });
+        let campo = Rect::new(r.x + 36.0, r.y + 8.0, 208.0, 32.0);
+        caja(l, campo, &mut b.buscado, "Buscar", acento);
+        self.zonas.poner(campo, Z::Buscado);
+        let en = |i: f32| Rect::new(r.x + 250.0 + i * 33.0, r.y + 8.0, 32.0, 32.0);
+        icono(l, &mut self.zonas, en(0.0), Z::Anterior, '\u{E70E}');
+        icono(l, &mut self.zonas, en(1.0), Z::Siguiente, '\u{E70D}');
+        icono(l, &mut self.zonas, en(2.0), Z::Opciones, '\u{E712}');
+        icono(l, &mut self.zonas, en(3.0), Z::CerrarBusqueda, '\u{E711}');
+        if b.con_reemplazo {
+            let campo = Rect::new(r.x + 36.0, r.y + 48.0, 208.0, 32.0);
+            caja(l, campo, &mut b.reemplazo, "Reemplazar", acento);
+            self.zonas.poner(campo, Z::Reemplazo);
+            for (boton, z, texto) in [(Rect::new(r.x + 250.0, r.y + 48.0, 86.0, 32.0), Z::Reemplazar, "Reemplazar"), (Rect::new(r.x + 340.0, r.y + 48.0, 46.0, 32.0), Z::ReemplazarTodo, "Todo")] {
+                kit::controles::boton(l, boton, texto, self.zonas.encima(z), None);
+                self.zonas.poner(boton, z);
+            }
+        }
+    }
+
 }
