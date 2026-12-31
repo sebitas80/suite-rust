@@ -560,3 +560,91 @@ impl Paint {
         Respuesta::luego(move |v| ventana::pantalla_completa(v, si))
     }
 }
+
+impl App for Paint {
+    fn pintar(&mut self, l: &Lienzo, v: &Ventana) {
+        self.escala = v.escala;
+        self.dibujar(l, v);
+    }
+
+    fn evento(&mut self, e: Evento, v: &Ventana) -> Respuesta {
+        self.escala = v.escala;
+        if let Some(m) = &mut self.menu {
+            match e {
+                Evento::Mover { x, y } => return Respuesta::si(m.mover(x, y)),
+                Evento::Pulsar { x, y } | Evento::DobleClic { x, y } => {
+                    return match m.clic(x, y) {
+                        Clic::Elegido(id) => self.accion_del_menu(id),
+                        Clic::Dentro => Respuesta::pintar(),
+                        Clic::Fuera => {
+                            self.menu = None;
+                            Respuesta::pintar()
+                        }
+                    };
+                }
+                Evento::Tecla { vk, .. } => {
+                    if vk == 0x1B {
+                        self.menu = None;
+                    } else if let Some(id) = m.tecla(vk) {
+                        return self.accion_del_menu(id);
+                    }
+                    return Respuesta::pintar();
+                }
+                Evento::Soltar { .. } | Evento::PulsarDerecho { .. } | Evento::Derecho { .. } | Evento::Caracter(_) => return Respuesta::nada(),
+                _ => {}
+            }
+        }
+        if self.dialogo.is_some() {
+            return self.evento_de_dialogo(e);
+        }
+        match e {
+            Evento::Mover { x, y } => self.mover(x, y),
+            Evento::Salio => {
+                self.zonas.sobre = None;
+                self.raton = None;
+                Respuesta::pintar()
+            }
+            Evento::Pulsar { x, y } => self.pulsar(x, y, false),
+            Evento::DobleClic { x, y } => self.pulsar(x, y, true),
+            Evento::Soltar { .. } => self.soltar(),
+            // El botón derecho dibuja con el color 2.
+            Evento::PulsarDerecho { x, y } => match self.zonas.en(x, y) {
+                Some(Z::Lienzo) => self.pulsar_lienzo(x, y, true, false),
+                Some(Z::Paleta(i)) => {
+                    self.color2 = colores::PALETA[i];
+                    Respuesta::pintar()
+                }
+                Some(Z::Propio(i)) => {
+                    self.color2 = self.propios.get(i).copied().unwrap_or(self.color2);
+                    Respuesta::pintar()
+                }
+                _ => Respuesta::nada(),
+            },
+            Evento::Derecho { .. } => self.soltar(),
+            Evento::Rueda { x, y, pasos } => self.rueda(x, y, pasos),
+            Evento::Tecla { vk, ctrl, mayus } => self.tecla(vk, ctrl, mayus),
+            Evento::Caracter(c) => {
+                if self.cuadro.is_some() {
+                    self.escribir(c);
+                    Respuesta::pintar()
+                } else {
+                    Respuesta::nada()
+                }
+            }
+            Evento::Activada(activa) => {
+                self.activa = activa;
+                if activa {
+                    self.aplicar_tema();
+                }
+                Respuesta::pintar()
+            }
+            Evento::Desactivada => {
+                self.menu = None;
+                Respuesta::pintar()
+            }
+            Evento::Refrescar => self.al_volver(),
+            _ => Respuesta::nada(),
+        }
+    }
+
+}
