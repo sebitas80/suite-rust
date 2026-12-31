@@ -186,3 +186,23 @@ unsafe extern "system" fn contar(h: HWND, aviso: TASKDIALOG_NOTIFICATIONS, w: WP
     }
     S_OK
 }
+
+/// "¿Conservar estos cambios?", con cuenta regresiva.
+fn confirmar(padre: HWND) -> bool {
+    let botones = [TASKDIALOG_BUTTON { nButtonID: 100, pszButtonText: w!("Conservar") }, TASKDIALOG_BUTTON { nButtonID: 101, pszButtonText: w!("Revertir") }];
+    let dialogo = TASKDIALOGCONFIG {
+        cbSize: size_of::<TASKDIALOGCONFIG>() as u32,
+        hwndParent: padre,
+        dwFlags: TDF_CALLBACK_TIMER | TDF_ALLOW_DIALOG_CANCELLATION | TDF_POSITION_RELATIVE_TO_WINDOW,
+        pszWindowTitle: w!("Configuración"),
+        pszMainInstruction: w!("¿Conservar estos cambios de pantalla?"),
+        pszContent: w!("Se vuelve a lo de antes en 15 segundos."),
+        cButtons: botones.len() as u32,
+        pButtons: botones.as_ptr(),
+        nDefaultButton: 101,
+        pfCallback: Some(contar),
+        ..Default::default()
+    };
+    let mut boton = 0;
+    unsafe { TaskDialogIndirect(&dialogo, Some(&mut boton), None, None).is_ok() && boton == 100 }
+}
