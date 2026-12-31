@@ -1509,3 +1509,27 @@ fn marca() -> String {
     }
     format!("SuiteRust.Bloc.{h:016x}")
 }
+
+fn main() -> windows::core::Result<()> {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+    }
+    let argumentos: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
+    let archivos: Vec<PathBuf> = std::env::args_os().skip(1).filter(|a| !a.to_string_lossy().starts_with("--")).map(PathBuf::from).collect();
+    // La primera instancia lleva la sesión; el candado dura lo que el proceso.
+    let _candado = unsafe { CreateMutexW(None, false, &HSTRING::from(format!("Local\\{}", marca()))) };
+    let primera = unsafe { GetLastError() } != ERROR_ALREADY_EXISTS;
+    let nueva_ventana = argumentos.iter().any(|a| a == "--nueva");
+    if !primera && !nueva_ventana && !archivos.is_empty() {
+        // Ya está abierto: los archivos van como pestañas a esa ventana.
+        let enviados = archivos.iter().all(|a| {
+            let ruta = std::path::absolute(a).unwrap_or_else(|_| a.clone());
+            ventana::enviar(&marca(), &ruta.display().to_string())
+        });
+        if enviados {
+            return Ok(());
+        }
+    }
+    let op = Opciones { titulo: "Bloc de notas", ancho: 900.0, alto: 640.0, alto_titulo: PESTANAS, maximizada: argumentos.iter().any(|a| a == "--max"), icono: ventana::icono_propio(), ..Default::default() };
+    ventana::ejecutar(op, |v| Box::new(Bloc::nueva_app(v, primera, archivos)))
+}
