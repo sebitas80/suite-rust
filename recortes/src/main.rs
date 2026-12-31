@@ -480,4 +480,37 @@ impl Recortes {
         Respuesta::pintar()
     }
 
+    fn menu_en(&self, z: Z, elementos: Vec<Elemento>) -> Menu {
+        // En el tema oscuro ya cambian los colores de todo lo que se dibuja, menús incluidos.
+        let r = self.zonas.rect(z).unwrap_or_default();
+        Menu::de_barra(r.x, r.abajo() + 4.0, elementos).con_ancho(200.0)
+    }
+
+    fn accion_del_menu(&mut self, id: u32) -> Respuesta {
+        self.menu = None;
+        match id {
+            1..=4 => {
+                self.modo = Modo::TODOS[id as usize - 1];
+                self.guardar_ajustes();
+            }
+            10..=13 => {
+                self.retraso = RETRASOS[id as usize - 10];
+                self.guardar_ajustes();
+            }
+            20 => return self.pedir_abrir(),
+            21 => {
+                self.guardar_solo = !self.guardar_solo;
+                self.guardar_ajustes();
+            }
+            22 => {
+                let d = carpeta_de_capturas();
+                let _ = std::fs::create_dir_all(&d);
+                let hwnd = self.hwnd;
+                return Respuesta::luego(move |_| shell::abrir(hwnd, &d));
+            }
+            _ => {}
+        }
+        Respuesta::pintar()
+    }
+
 }
