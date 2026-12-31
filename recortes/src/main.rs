@@ -316,4 +316,23 @@ impl Recortes {
         Respuesta::luego(ventana::ocultar)
     }
 
+    fn descubrir(&self) -> Respuesta {
+        Respuesta::luego(ventana::descubrir)
+    }
+
+    /// Pasó la espera: se toma la pantalla y se elige qué recortar.
+    fn tomar(&mut self) -> Respuesta {
+        let Some(p) = captura::capturar(self.hwnd) else {
+            self.fase = if self.doc.is_some() { Fase::Editando } else { Fase::Inicio };
+            self.avisar("No se pudo capturar la pantalla");
+            return self.descubrir();
+        };
+        if self.modo == Modo::Completa {
+            return self.terminar(p.px);
+        }
+        let (x, y, w, h) = (p.x, p.y, p.px.ancho as i32, p.px.alto as i32);
+        self.fase = Fase::Eligiendo(Box::new(Seleccion { imagen: EnPantalla::nueva(p.px), x, y, ventanas: p.ventanas, principal: p.principal, desde: None, hasta: (0, 0), camino: Vec::new() }));
+        Respuesta::luego(move |v| ventana::cubrir(v, x, y, w, h))
+    }
+
 }
