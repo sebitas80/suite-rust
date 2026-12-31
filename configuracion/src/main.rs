@@ -332,4 +332,80 @@ impl Config {
         Respuesta::pintar()
     }
 
+    fn tecla(&mut self, vk: u16, ctrl: bool, mayus: bool) -> Respuesta {
+        if let Some(e) = &mut self.emergente {
+            let n = match self.filas.get(e.fila).map(|f| &f.control) {
+                Some(Control::Lista(o, _, _)) => o.len(),
+                _ => 0,
+            };
+            match vk {
+                0x1B => self.emergente = None,
+                0x26 => e.marcada = e.marcada.saturating_sub(1),
+                0x28 => e.marcada = (e.marcada + 1).min(n.saturating_sub(1)),
+                0x0D => {
+                    let m = e.marcada;
+                    return self.elegir(m);
+                }
+                _ => return Respuesta::nada(),
+            }
+            if let Some(e) = &mut self.emergente {
+                e.desp.mostrar(e.marcada as f32 * dibujo::OPCION, dibujo::OPCION);
+            }
+            return Respuesta::pintar();
+        }
+        if let Some((i, c)) = &mut self.editando {
+            match vk {
+                0x0D => {
+                    let (i, t) = (*i, c.cadena());
+                    self.editando = None;
+                    let Some(Fila { control: Control::Texto(_, f), .. }) = self.filas.get(i) else { return Respuesta::pintar() };
+                    let f = f.clone();
+                    return self.hacer(move || f(t));
+                }
+                0x1B => self.editando = None,
+                _ => {
+                    c.tecla(vk, ctrl, mayus, hwnd());
+                }
+            }
+            return Respuesta::pintar();
+        }
+        if self.busqueda.enfocado {
+            match vk {
+                0x1B => {
+                    self.busqueda.enfocado = false;
+                    self.busqueda.vaciar();
+                    self.resultados.clear();
+                }
+                0x0D => {
+                    if let Some((_, p)) = self.resultados.first().cloned() {
+                        self.ir(&p);
+                    }
+                }
+                _ => {
+                    self.busqueda.tecla(vk, ctrl, mayus, hwnd());
+                    self.buscar();
+                }
+            }
+            return Respuesta::pintar();
+        }
+        match (vk, ctrl) {
+            (0x46 | 0x45, true) => self.busqueda.enfocado = true,
+            (0x08, false) => self.atras(),
+            (0x26, false) => {
+                self.desp.rueda(0.5);
+            }
+            (0x28, false) => {
+                self.desp.rueda(-0.5);
+            }
+            (0x21, false) => {
+                self.desp.rueda(4.0);
+            }
+            (0x22, false) => {
+                self.desp.rueda(-4.0);
+            }
+            (0x74, false) => self.recargar(),
+            _ => return Respuesta::nada(),
+        }
+        Respuesta::pintar()
+    }
 }
