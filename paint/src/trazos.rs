@@ -16,3 +16,22 @@ pub struct Trazo {
     borra: bool,
     azar: Azar,
 }
+
+/// Una forma recién dibujada, que se puede acomodar hasta que se asienta.
+pub struct FormaViva {
+    pub forma: Forma,
+    pub a: (f32, f32),
+    pub b: (f32, f32),
+    /// Los puntos que doblan la curva.
+    control: [(f32, f32); 2],
+    /// Cuántas veces se dobló la curva.
+    etapa: u8,
+    /// Los vértices del polígono.
+    vertices: Vec<(f32, f32)>,
+    cerrado: bool,
+    original: Mapa,
+    color_contorno: u32,
+    color_relleno: u32,
+    pintada: Zona,
+    agarre: Agarre,
+}
