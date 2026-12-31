@@ -370,4 +370,21 @@ impl Paint {
         self.paso_de_zoom(acercar, a.x + a.w / 2.0, a.y + a.h / 2.0);
     }
 
+    /// Que la imagen entera entre en la ventana.
+    pub fn ajustar_a_ventana(&mut self) {
+        let (w, h) = (self.doc.ancho() as f32 / self.escala, self.doc.alto() as f32 / self.escala);
+        let z = ((self.area.w - vista::IZQUIERDA - vista::MARGEN) / w).min((self.area.h - 2.0 * vista::MARGEN) / h);
+        self.zoom = z.clamp(ZOOMS[0], 1.0);
+        self.desp = (0.0, 0.0);
+    }
+
+    pub fn limitar_desplazamiento(&mut self) {
+        let extra = self.sobrante();
+        let (w, h) = (self.doc.ancho() as f32 * self.k() + extra.0, self.doc.alto() as f32 * self.k() + extra.1);
+        self.desp.0 = self.desp.0.clamp(0.0, (w - self.area.w).max(0.0));
+        self.desp.1 = self.desp.1.clamp(0.0, (h - self.area.h).max(0.0));
+    }
+
+    // ---------- ratón ----------
+
 }
