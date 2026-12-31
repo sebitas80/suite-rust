@@ -75,3 +75,24 @@ struct PedirEscala {
     actual: i32,
     maxima: i32,
 }
+
+#[repr(C)]
+struct PonerEscala {
+    cabeza: DISPLAYCONFIG_DEVICE_INFO_HEADER,
+    relativa: i32,
+}
+
+/// (escalas posibles, la elegida, cuántos pasos hay de la menor a la recomendada)
+fn escalas(c: &Camino) -> Option<(Vec<u32>, usize, i32)> {
+    let mut p = PedirEscala { cabeza: DISPLAYCONFIG_DEVICE_INFO_HEADER { r#type: DISPLAYCONFIG_DEVICE_INFO_TYPE(-3), size: size_of::<PedirEscala>() as u32, adapterId: c.fuente.0, id: c.fuente.1 }, minima: 0, actual: 0, maxima: 0 };
+    if unsafe { DisplayConfigGetDeviceInfo(&mut p.cabeza) } != 0 {
+        return None;
+    }
+    let recomendada = -p.minima;
+    let cuantas = (recomendada + p.maxima + 1).clamp(0, ESCALAS.len() as i32) as usize;
+    let mut actual = (recomendada + p.actual).clamp(0, cuantas as i32 - 1) as usize;
+    if let Some(v) = cambios::falso(&format!("escala:{}", c.dispositivo)).and_then(|v| v.parse::<u32>().ok()) {
+        actual = ESCALAS.iter().position(|&e| e == v).unwrap_or(actual);
+    }
+    Some((ESCALAS[..cuantas].to_vec(), actual, recomendada))
+}
