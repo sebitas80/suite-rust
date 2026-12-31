@@ -310,4 +310,30 @@ impl Num {
         Some(if self.neg { -v } else { v })
     }
 
+    pub fn piso(&self) -> Resultado {
+        let t = self.truncado();
+        if self.neg && t != *self { t.restar(&Num::entero(1)) } else { Ok(t) }
+    }
+    pub fn techo(&self) -> Resultado {
+        Ok(self.negado().piso()?.negado())
+    }
+
+    pub fn raiz(&self) -> Resultado {
+        if self.neg {
+            return Err(Error::Invalida);
+        }
+        if self.es_cero() {
+            return Ok(Num::cero());
+        }
+        // Se arranca con la raíz aproximada y Newton dobla las cifras buenas en cada vuelta.
+        let par = self.magnitud().div_euclid(2) * 2;
+        let chico = self.correr(-par)?;
+        let mut x = Num::de_f64(chico.a_f64().sqrt())?.correr(par / 2)?;
+        let medio = Num::leer("0.5").unwrap_or_default();
+        for _ in 0..3 {
+            x = x.sumar(&self.entre(&x)?)?.por(&medio)?;
+        }
+        Ok(x)
+    }
+
 }
