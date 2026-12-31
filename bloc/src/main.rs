@@ -678,4 +678,19 @@ impl Bloc {
         self.buscar(false, false);
     }
 
+    fn reemplazar_todo(&mut self) {
+        let Some(por) = self.busqueda.as_ref().map(|b| b.reemplazo.cadena()) else { return };
+        let p = &mut self.pestanas[self.activa];
+        let antes = (p.vista.ancla, p.vista.cursor);
+        let n = p.texto.reemplazar_todo(&self.buscado, &por, self.mayusculas, antes);
+        let cursor = p.texto.valida(p.vista.cursor);
+        p.vista.ir(cursor, false);
+        self.avisar(match n {
+            0 => "No se encontró nada para reemplazar".into(),
+            1 => "1 reemplazo".into(),
+            n => format!("{n} reemplazos"),
+        });
+        self.cambiado();
+    }
+
 }
