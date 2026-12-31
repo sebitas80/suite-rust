@@ -119,3 +119,12 @@ fn ajustar(mut p: Vec<(f32, f32)>) -> Vec<(f32, f32)> {
     }
     p
 }
+
+fn rectangulo_redondeado(x: f32, y: f32, w: f32, h: f32, rx: f32, ry: f32) -> Vec<(f32, f32)> {
+    let mut p = Vec::new();
+    p.extend(arco(x + w - rx, y + ry, rx, ry, -PI / 2.0, 0.0, 8));
+    p.extend(arco(x + w - rx, y + h - ry, rx, ry, 0.0, PI / 2.0, 8));
+    p.extend(arco(x + rx, y + h - ry, rx, ry, PI / 2.0, PI, 8));
+    p.extend(arco(x + rx, y + ry, rx, ry, PI, PI * 1.5, 8));
+    p
+}
