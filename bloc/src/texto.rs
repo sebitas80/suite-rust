@@ -350,4 +350,17 @@ impl Texto {
     pub fn modificado(&self) -> bool {
         self.guardado != Some(self.hechos.len())
     }
+    pub fn marcar_guardado(&mut self) {
+        self.guardado = Some(self.hechos.len());
+        self.cortado = true;
+    }
+    /// Recuperado de la sesión con cambios sin guardar.
+    pub fn marcar_modificado(&mut self) {
+        self.guardado = None;
+    }
+    /// Lo próximo que se escriba se deshace aparte (se movió el cursor).
+    pub fn cortar_union(&mut self) {
+        self.cortado = true;
+    }
+
 }
