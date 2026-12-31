@@ -152,3 +152,18 @@ fn coincide(resto: &str, aguja: &[char], mayusculas: bool) -> Option<usize> {
     }
     Some(n)
 }
+
+/// Apariciones (sin pisarse) en un renglón.
+fn en_renglon(s: &str, aguja: &[char], mayusculas: bool) -> Vec<(usize, usize)> {
+    let mut salida = Vec::new();
+    let mut libre = 0;
+    for (i, _) in s.char_indices() {
+        if i >= libre
+            && let Some(n) = coincide(&s[i..], aguja, mayusculas)
+        {
+            salida.push((i, i + n));
+            libre = i + n;
+        }
+    }
+    salida
+}
