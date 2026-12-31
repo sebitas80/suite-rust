@@ -48,4 +48,16 @@ impl Fecha {
         Fecha::nueva((a + i64::from(mes <= 2)) as i32, mes, dia)
     }
 
+    /// 0 = lunes.
+    pub fn dia_de_semana(self) -> usize {
+        (self.numero() + 3).rem_euclid(7) as usize
+    }
+
+    /// Suma meses; si el día no existe en el mes destino, queda el último.
+    pub fn mas_meses(self, n: i64) -> Fecha {
+        let total = i64::from(self.anio) * 12 + i64::from(self.mes - 1) + n;
+        let (anio, mes) = (total.div_euclid(12) as i32, total.rem_euclid(12) as u32 + 1);
+        Fecha::nueva(anio, mes, self.dia.min(dias_del_mes(anio, mes)))
+    }
+
 }
