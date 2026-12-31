@@ -667,3 +667,123 @@ fn tecleado(e: &str) -> String {
     }
     salida
 }
+
+impl App for Calculadora {
+    fn pintar(&mut self, l: &Lienzo, v: &Ventana) {
+        self.dibujar(l, v);
+    }
+
+    fn evento(&mut self, e: Evento, _v: &Ventana) -> Respuesta {
+        match e {
+            Evento::Mover { x, y } => {
+                if let Some(m) = &mut self.menu {
+                    return Respuesta::si(m.mover(x, y));
+                }
+                let mut cambio = self.zonas.mover(x, y);
+                if let Some(l) = &mut self.lista {
+                    cambio |= l.desp.mover(x, y);
+                }
+                cambio |= self.desp_panel.mover(x, y);
+                if let Some(n) = &mut self.nav {
+                    cambio |= n.mover(x, y);
+                }
+                Respuesta::si(cambio)
+            }
+            Evento::Salio => {
+                self.zonas.sobre = None;
+                Respuesta::pintar()
+            }
+            // El segundo clic de un doble clic también cuenta.
+            Evento::Pulsar { x, y } | Evento::DobleClic { x, y } => {
+                if let Some(m) = &mut self.menu {
+                    match m.clic(x, y) {
+                        Clic::Elegido(id) => self.accion_del_menu(id),
+                        Clic::Dentro => {}
+                        Clic::Fuera => self.menu = None,
+                    }
+                    return Respuesta::pintar();
+                }
+                if self.cerrar_lo_de_afuera(x, y) {
+                    return Respuesta::pintar();
+                }
+                if let Some(l) = &mut self.lista
+                    && l.desp.pulsar(x, y)
+                {
+                    return Respuesta::pintar();
+                }
+                if self.desp_panel.pulsar(x, y) || self.nav.as_mut().is_some_and(|n| n.pulsar(x, y)) {
+                    return Respuesta::pintar();
+                }
+                self.zonas.mover(x, y);
+                self.pulsado = self.zonas.en(x, y);
+                Respuesta::pintar()
+            }
+            Evento::Soltar { x, y } => {
+                self.desp_panel.soltar();
+                if let Some(n) = &mut self.nav {
+                    n.soltar();
+                }
+                if let Some(l) = &mut self.lista {
+                    l.desp.soltar();
+                }
+                match self.pulsado.take() {
+                    Some(z) if self.zonas.en(x, y) == Some(z) => self.pulsar_boton(z),
+                    _ => Respuesta::pintar(),
+                }
+            }
+            Evento::Derecho { x, y } => {
+                if matches!(self.zonas.en(x, y), Some(Z::Visor | Z::Valor(_))) {
+                    self.menu_del_visor(x, y);
+                }
+                Respuesta::pintar()
+            }
+            Evento::Rueda { pasos, .. } => {
+                let cambio = if let Some(l) = &mut self.lista {
+                    l.desp.rueda(pasos)
+                } else if let Some(n) = &mut self.nav {
+                    n.rueda(pasos)
+                } else if let Some((_, mes)) = &mut self.fechas.calendario {
+                    *mes = mes.mas_meses(if pasos > 0.0 { -1 } else { 1 });
+                    true
+                } else {
+                    self.desp_panel.rueda(pasos)
+                };
+                Respuesta::si(cambio)
+            }
+            Evento::Tecla { vk, ctrl, mayus } => {
+                if let Some(m) = &mut self.menu {
+                    if vk == 0x1B {
+                        self.menu = None;
+                    } else if let Some(id) = m.tecla(vk) {
+                        self.accion_del_menu(id);
+                    }
+                    return Respuesta::pintar();
+                }
+                self.tecla(vk, ctrl, mayus);
+                Respuesta::pintar()
+            }
+            Evento::TeclaAlt(vk) => {
+                self.alt(vk);
+                Respuesta::pintar()
+            }
+            Evento::Caracter(c) => {
+                if self.menu.is_none() && self.lista.is_none() {
+                    self.caracter(c);
+                }
+                Respuesta::pintar()
+            }
+            Evento::Activada(si) => {
+                if si {
+                    self.aplicar_tema();
+                }
+                Respuesta::pintar()
+            }
+            Evento::Desactivada => {
+                self.menu = None;
+                Respuesta::pintar()
+            }
+            Evento::Temporizador | Evento::Refrescar | Evento::Aviso(_) | Evento::Central { .. } => Respuesta::nada(),
+        }
+    }
+
+}
