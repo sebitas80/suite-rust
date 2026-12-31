@@ -556,4 +556,35 @@ impl Num {
         }
         self.sumar(&self.por(self)?.restar(&Num::entero(1))?.raiz()?)?.ln()
     }
+    pub fn arctanh(&self) -> Resultado {
+        let uno = Num::entero(1);
+        if self.abs().comparar(&uno) != Ordering::Less {
+            return Err(Error::Invalida);
+        }
+        uno.sumar(self)?.entre(&uno.restar(self)?)?.ln()?.entre(&Num::entero(2))
+    }
+
+    pub fn factorial(&self) -> Resultado {
+        if self.es_entero() {
+            let n = self.como_i128().ok_or(Error::Desbordamiento)?;
+            if n < 0 {
+                return Err(Error::Invalida);
+            }
+            if n > 3248 {
+                return Err(Error::Desbordamiento);
+            }
+            let mut r = Num::entero(1);
+            for k in 2..=n as i64 {
+                r = r.por(&Num::entero(k))?;
+            }
+            return Ok(r);
+        }
+        // Con decimales es la función gamma (aproximación de Lanczos).
+        let x = self.a_f64();
+        if x > 170.0 {
+            return Err(Error::Desbordamiento);
+        }
+        Num::de_f64(gamma(x + 1.0))
+    }
+
 }
