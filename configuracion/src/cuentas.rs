@@ -99,3 +99,30 @@ fn sesion() -> Vec<Fila> {
         }),
     ]
 }
+
+/// (usuario, nombre completo, administrador) de las cuentas activas del equipo.
+fn cuentas_locales() -> Vec<(String, String, bool)> {
+    let mut p: *mut u8 = std::ptr::null_mut();
+    let (mut leidas, mut total) = (0u32, 0u32);
+    let mut v = Vec::new();
+    unsafe {
+        if NetUserEnum(PCWSTR::null(), 0, FILTER_NORMAL_ACCOUNT, &mut p, u32::MAX, &mut leidas, &mut total, None) != 0 || p.is_null() {
+            return v;
+        }
+        let todos = std::slice::from_raw_parts(p.cast::<USER_INFO_0>(), leidas as usize);
+        for u in todos {
+            let nombre = u.usri0_name.to_string().unwrap_or_default();
+            let c = HSTRING::from(nombre.as_str());
+            let mut q: *mut u8 = std::ptr::null_mut();
+            if NetUserGetInfo(PCWSTR::null(), &c, 1, &mut q) == 0 && !q.is_null() {
+                let i = &*q.cast::<USER_INFO_1>();
+                if i.usri1_flags.0 & UF_ACCOUNTDISABLE.0 == 0 {
+                    v.push((nombre.clone(), datos(&nombre).0, i.usri1_priv == USER_PRIV_ADMIN));
+                }
+                NetApiBufferFree(Some(q.cast()));
+            }
+        }
+        NetApiBufferFree(Some(p.cast()));
+    }
+    v
+}
