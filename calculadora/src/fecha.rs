@@ -69,4 +69,18 @@ impl Fecha {
         format!("{}, {} de {} de {}", SEMANA[self.dia_de_semana()], self.dia, MESES[self.mes as usize - 1], self.anio)
     }
 
+    pub fn corta(self) -> String {
+        format!("{}/{}/{}", self.dia, self.mes, self.anio)
+    }
+}
+
+/// Años, meses, semanas y días completos entre dos fechas (en cualquier orden).
+pub fn diferencia(a: Fecha, b: Fecha) -> (i64, i64, i64, i64) {
+    let (a, b) = if a <= b { (a, b) } else { (b, a) };
+    let mut meses = i64::from(b.anio - a.anio) * 12 + i64::from(b.mes) - i64::from(a.mes);
+    if a.mas_meses(meses) > b {
+        meses -= 1;
+    }
+    let resto = b.numero() - a.mas_meses(meses).numero();
+    (meses / 12, meses % 12, resto / 7, resto % 7)
 }
