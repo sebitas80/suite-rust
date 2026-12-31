@@ -431,4 +431,35 @@ impl Texto {
         (Pos { linea: p.linea, col: a }, Pos { linea: p.linea, col: b })
     }
 
+    /// La siguiente aparición desde `desde` (o la anterior, con `atras`); `envolver` sigue por el otro extremo.
+    pub fn buscar(&self, desde: Pos, aguja: &str, mayusculas: bool, atras: bool, envolver: bool) -> Option<(Pos, Pos)> {
+        let letras: Vec<char> = aguja.chars().collect();
+        if letras.is_empty() {
+            return None;
+        }
+        let n = self.lineas.len();
+        let par = |i: usize, (a, b): (usize, usize)| (Pos { linea: i, col: a }, Pos { linea: i, col: b });
+        for k in 0..=n {
+            let i = if atras { (desde.linea + n - k % n) % n } else { (desde.linea + k) % n };
+            let dio_vuelta = if atras { k > desde.linea } else { desde.linea + k >= n };
+            if dio_vuelta && !envolver {
+                break;
+            }
+            let hallados = en_renglon(&self.lineas[i].texto, &letras, mayusculas);
+            let sirve = |h: &(usize, usize)| match (k == 0, k == n, atras) {
+                (true, _, false) => h.0 >= desde.col,
+                (true, _, true) => h.1 <= desde.col,
+                // La vuelta completa: lo que quedó del otro lado en el primer renglón.
+                (_, true, false) => h.0 < desde.col,
+                (_, true, true) => h.1 > desde.col,
+                _ => true,
+            };
+            let elegido = if atras { hallados.into_iter().rev().find(sirve) } else { hallados.into_iter().find(sirve) };
+            if let Some(h) = elegido {
+                return Some(par(i, h));
+            }
+        }
+        None
+    }
+
 }
