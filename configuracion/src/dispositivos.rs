@@ -160,3 +160,47 @@ fn impresora_predeterminada() -> String {
     }
     de_ancho(&t)
 }
+
+fn printui(que: &str, nombre: &str) {
+    cambios::abrir_programa("rundll32.exe", &format!("printui.dll,PrintUIEntry {que} /n \"{nombre}\""));
+}
+
+fn impresoras() -> Vec<Fila> {
+    let todas = impresoras_instaladas();
+    let elegida = impresora_predeterminada();
+    let administra = cambios::leer_u32(Raiz::Usuario, IMPRESION, "LegacyDefaultPrinterMode") != Some(1);
+    let mut f = vec![
+        boton('\u{E710}', "Agregar impresora o escáner", "", "Agregar", || {
+            cambios::abrir_programa("ms-settings:printers", "");
+        }),
+        reg_con('\u{E749}', "Que Windows elija la impresora predeterminada", "La que se usó por última vez", IMPRESION, "LegacyDefaultPrinterMode", (0, 1), true, ""),
+    ];
+    if !todas.is_empty() && !administra {
+        let nombres = todas.clone();
+        f.push(lista('\u{E749}', "Impresora predeterminada", "", todas.clone(), todas.iter().position(|t| *t == elegida), move |i| {
+            let n = nombres[i].clone();
+            cambios::aplicar("impresora", n.clone(), || unsafe { SetDefaultPrinterW(&HSTRING::from(n)).as_bool() });
+        }));
+    }
+    if todas.is_empty() {
+        f.push(valor('\u{E749}', "No hay impresoras instaladas", ""));
+    }
+    for n in todas {
+        let predeterminada = if n == elegida { " · predeterminada" } else { "" };
+        f.push(grupo(format!("{n}{predeterminada}")));
+        let m = n.clone();
+        f.push(boton('\u{E8A0}', "Cola de impresión", "", "Abrir", move || printui("/o", &m)));
+        let m = n.clone();
+        f.push(boton('\u{E713}', "Preferencias de impresión", "Papel, calidad, doble faz", "Abrir", move || printui("/e", &m)));
+        let m = n.clone();
+        f.push(boton('\u{E946}', "Propiedades de la impresora", "Controlador, puertos, permisos", "Abrir", move || printui("/p", &m)));
+        let m = n.clone();
+        f.push(boton('\u{E749}', "Imprimir una página de prueba", "", "Imprimir", move || printui("/k", &m)));
+        f.push(boton('\u{E74D}', "Quitar impresora", "", "Quitar", move || {
+            if shell::preguntar(crate::hwnd(), "Configuración", &format!("¿Quitar \"{n}\"?"), "Se puede volver a agregar después.", "Quitar") {
+                printui("/dl", &n);
+            }
+        }));
+    }
+    f
+}
