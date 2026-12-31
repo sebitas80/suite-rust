@@ -139,3 +139,25 @@ fn fecha_y_hora() -> Vec<Fila> {
         }),
     ]
 }
+
+// ---------- idioma y región ----------
+
+fn idiomas() -> Vec<String> {
+    let (mut cuantos, mut n) = (0u32, 0u32);
+    unsafe {
+        let _ = GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut cuantos, None, &mut n);
+        let mut t = vec![0u16; n as usize];
+        if GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut cuantos, Some(PWSTR(t.as_mut_ptr())), &mut n).is_err() {
+            return Vec::new();
+        }
+        t.split(|&c| c == 0)
+            .filter(|p| !p.is_empty())
+            .map(|p| {
+                let codigo = HSTRING::from_wide(p);
+                let mut s = [0u16; 128];
+                GetLocaleInfoEx(&codigo, LOCALE_SLOCALIZEDDISPLAYNAME, Some(&mut s));
+                de_ancho(&s)
+            })
+            .collect()
+    }
+}
