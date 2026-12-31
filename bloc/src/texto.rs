@@ -89,3 +89,15 @@ fn fin_de(inicio: Pos, t: &Trozo) -> Pos {
         n => Pos { linea: inicio.linea + n - 1, col: t[n - 1].0.len() },
     }
 }
+
+fn letras_de(t: &Trozo) -> usize {
+    t.iter().map(|(s, fin)| s.chars().count() + usize::from(*fin != Salto::Nada)).sum()
+}
+
+/// Qué clase de cambio es, para juntar en uno solo lo que se escribe o se borra seguido.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Tipo {
+    Escribir,
+    Borrar,
+    Otro,
+}
