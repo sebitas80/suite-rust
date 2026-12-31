@@ -571,4 +571,15 @@ impl Bloc {
         self.mostrar_cursor();
     }
 
+    fn insertar(&mut self, s: &str, tipo: Tipo) {
+        let p = &mut self.pestanas[self.activa];
+        let (a, b) = p.vista.seleccion();
+        let antes = (p.vista.ancla, p.vista.cursor);
+        let trozo = texto::con_salto(texto::partir(s), p.texto.salto);
+        let tipo = if a != b { Tipo::Otro } else { tipo };
+        let fin = p.texto.reemplazar(a, b, trozo, tipo, antes);
+        p.vista.ir(fin, false);
+        self.cambiado();
+    }
+
 }
