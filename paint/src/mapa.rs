@@ -230,4 +230,15 @@ impl Mapa {
         r
     }
 
+    pub fn voltear(&self, horizontal: bool) -> Mapa {
+        let mut r = self.clone();
+        for y in 0..self.alto {
+            for x in 0..self.ancho {
+                let (a, b) = if horizontal { (self.ancho - 1 - x, y) } else { (x, self.alto - 1 - y) };
+                r.px[self.indice(x, y)] = self.px[self.indice(a, b)];
+            }
+        }
+        r
+    }
+
 }
