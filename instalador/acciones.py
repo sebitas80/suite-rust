@@ -194,6 +194,13 @@ class Cambios:
         self.lista.append({"t": "valor", "c": clave, "n": nombre, "antes": _a_json(antes), "creadas": creadas,
                            "puesto": _a_json(leer("HKCU", clave, nombre))})
 
+    def quitar_valor(self, clave, nombre):
+        """Saca un valor que estorba; al deshacer vuelve."""
+        antes = leer("HKCU", clave, nombre)
+        if antes is not None:
+            borrar_valor("HKCU", clave, nombre)
+            self.lista.append({"t": "valor", "c": clave, "n": nombre, "antes": _a_json(antes), "creadas": [], "puesto": None})
+
     def arbol(self, clave):
         """Una clave propia: al deshacer se borra entera, con lo que Windows le haya agregado."""
         self.lista.append({"t": "arbol", "c": clave})
