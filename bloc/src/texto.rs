@@ -249,4 +249,29 @@ impl Texto {
         t
     }
 
+    fn meter(&mut self, a: Pos, t: &Trozo) {
+        self.letras += letras_de(t);
+        self.version += 1;
+        let id = nuevo_id();
+        self.lineas[a.linea].id = id;
+        if t.len() == 1 {
+            self.lineas[a.linea].texto.insert_str(a.col, &t[0].0);
+            return;
+        }
+        let l = &mut self.lineas[a.linea];
+        let cola = l.texto.split_off(a.col);
+        let salto = l.salto;
+        l.texto.push_str(&t[0].0);
+        l.salto = t[0].1;
+        let mut nuevas = Vec::with_capacity(t.len() - 1);
+        for (texto, fin) in &t[1..] {
+            nuevas.push(Linea { texto: texto.clone(), salto: *fin, id: nuevo_id() });
+        }
+        if let Some(ultima) = nuevas.last_mut() {
+            ultima.texto.push_str(&cola);
+            ultima.salto = salto;
+        }
+        self.lineas.splice(a.linea + 1..a.linea + 1, nuevas);
+    }
+
 }
