@@ -461,4 +461,23 @@ impl Recortes {
         }
     }
 
+    fn al_volver(&mut self) -> Respuesta {
+        let elegido = self.elegido.borrow_mut().take();
+        match elegido {
+            Some(Elegido::Abrir(r)) => self.abrir(&r),
+            Some(Elegido::Guardar(r)) => {
+                if let Some(d) = &mut self.doc {
+                    if imagenes::guardar(&d.vista.px, &r).is_ok() {
+                        d.archivo = Some(r);
+                        self.avisar("Guardada");
+                    } else {
+                        self.avisar("No se pudo guardar ahí");
+                    }
+                }
+            }
+            None => return Respuesta::nada(),
+        }
+        Respuesta::pintar()
+    }
+
 }
