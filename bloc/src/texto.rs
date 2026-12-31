@@ -574,4 +574,18 @@ mod pruebas {
         assert!(t.modificado());
     }
 
+    #[test]
+    fn moverse_por_letras_y_palabras() {
+        let t = Texto::de("año  e\u{301}x.y\nfin");
+        assert_eq!(t.siguiente(p(0, 1)), p(0, 3));
+        assert_eq!(t.anterior(p(0, 3)), p(0, 1));
+        let e = "año  ".len();
+        assert_eq!(t.siguiente(p(0, e)), p(0, e + 3));
+        assert_eq!(t.anterior(p(0, e + 3)), p(0, e));
+        assert_eq!(t.palabra_siguiente(p(0, 0)), p(0, e));
+        assert_eq!(t.palabra_anterior(p(0, e)), p(0, 0));
+        assert_eq!(t.palabra_en(p(0, 1)), (p(0, 0), p(0, 4)));
+        assert_eq!(t.anterior(p(1, 0)), p(0, t.linea(0).len()));
+    }
+
 }
