@@ -589,9 +589,14 @@ def quitar(pieza):
     _avisar_a_windows()
 
 
+def elige_tipos(pieza):
+    """Si para reemplazar la de Windows hay que elegirla en Configuración."""
+    return "tipos" in PIEZAS[pieza] and "reemplazo" in PIEZAS[pieza]
+
+
 def abrir_predeterminadas(pieza):
     """La página de Configuración donde la persona elige la app para cada tipo."""
-    if not PRUEBA and "tipos" in PIEZAS[pieza]:
+    if not PRUEBA and elige_tipos(pieza):
         os.startfile("ms-settings:defaultapps?registeredAppUser=" + nombre_registrado(pieza).replace(" ", "%20"))
 
 
