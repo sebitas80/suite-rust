@@ -39,3 +39,16 @@ fn anotar(linea: &str) {
 pub fn falso(clave: &str) -> Option<String> {
     FALSOS.lock().ok()?.as_ref()?.get(clave).cloned()
 }
+
+/// Aplica un cambio con `f`; en las pruebas solo lo anota y recuerda `valor` para esa clave.
+pub fn aplicar(clave: &str, valor: impl ToString, f: impl FnOnce() -> bool) -> bool {
+    if !en_prueba() {
+        return f();
+    }
+    let valor = valor.to_string();
+    anotar(&format!("{clave} = {valor}"));
+    if let Ok(mut m) = FALSOS.lock() {
+        m.get_or_insert_default().insert(clave.to_string(), valor);
+    }
+    true
+}
