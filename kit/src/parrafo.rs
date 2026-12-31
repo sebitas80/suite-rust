@@ -4,3 +4,16 @@ use std::cell::RefCell;
 use windows::Win32::Graphics::DirectWrite::*;
 use windows::core::*;
 
+#[derive(Clone, PartialEq, Debug)]
+pub struct Fuente {
+    pub familia: String,
+    pub tam: f32,
+    pub negrita: bool,
+    pub cursiva: bool,
+}
+
+/// Arma párrafos sin necesitar la ventana: sirve tanto al pintar como al mover el cursor.
+pub struct Tipografo {
+    dw: IDWriteFactory,
+    formato: RefCell<Option<(Fuente, IDWriteTextFormat, f32)>>,
+}
