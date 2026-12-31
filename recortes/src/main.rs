@@ -605,4 +605,18 @@ impl Recortes {
         }
     }
 
+    fn aplicar_recorte(&mut self) {
+        let (Some((a, b)), Some(d)) = (self.marco.take(), &mut self.doc) else { return };
+        let x = a.0.min(b.0).max(0.0).round() as u32;
+        let y = a.1.min(b.1).max(0.0).round() as u32;
+        let (w, h) = ((a.0 - b.0).abs().round() as u32, (a.1 - b.1).abs().round() as u32);
+        if w < 2 || h < 2 {
+            return;
+        }
+        d.anotar();
+        d.recorte = Some((x, y, w.min(d.base.ancho - x), h.min(d.base.alto - y)));
+        self.herramienta = Herramienta::Nada;
+        self.cambiada();
+    }
+
 }
