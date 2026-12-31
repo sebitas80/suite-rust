@@ -75,3 +75,17 @@ fn emparejados() -> windows::core::Result<Vec<Emparejado>> {
     v.sort_by_key(|x| (!x.conectado, x.nombre.to_lowercase()));
     Ok(v)
 }
+
+fn quitar(id: String, nombre: String) {
+    if !shell::preguntar(crate::hwnd(), "Configuración", &format!("¿Quitar \"{nombre}\"?"), "Para volver a usarlo hay que emparejarlo de nuevo.", "Quitar") {
+        return;
+    }
+    cambios::aplicar(&format!("bluetooth:quitar:{id}"), 1, || {
+        fondo::en_otro_hilo(move || {
+            let d = DeviceInformation::CreateFromIdAsync(&HSTRING::from(id))?.join()?;
+            windows::core::Result::Ok(d.Pairing()?.UnpairAsync()?.join()?.Status()? == DeviceUnpairingResultStatus::Unpaired)
+        })
+        .is_some_and(|r| r.unwrap_or(false))
+    });
+    EMPAREJADOS.olvidar();
+}
