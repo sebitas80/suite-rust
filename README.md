@@ -206,9 +206,13 @@ tocar el sistema.
 - **Se puede volver atrás.** Cada cambio se anota con el valor que había, y si otro programa lo tocó después
   no se pisa. Se quita desde el instalador o desde "Aplicaciones instaladas".
 - **No borra ni modifica las apps de Windows.**
-- **Probado solo en modo aislado.** Falta una instalación real: la pregunta de permisos, la tarea programada,
-  el atajo del Administrador y la apertura de carpetas.
-- El `.exe` no está firmado, así que Windows avisa "editor desconocido".
+- **Probado con una instalación real en una sola PC** (Windows 11, compilación 26300): instalar las nueve,
+  usar cada reemplazo y desinstalar dejó el registro y las carpetas como estaban. Ahí Win+E siguió abriendo el
+  Explorador de Windows; la tecla de calculadora se probó simulada.
+- **Sin probar:** elegirlas como predeterminadas en Configuración y el permiso dado por la cuenta de otro
+  administrador.
+- El `.exe` no está firmado: Windows avisa "editor desconocido" y, si lo bajaste, puede que tengas que tocar
+  **Más información → Ejecutar de todas formas**.
 
 ## Compilar
 
