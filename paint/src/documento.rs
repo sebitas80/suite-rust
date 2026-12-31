@@ -140,4 +140,20 @@ impl Documento {
         }
     }
 
+    fn aplicar(&mut self, paso: &Paso, adelante: bool) {
+        match paso {
+            Paso::Pintura { capa, zona, antes, despues } => {
+                self.capas[*capa].mapa.pegar(if adelante { despues } else { antes }, zona.x0, zona.y0, false);
+                self.activa = *capa;
+                self.componer(*zona);
+            }
+            Paso::Entero { antes, despues } => {
+                let e = if adelante { despues } else { antes };
+                self.capas = e.capas.clone();
+                self.activa = e.activa;
+                self.rehacer_vista();
+            }
+        }
+    }
+
 }
