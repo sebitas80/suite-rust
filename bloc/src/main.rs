@@ -751,4 +751,124 @@ impl Bloc {
         })
     }
 
+    fn comando(&mut self, c: u32) -> Respuesta {
+        let i = self.activa;
+        match c {
+            cmd::NUEVA => self.nueva(),
+            cmd::VENTANA => {
+                if let Ok(exe) = std::env::current_exe() {
+                    let _ = std::process::Command::new(exe).arg("--nueva").spawn();
+                }
+            }
+            cmd::ABRIR => return self.elegir(),
+            cmd::GUARDAR => return self.guardar(i, Seguir::Nada),
+            cmd::GUARDAR_COMO => return self.guardar_como(i, Seguir::Nada),
+            cmd::GUARDAR_TODO => {
+                // Primero las que tienen archivo; las demás preguntan de a una.
+                for j in 0..self.pestanas.len() {
+                    if self.pestanas[j].sin_guardar()
+                        && let Some(r) = self.pestanas[j].ruta.clone()
+                    {
+                        let resultado = self.guardar_en(j, r, Seguir::Nada);
+                        if resultado.despues.is_some() {
+                            return resultado;
+                        }
+                    }
+                }
+                if let Some(j) = self.pestanas.iter().position(Pestana::sin_guardar) {
+                    self.ir_pestana(j);
+                    return self.guardar_como(j, Seguir::Nada);
+                }
+            }
+            cmd::PAGINA => {
+                let (pendiente, m) = (self.pendiente.clone(), self.ajustes.margenes);
+                return Respuesta::luego(move |h| {
+                    if let Some(nuevos) = imprimir::configurar_pagina(h, m) {
+                        pendiente.borrow_mut().push(Pendiente::Margenes(nuevos));
+                    }
+                });
+            }
+            cmd::IMPRIMIR => return self.imprimir(),
+            cmd::CERRAR => return self.pedir_cierre(i, Seguir::Quitar),
+            cmd::CERRAR_VENTANA => return self.cerrar_ventana(),
+            cmd::DESHACER => self.deshacer(false),
+            cmd::REHACER => self.deshacer(true),
+            cmd::CORTAR => self.cortar(),
+            cmd::COPIAR => self.copiar(),
+            cmd::PEGAR => self.pegar(),
+            cmd::ELIMINAR => {
+                if self.p().vista.hay_seleccion() {
+                    self.insertar("", Tipo::Otro);
+                } else {
+                    self.borrar(true, false);
+                }
+            }
+            cmd::BING => {
+                let buscado: String = self.seleccionado().chars().take(500).collect();
+                if !buscado.trim().is_empty() {
+                    let url = format!("https://www.bing.com/search?q={}", codificar_url(&buscado));
+                    return Respuesta::luego(move |h| shell::abrir(h, Path::new(&url)));
+                }
+            }
+            cmd::BUSCAR => self.abrir_busqueda(false),
+            cmd::REEMPLAZAR => self.abrir_busqueda(true),
+            cmd::SIGUIENTE | cmd::ANTERIOR => {
+                if self.buscado.is_empty() {
+                    self.abrir_busqueda(false);
+                } else {
+                    self.buscar(c == cmd::ANTERIOR, false);
+                }
+            }
+            cmd::IR_A => self.abrir_ir_a(),
+            cmd::TODO => self.seleccionar_todo(),
+            cmd::HORA => self.insertar(&fecha_y_hora(), Tipo::Otro),
+            cmd::FUENTE => {
+                self.en_pagina = true;
+                self.quitar_foco();
+            }
+            cmd::ACERCAR => self.zoom(self.ajustes.zoom + 10),
+            cmd::ALEJAR => self.zoom(self.ajustes.zoom.saturating_sub(10)),
+            cmd::ZOOM_NORMAL => self.zoom(100),
+            cmd::BARRA => {
+                self.ajustes.barra_estado = !self.ajustes.barra_estado;
+                self.ajustes.guardar();
+            }
+            cmd::AJUSTE => {
+                self.ajustes.ajuste = !self.ajustes.ajuste;
+                self.ajustes_cambiados();
+            }
+            cmd::MAYUSCULAS => self.mayusculas = !self.mayusculas,
+            cmd::ENVOLVER => self.envolver = !self.envolver,
+            cmd::CERRAR_OTRAS => {
+                // Solo las que no tienen nada que perder.
+                let actual = self.p().id;
+                self.pestanas.retain(|p| p.id == actual || p.sin_guardar());
+                let i = self.pestanas.iter().position(|p| p.id == actual).unwrap_or(0);
+                self.ir_pestana(i);
+            }
+            cmd::COPIAR_RUTA => {
+                if let Some(r) = &self.p().ruta {
+                    campo::copiar(&r.display().to_string(), self.hwnd);
+                }
+            }
+            cmd::MOSTRAR => {
+                if let Some(r) = self.p().ruta.clone() {
+                    return Respuesta::luego(move |_| shell::mostrar_en_carpeta(&r));
+                }
+            }
+            cmd::OLVIDAR => {
+                self.ajustes.recientes.clear();
+                self.ajustes.guardar();
+            }
+            c if c >= cmd::DE_PAGINA => self.elegido_en_pagina(c - cmd::DE_PAGINA),
+            c if c >= cmd::RECIENTE => {
+                if let Some(r) = self.ajustes.recientes.get((c - cmd::RECIENTE) as usize).cloned() {
+                    return self.abrir_varios(vec![r]);
+                }
+            }
+            _ => {}
+        }
+        Respuesta::pintar()
+    }
+
 }
