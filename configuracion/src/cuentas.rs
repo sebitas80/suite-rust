@@ -7,3 +7,13 @@ use windows::Win32::System::Shutdown::LockWorkStation;
 use windows::Win32::System::WindowsProgramming::GetUserNameW;
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
+const WINLOGON: &str = r"Software\Microsoft\Windows NT\CurrentVersion\Winlogon";
+
+fn usuario() -> String {
+    let mut t = [0u16; 257];
+    let mut n = t.len() as u32;
+    unsafe {
+        let _ = GetUserNameW(Some(PWSTR(t.as_mut_ptr())), &mut n);
+    }
+    crate::cambios::de_ancho(&t)
+}
