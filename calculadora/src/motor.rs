@@ -380,4 +380,21 @@ impl Calc {
         partes.join(" ")
     }
 
+    pub fn parentesis(&self) -> usize {
+        self.niveles.len()
+    }
+
+    fn borrar_todo(&mut self) {
+        self.entrada = None;
+        self.valor = Num::cero();
+        self.pila.clear();
+        self.niveles.clear();
+        self.partes.clear();
+        self.operando = None;
+        self.listo = true;
+        self.terminado = false;
+        self.repetir = None;
+        self.error = None;
+    }
+
 }
