@@ -256,4 +256,14 @@ impl Calculadora {
         }
     }
 
+    /// Los dos valores del conversor como se muestran: (arriba, abajo).
+    pub fn valores(&self) -> (String, String) {
+        let Pantalla::Conversor(i) = self.vista else { return Default::default() };
+        let escrito = Num::leer(&self.conv.entrada).unwrap_or_default();
+        let (de, a) = if self.conv.abajo { (self.conv.a, self.conv.de) } else { (self.conv.de, self.conv.a) };
+        let otro = conversor::convertir(&CATEGORIAS[i], de, a, &escrito).map(|n| n.mostrar(12, ',', Some('.'), false)).unwrap_or_else(|e| e.mensaje().into());
+        let propio = tecleado(&self.conv.entrada);
+        if self.conv.abajo { (otro, propio) } else { (propio, otro) }
+    }
+
 }
