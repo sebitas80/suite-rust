@@ -268,7 +268,7 @@ Memoria privada, mediana de 3 medidas. Se eligió Direct2D propio: control de ca
 
 ## Estado y plan
 
-Las cuatro apps y el instalador existen en su primera versión. Lo que sigue es el detalle: la meta es que
+Las nueve apps y el instalador existen en su primera versión. Lo que sigue es el detalle: la meta es que
 cada pantalla coincida, superpuesta, con una captura de la original y que no falte ninguna función.
 
 Lo que falta y lo que está sin probar, app por app, está en [PLAN.md](PLAN.md).
