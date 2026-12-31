@@ -193,4 +193,55 @@ impl Recortes {
         }
     }
 
+    /// Colores, grosor y formas, debajo del botón de la herramienta.
+    fn opciones_de_herramienta(&mut self, l: &Lienzo, v: &Ventana) {
+        let h = self.herramienta;
+        let Some(ancla) = self.zonas.rect(Z::Herramienta(h)) else { return };
+        let (color, grosor) = match h {
+            Herramienta::Boli => self.boli,
+            Herramienta::Resaltador => self.resaltador,
+            _ => self.formas,
+        };
+        let formas = if h == Herramienta::Formas { 44.0 } else { 0.0 };
+        let (w, alto) = (184.0, 116.0 + formas);
+        let r = Rect::new((ancla.x + ancla.w / 2.0 - w / 2.0).clamp(8.0, v.ancho - w - 8.0), ancla.abajo() + 6.0, w, alto);
+        for i in (1..=8).rev() {
+            let d = i as f32;
+            l.redondo(Rect::new(r.x - d, r.y - d + 3.0, r.w + 2.0 * d, r.h + 2.0 * d), 8.0 + d, Color::alfa(0, 0.015));
+        }
+        l.redondo(r, 8.0, tema::EMERGENTE);
+        l.contorno(r, 8.0, tema::BORDE_TARJETA);
+        self.zonas.poner(r, Z::Fondo);
+        let mut y = r.y + 8.0;
+        if formas > 0.0 {
+            for (i, f) in [Forma::Linea, Forma::Flecha, Forma::Rectangulo, Forma::Elipse].into_iter().enumerate() {
+                let b = Rect::new(r.x + 8.0 + i as f32 * 42.0, y, 40.0, 36.0);
+                let z = Z::Forma(f);
+                if self.zonas.encima(z) || self.forma == f {
+                    l.redondo(b, 4.0, tema::RESALTE);
+                }
+                let (a, c) = ((b.x + 10.0, b.abajo() - 9.0), (b.derecha() - 10.0, b.y + 9.0));
+                let muestra = Marca { tipo: Tipo::Forma(f), color: 0, grosor: 1.6, puntos: vec![if f == Forma::Flecha || f == Forma::Linea { a } else { (b.x + 10.0, b.y + 9.0) }, if f == Forma::Flecha || f == Forma::Linea { c } else { (b.derecha() - 10.0, b.abajo() - 9.0) }] };
+                for linea in muestra.lineas() {
+                    l.trazo(&linea, tema::TINTA, 1.6);
+                }
+                self.zonas.poner(b, z);
+            }
+            y += 44.0;
+        }
+        for (i, &c) in COLORES.iter().enumerate() {
+            let (cx, cy) = (r.x + 24.0 + (i % 5) as f32 * 34.0, y + 14.0 + (i / 5) as f32 * 30.0);
+            sin_noche(|| l.circulo(cx, cy, 10.0, Color::rgb(c), None));
+            l.circulo(cx, cy, 10.0, tema::BORDE_TARJETA, Some(1.0));
+            if i == color {
+                l.circulo(cx, cy, 13.0, tema::acento(), Some(2.0));
+            }
+            self.zonas.poner(Rect::new(cx - 15.0, cy - 15.0, 30.0, 30.0), Z::Color(i));
+        }
+        let pista = Rect::new(r.x + 8.0, y + 64.0, r.w - 16.0, 32.0);
+        let (menor, mayor) = limites(h);
+        deslizador(l, pista, (grosor - menor) / (mayor - menor), tema::acento(), tema::TARJETA, tema::BORDE_TARJETA, self.zonas.encima(Z::Grosor));
+        self.zonas.poner(pista, Z::Grosor);
+    }
+
 }
