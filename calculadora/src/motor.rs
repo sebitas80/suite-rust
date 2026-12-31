@@ -27,3 +27,25 @@ pub enum Op {
     Izquierda,
     Derecha,
 }
+
+impl Op {
+    pub fn simbolo(self) -> &'static str {
+        match self {
+            Op::Sumar => "+",
+            Op::Restar => "−",
+            Op::Multiplicar => "×",
+            Op::Dividir => "÷",
+            Op::Mod => "Mod",
+            Op::Potencia => "^",
+            Op::Raiz => "yroot",
+            Op::Log => "log base",
+            Op::Y => "AND",
+            Op::O => "OR",
+            Op::Oex => "XOR",
+            Op::Noy => "NAND",
+            Op::Noo => "NOR",
+            Op::Izquierda => "Lsh",
+            Op::Derecha => "Rsh",
+        }
+    }
+}
