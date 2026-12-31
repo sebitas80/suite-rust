@@ -294,3 +294,13 @@ pub fn temas_en(carpeta: &Path) -> Vec<(String, PathBuf)> {
     v.sort_by_key(|x| x.0.to_lowercase());
     v
 }
+
+pub fn carpeta_de_recursos(que: &str) -> PathBuf {
+    PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into())).join("Resources").join(que)
+}
+
+/// Aplicar un tema es abrirlo, como hace el Explorador.
+pub fn aplicar_tema(ruta: &Path) {
+    cambios::poner_texto(Raiz::Usuario, TEMAS, "CurrentTheme", &ruta.to_string_lossy());
+    cambios::abrir_programa(&ruta.to_string_lossy(), "");
+}
