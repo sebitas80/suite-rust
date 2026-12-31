@@ -398,4 +398,28 @@ impl Calculadora {
         }
     }
 
+    fn trigonometria(&mut self, l: &Lienzo, r: Rect, c: Colores) {
+        use Unaria::*;
+        let (s, h) = (self.segunda_trig, self.hiperbolica);
+        let funciones = match (s, h) {
+            (false, false) => [(Sen, "sin"), (Cos, "cos"), (Tan, "tan"), (Sec, "sec"), (Csc, "csc"), (Cot, "cot")],
+            (true, false) => [(ArcSen, "sin⁻¹"), (ArcCos, "cos⁻¹"), (ArcTan, "tan⁻¹"), (ArcSec, "sec⁻¹"), (ArcCsc, "csc⁻¹"), (ArcCot, "cot⁻¹")],
+            (false, true) => [(Senh, "sinh"), (Cosh, "cosh"), (Tanh, "tanh"), (Sech, "sech"), (Csch, "csch"), (Coth, "coth")],
+            (true, true) => [(ArcSenh, "sinh⁻¹"), (ArcCosh, "cosh⁻¹"), (ArcTanh, "tanh⁻¹"), (ArcSech, "sech⁻¹"), (ArcCsch, "csch⁻¹"), (ArcCoth, "coth⁻¹")],
+        };
+        self.fondo_flotante(l, r, c);
+        let area = r.encoger(6.0);
+        for (fila, z, texto, puesto) in [(0, Z::SegundaTrig, "2ⁿᵈ", s), (1, Z::Hiperbolica, "hyp", h)] {
+            let k = celda(area, 4, 2, 0, fila);
+            self.boton(l, k, z, texto, Clase::Funcion, true, c);
+            if puesto {
+                l.redondo(k, 4.0, c.acento);
+                l.texto(texto, k, Estilo::new(14.0).centro(), c.sobre_acento);
+            }
+        }
+        for (i, (u, texto)) in funciones.into_iter().enumerate() {
+            self.tecla_en(l, celda(area, 4, 2, 1 + i % 3, i / 3), Tecla::Unaria(u), texto, Clase::Funcion, c);
+        }
+    }
+
 }
