@@ -128,3 +128,66 @@ fn rectangulo_redondeado(x: f32, y: f32, w: f32, h: f32, rx: f32, ry: f32) -> Ve
     p.extend(arco(x + rx, y + ry, rx, ry, PI, PI * 1.5, 8));
     p
 }
+
+/// El contorno cerrado de la forma en un cuadrado de 1×1.
+pub fn unidad(f: Forma) -> Vec<(f32, f32)> {
+    let flecha = vec![(0.0, 0.3), (0.55, 0.3), (0.55, 0.05), (1.0, 0.5), (0.55, 0.95), (0.55, 0.7), (0.0, 0.7)];
+    match f {
+        Forma::Linea | Forma::Curva => vec![(0.0, 0.0), (1.0, 1.0)],
+        Forma::Ovalo => arco(0.5, 0.5, 0.5, 0.5, 0.0, TAU, 120).collect(),
+        Forma::Rectangulo => vec![(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)],
+        Forma::Redondeado => rectangulo_redondeado(0.0, 0.0, 1.0, 1.0, 0.12, 0.12),
+        Forma::Poligono => Vec::new(),
+        Forma::Triangulo => vec![(0.5, 0.0), (1.0, 1.0), (0.0, 1.0)],
+        Forma::TrianguloRectangulo => vec![(0.0, 0.0), (1.0, 1.0), (0.0, 1.0)],
+        Forma::Rombo => vec![(0.5, 0.0), (1.0, 0.5), (0.5, 1.0), (0.0, 0.5)],
+        Forma::Pentagono => regular(5),
+        Forma::Hexagono => vec![(0.25, 0.0), (0.75, 0.0), (1.0, 0.5), (0.75, 1.0), (0.25, 1.0), (0.0, 0.5)],
+        Forma::FlechaDerecha => flecha,
+        Forma::FlechaIzquierda => flecha.into_iter().map(|p| (1.0 - p.0, p.1)).collect(),
+        Forma::FlechaAbajo => flecha.into_iter().map(|p| (p.1, p.0)).collect(),
+        Forma::FlechaArriba => flecha.into_iter().map(|p| (p.1, 1.0 - p.0)).collect(),
+        Forma::Estrella4 => estrella(4, 0.38),
+        Forma::Estrella5 => estrella(5, 0.382),
+        Forma::Estrella6 => estrella(6, 0.577),
+        Forma::GloboRedondeado => {
+            let mut p = rectangulo_redondeado(0.0, 0.0, 1.0, 0.75, 0.1, 0.1);
+            // La cola sale del lado de abajo, entre las dos esquinas de ese lado.
+            p.splice(18..18, [(0.45, 0.75), (0.2, 1.0), (0.25, 0.75)]);
+            p
+        }
+        Forma::GloboOvalado => {
+            let mut p: Vec<(f32, f32)> = arco(0.5, 0.4, 0.5, 0.4, PI * 0.72, PI * 2.6, 100).collect();
+            p.push((0.15, 1.0));
+            p
+        }
+        Forma::GloboNube => {
+            let mut p = Vec::new();
+            let bolas = 10;
+            for i in 0..bolas {
+                let t = i as f32 * TAU / bolas as f32;
+                let medio = t + PI / bolas as f32;
+                let (cx, cy) = (0.5 + 0.39 * medio.cos(), 0.4 + 0.29 * medio.sin());
+                p.extend(arco(cx, cy, 0.13, 0.11, medio - PI * 0.55, medio + PI * 0.55, 8));
+            }
+            // Las burbujas que bajan hacia quien habla, unidas por un hilo sin ancho.
+            let desde = bolas * 9 * 3 / 10;
+            let base = p[desde];
+            let burbujas: Vec<(f32, f32)> = arco(0.2, 0.86, 0.055, 0.045, -PI / 2.0, PI * 1.5, 16).chain([base, (0.12, 0.97)]).chain(arco(0.1, 0.97, 0.03, 0.025, 0.0, TAU, 10)).chain([(0.12, 0.97), base]).collect();
+            p.splice(desde + 1..desde + 1, std::iter::once((0.2, 0.815)).chain(burbujas));
+            p
+        }
+        Forma::Corazon => {
+            let p = (0..100)
+                .map(|i| {
+                    let t = i as f32 / 100.0 * TAU;
+                    let x = 16.0 * t.sin().powi(3);
+                    let y = -(13.0 * t.cos() - 5.0 * (2.0 * t).cos() - 2.0 * (3.0 * t).cos() - (4.0 * t).cos());
+                    (x, y)
+                })
+                .collect();
+            ajustar(p)
+        }
+        Forma::Rayo => vec![(0.4, 0.0), (0.62, 0.26), (0.54, 0.3), (0.77, 0.53), (0.69, 0.57), (1.0, 1.0), (0.49, 0.67), (0.59, 0.62), (0.24, 0.42), (0.36, 0.36), (0.0, 0.16)],
+    }
+}
