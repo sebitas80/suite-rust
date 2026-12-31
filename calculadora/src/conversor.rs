@@ -241,3 +241,15 @@ pub fn convertir(c: &Categoria, de: usize, a: usize, x: &Num) -> Resultado {
     }
     c.unidades[a].de_base(&c.unidades[de].a_base(x)?)
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    fn conv(categoria: &str, de: &str, a: &str, x: &str) -> String {
+        let c = CATEGORIAS.iter().find(|c| c.nombre == categoria).unwrap();
+        let i = |n: &str| c.unidades.iter().position(|u| u.nombre == n).unwrap();
+        convertir(c, i(de), i(a), &Num::leer(x).unwrap()).unwrap().mostrar(12, '.', None, false)
+    }
+
+}
