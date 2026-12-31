@@ -33,3 +33,30 @@ use std::cell::Cell;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 
+thread_local! {
+    static VENTANA: Cell<isize> = const { Cell::new(0) };
+}
+
+/// La ventana de la app, para los cuadros de diálogo que abren las filas.
+pub fn hwnd() -> HWND {
+    HWND(VENTANA.get() as *mut _)
+}
+
+/// Lo que se puede pulsar.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Z {
+    Atras,
+    Usuario,
+    Buscar,
+    /// La lupa de la barra lateral compacta.
+    Lupa,
+    Resultado(usize),
+    Seccion(usize),
+    /// Una miga del título que lleva a una página de más arriba.
+    Miga(usize),
+    Fila(usize),
+    Control(usize),
+    Opcion(usize),
+    /// Lo de atrás de una lista abierta.
+    Fondo,
+}
