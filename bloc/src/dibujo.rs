@@ -65,4 +65,45 @@ impl Bloc {
         }
     }
 
+    fn pintar_pestanas(&mut self, l: &Lienzo, v: &Ventana) {
+        // A la derecha quedan los botones de la ventana y un tramo para arrastrarla.
+        let libre = (v.ancho - 8.0 - 40.0 - 140.0 - 40.0).max(60.0);
+        let ancho = (libre / self.pestanas.len() as f32).clamp(32.0, 240.0).floor();
+        let mut x = 8.0;
+        let sobre = self.zonas.sobre;
+        for (i, p) in self.pestanas.iter().enumerate() {
+            let r = Rect::new(x, 8.0, ancho, 32.0);
+            let activa = i == self.activa;
+            let encima = sobre == Some(Z::Pestana(i)) || sobre == Some(Z::Cerrar(i));
+            if activa {
+                l.redondo(r, 7.0, CROMO);
+                l.rellenar(Rect::new(r.x, r.y + 16.0, r.w, 16.0), CROMO);
+            } else if encima {
+                l.redondo(Rect::new(r.x + 2.0, r.y + 2.0, r.w - 4.0, 27.0), 5.0, tema::RESALTE);
+            } else if i + 1 != self.activa {
+                l.linea(r.derecha() - 0.5, r.y + 9.0, r.derecha() - 0.5, r.y + 23.0, tema::BORDE_TARJETA, 1.0);
+            }
+            self.zonas.poner(r, Z::Pestana(i));
+            let cerrar = Rect::new(r.derecha() - 28.0, r.y + 4.0, 24.0, 24.0);
+            let con_cerrar = ancho >= 72.0 || activa;
+            let fin = if con_cerrar { cerrar.x - 2.0 } else { r.derecha() - 4.0 };
+            l.texto(&Pestana::nombre(p), Rect::new(r.x + 10.0, r.y, (fin - r.x - 10.0).max(0.0), r.h), Estilo::new(12.0), tema::TINTA);
+            if con_cerrar {
+                let en_cerrar = sobre == Some(Z::Cerrar(i));
+                if en_cerrar {
+                    l.redondo(cerrar, 4.0, tema::RESALTE);
+                }
+                self.zonas.poner(cerrar, Z::Cerrar(i));
+                if p.sin_guardar() && !encima {
+                    l.circulo(cerrar.x + 12.0, cerrar.y + 12.0, 4.0, tema::TINTA, None);
+                } else {
+                    l.icono('\u{E8BB}', cerrar, 9.0, tema::TINTA);
+                }
+            }
+            x += ancho;
+        }
+        let mas = Rect::new(x + 4.0, 10.0, 32.0, 28.0);
+        icono(l, &mut self.zonas, mas, Z::Nueva, '\u{E710}');
+    }
+
 }
