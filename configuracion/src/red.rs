@@ -452,3 +452,22 @@ fn wifi() -> Vec<Fila> {
     f.push(original('\u{E713}', "Más opciones de Wi-Fi", "Direcciones aleatorias, propiedades, uso de datos", "ms-settings:network-wifi"));
     f
 }
+
+// ---------- Ethernet ----------
+
+fn ethernet() -> Vec<Fila> {
+    let todos = adaptadores();
+    let mut f = Vec::new();
+    for a in todos.iter().filter(|a| a.tipo == ETHERNET) {
+        f.push(grupo(a.nombre.clone()));
+        f.extend(fila_de_perfil(a));
+        f.extend(propiedades(a));
+    }
+    if f.is_empty() {
+        f.push(valor('\u{E839}', "No hay adaptadores Ethernet", ""));
+    }
+    f.push(boton('\u{E90F}', "Asignar IP y DNS a mano", "En las propiedades del adaptador", "Abrir", || {
+        cambios::abrir_programa("ncpa.cpl", "");
+    }));
+    f
+}
