@@ -428,6 +428,10 @@ pub fn modo_oscuro(v: HWND, si: bool) {
 
 /// ¿Windows tiene puesto el tema oscuro para las aplicaciones?
 pub fn sistema_usa_oscuro() -> bool {
+    // Para las pruebas: ver el tema oscuro sin cambiar el de Windows.
+    if std::env::var_os("SUITE_OSCURO").is_some() {
+        return true;
+    }
     let (mut claro, mut largo) = (1u32, 4u32);
     let r = unsafe {
         RegGetValueW(
