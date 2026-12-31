@@ -179,4 +179,15 @@ impl Calculadora {
         self.zonas.poner(r, z);
     }
 
+    /// Botón sin fondo con texto.
+    fn texto_boton(&mut self, l: &Lienzo, r: Rect, z: Z, texto: &str, habilitado: bool, estilo: Estilo, c: Colores) {
+        if habilitado {
+            if self.zonas.encima(z) {
+                l.redondo(r, 4.0, c.resalte);
+            }
+            self.zonas.poner(r, z);
+        }
+        l.texto(texto, r, estilo.centro(), if habilitado { c.tinta } else { c.apagada });
+    }
+
 }
