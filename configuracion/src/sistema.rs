@@ -102,3 +102,15 @@ pub fn pagina(id: &str) -> Vec<Fila> {
         _ => Vec::new(),
     }
 }
+
+/// De una clave de notificaciones de una app, un nombre que se entienda.
+pub fn nombre_de_clave(clave: &str) -> String {
+    let c = clave.split('!').next().unwrap_or(clave);
+    let c = c.rsplit('\\').next().unwrap_or(c);
+    let c = c.split('_').next().unwrap_or(c);
+    let c = c.strip_suffix(".exe").unwrap_or(c);
+    // Fuera los prefijos y los códigos de editor como "5319275A".
+    let relleno = |p: &str| ["Microsoft", "Windows", "com", "org", "io", "gg", "net", "app"].contains(&p) || (p.len() >= 6 && p.chars().all(|c| c.is_ascii_hexdigit()));
+    let partes: Vec<&str> = c.split('.').filter(|p| !relleno(p)).collect();
+    if partes.is_empty() { c.to_string() } else { partes.join(" ") }
+}
