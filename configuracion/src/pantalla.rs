@@ -145,3 +145,26 @@ fn modos(dispositivo: &str) -> Vec<(u32, u32, u32)> {
     }
     v
 }
+
+fn cambiar(dispositivo: &str, m: &DEVMODEW) -> bool {
+    let texto = format!("{}x{}@{} o{}", m.dmPelsWidth, m.dmPelsHeight, m.dmDisplayFrequency, orientacion(m));
+    cambios::aplicar(&format!("modo:{dispositivo}"), texto, || unsafe {
+        let d = HSTRING::from(dispositivo);
+        ChangeDisplaySettingsExW(&d, Some(m), None, CDS_TEST, None) == DISP_CHANGE_SUCCESSFUL && ChangeDisplaySettingsExW(&d, Some(m), None, CDS_UPDATEREGISTRY, None) == DISP_CHANGE_SUCCESSFUL
+    })
+}
+
+/// Cambia el modo y, como Windows, vuelve al anterior si nadie confirma.
+fn aplicar_modo(dispositivo: &str, mut nuevo: DEVMODEW) {
+    let Some(antes) = actual(dispositivo) else { return };
+    nuevo.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY | DM_DISPLAYORIENTATION;
+    if !cambiar(dispositivo, &nuevo) {
+        kit::shell::avisar_error(crate::hwnd(), "Configuración", "La pantalla no acepta ese modo", "No se cambió nada.");
+        return;
+    }
+    if !confirmar(crate::hwnd()) {
+        let mut antes = antes;
+        antes.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY | DM_DISPLAYORIENTATION;
+        cambiar(dispositivo, &antes);
+    }
+}
