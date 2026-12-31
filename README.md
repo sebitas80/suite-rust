@@ -132,6 +132,21 @@ cola arrastrando.
 
 **Ojo:** copiar y pegar, arrastrar y soltar y vaciar la Papelera están hechos pero todavía sin probar.
 
+### <img src="docs/img/icono-bloc.png" width="24" alt=""> Bloc de notas · <img src="docs/img/icono-calculadora.png" width="24" alt=""> Calculadora
+
+<p align="center">
+  <img src="docs/img/bloc.png" width="49%" alt="Bloc de notas con una lista escrita en una pestaña">
+  <img src="docs/img/calculadora.png" width="49%" alt="Calculadora estándar con el historial de cuentas">
+</p>
+
+- **Bloc:** pestañas que vuelven al abrirlo, buscar y reemplazar, ir a una línea, zoom, UTF-8, UTF-16 y ANSI,
+  tema claro y oscuro.
+- **Calculadora:** estándar, científica, programador, cálculo de fecha y 12 conversores, con historial,
+  memoria, "mantener en primer plano" y números de 40 cifras.
+
+**Todavía falta:** en el Bloc, Markdown, corrector y elegir cualquier fuente; en la Calculadora, gráficas y
+moneda (necesita internet). Imprimir desde el Bloc está hecho pero sin probar.
+
 ## Instalador
 
 <p align="center">
