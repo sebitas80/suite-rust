@@ -321,3 +321,36 @@ pub fn nombre_de_arranque(n: &str) -> &str {
     };
     n.strip_suffix("AutoLaunch").unwrap_or(n)
 }
+
+/// El primer byte par es habilitada; impar, deshabilitada. Sin dato, habilitada.
+fn habilitada(a: &Arranque) -> bool {
+    cambios::leer_bytes(a.raiz, &format!(r"{APROBADAS}\{}", a.lista), &a.nombre).is_none_or(|d| d.first().is_none_or(|b| b % 2 == 0))
+}
+
+fn de_inicio() -> Vec<Fila> {
+    let mut v = arranques();
+    v.sort_by_key(|a| a.nombre.to_lowercase());
+    let mut f: Vec<Fila> = v
+        .into_iter()
+        .map(|a| {
+            let si = habilitada(&a);
+            let de_todos = if a.raiz == Raiz::Equipo { " (todos los usuarios: pide permiso)" } else { "" };
+            let titulo = nombre_de_arranque(&a.nombre).to_string();
+            let detalle = format!("{}{de_todos}", a.comando);
+            interruptor('\u{E7E8}', titulo, detalle, si, move |si| {
+                let mut d = [0u8; 12];
+                d[0] = if si { 2 } else { 3 };
+                cambios::poner_bytes(a.raiz, &format!(r"{APROBADAS}\{}", a.lista), &a.nombre, &d);
+            })
+        })
+        .collect();
+    if f.is_empty() {
+        f.push(valor('\u{E7E8}', "Ninguna aplicación arranca sola", ""));
+    }
+    f.push(grupo("Más"));
+    f.push(boton('\u{E9D9}', "Administrador de tareas", "Cuánto pesa cada una al arrancar", "Abrir", || {
+        cambios::abrir_programa("taskmgr.exe", "/0 /startup");
+    }));
+    f.push(original('\u{E713}', "Aplicaciones de la tienda al iniciar", "", "ms-settings:startupapps"));
+    f
+}
