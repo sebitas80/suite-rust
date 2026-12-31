@@ -178,3 +178,18 @@ fn perfil_de_red(id: &str) -> Option<(String, i32)> {
         }
     }
 }
+
+fn fila_de_perfil(a: &Adaptador) -> Option<Fila> {
+    let (red, categoria) = perfil_de_red(&a.id)?;
+    if categoria == NLM_NETWORK_CATEGORY_DOMAIN_AUTHENTICATED.0 {
+        return Some(valor('\u{E774}', format!("Perfil de \"{red}\""), "Dominio"));
+    }
+    let privada = cambios::falso(&format!("perfil:{}", a.id)).map_or(categoria == NLM_NETWORK_CATEGORY_PRIVATE.0, |v| v == "true");
+    let (id, nombre) = (a.id.clone(), a.nombre.replace('\'', "''"));
+    Some(lista('\u{E774}', format!("Tipo de perfil de \"{red}\""), "Privada: el equipo se ve en tu red (pide permiso)", textos(&["Pública", "Privada"]), Some(usize::from(privada)), move |i| {
+        let tipo = if i == 1 { "Private" } else { "Public" };
+        cambios::aplicar(&format!("perfil:{id}"), i == 1, || {
+            cambios::como_admin("powershell.exe", &format!("-NoProfile -WindowStyle Hidden -Command \"Set-NetConnectionProfile -InterfaceAlias '{nombre}' -NetworkCategory {tipo}\""))
+        });
+    }))
+}
