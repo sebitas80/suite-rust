@@ -106,3 +106,61 @@ pub enum Unaria {
     AGrados,
     No,
 }
+
+impl Unaria {
+    fn nombre(self, angulo: Angulo) -> String {
+        use Unaria::*;
+        let unidad = match angulo {
+            Angulo::Grados => "₀",
+            Angulo::Radianes => "ᵣ",
+            Angulo::Gradianes => "₉",
+        };
+        let base = match self {
+            Inverso => "1/",
+            Cuadrado => "sqr",
+            Cubo => "cube",
+            Raiz => "√",
+            RaizCubica => "cuberoot",
+            DiezA => "10^",
+            DosA => "2^",
+            EA => "e^",
+            Ln => "ln",
+            Log => "log",
+            Factorial => "fact",
+            Absoluto => "abs",
+            Piso => "floor",
+            Techo => "ceil",
+            Sen => "sin",
+            Cos => "cos",
+            Tan => "tan",
+            Sec => "sec",
+            Csc => "csc",
+            Cot => "cot",
+            ArcSen => "sin⁻¹",
+            ArcCos => "cos⁻¹",
+            ArcTan => "tan⁻¹",
+            ArcSec => "sec⁻¹",
+            ArcCsc => "csc⁻¹",
+            ArcCot => "cot⁻¹",
+            Senh => "sinh",
+            Cosh => "cosh",
+            Tanh => "tanh",
+            Sech => "sech",
+            Csch => "csch",
+            Coth => "coth",
+            ArcSenh => "sinh⁻¹",
+            ArcCosh => "cosh⁻¹",
+            ArcTanh => "tanh⁻¹",
+            ArcSech => "sech⁻¹",
+            ArcCsch => "csch⁻¹",
+            ArcCoth => "coth⁻¹",
+            AGms => "dms",
+            AGrados => "degrees",
+            No => "NOT",
+        };
+        match self {
+            Sen | Cos | Tan | Sec | Csc | Cot => format!("{base}{unidad}"),
+            _ => base.to_string(),
+        }
+    }
+}
