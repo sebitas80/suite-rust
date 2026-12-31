@@ -640,3 +640,14 @@ fn avion() -> Vec<Fila> {
     }
     f
 }
+
+// ---------- proxy ----------
+
+fn avisar_proxy() {
+    if !cambios::en_prueba() {
+        unsafe {
+            let _ = InternetSetOptionW(None, INTERNET_OPTION_SETTINGS_CHANGED, None, 0);
+            let _ = InternetSetOptionW(None, INTERNET_OPTION_REFRESH, None, 0);
+        }
+    }
+}
