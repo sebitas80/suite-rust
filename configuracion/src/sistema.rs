@@ -37,3 +37,13 @@ pub fn edicion() -> String {
     let n = equipo(CV, "ProductName");
     if compilacion().0 >= 22000 { n.replace("Windows 10", "Windows 11") } else { n }
 }
+
+fn modelo() -> String {
+    let ruta = r"SYSTEM\CurrentControlSet\Control\SystemInformation";
+    let m = format!("{} {}", equipo(ruta, "SystemManufacturer"), equipo(ruta, "SystemProductName"));
+    m.replace("System manufacturer System Product Name", "PC de escritorio").replace("To Be Filled By O.E.M.", "").trim().to_string()
+}
+
+fn procesador() -> String {
+    equipo(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString")
+}
