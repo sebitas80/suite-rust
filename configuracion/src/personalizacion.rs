@@ -66,3 +66,21 @@ pub fn poner_fondo(ruta: &str) {
     let h = HSTRING::from(ruta);
     cambios::spi_poner(SPI_SETDESKWALLPAPER, 0, h.as_ptr() as usize, 1);
 }
+
+fn poner_ajuste(i: usize) {
+    cambios::poner_texto(Raiz::Usuario, ESCRITORIO, "WallpaperStyle", AJUSTES[i].1);
+    cambios::poner_texto(Raiz::Usuario, ESCRITORIO, "TileWallpaper", AJUSTES[i].2);
+    // Volver a ponerlo para que se vea el cambio.
+    poner_fondo(&fondo_actual());
+}
+
+/// El color que se ve detrás cuando no hay imagen.
+fn poner_color_de_fondo(rgb: u32) {
+    let (r, g, b) = ((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+    cambios::poner_texto(Raiz::Usuario, COLORES, "Background", &format!("{r} {g} {b}"));
+    cambios::aplicar("color_de_escritorio", rgb, || {
+        let elemento = COLOR_DESKTOP.0;
+        let color = COLORREF(r | (g << 8) | (b << 16));
+        unsafe { SetSysColors(1, &elemento, &color).is_ok() }
+    });
+}
