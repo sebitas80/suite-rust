@@ -122,3 +122,19 @@ fn entrada() -> Vec<Fila> {
         reg('\u{E9D9}', "Mejorar el reconocimiento con lo que escribís", "Enviar datos a Microsoft", r"Software\Microsoft\Input\TIPC", "Enabled", false),
     ]
 }
+
+fn diagnostico() -> Vec<Fila> {
+    let directiva = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection";
+    let nivel = cambios::leer_u32(Raiz::Equipo, directiva, "AllowTelemetry").unwrap_or(1);
+    vec![
+        interruptor('\u{E9D9}', "Enviar datos de diagnóstico opcionales", "Además de los obligatorios (pide permiso de administrador)", nivel == 3, move |si| {
+            cambios::poner_u32(Raiz::Equipo, directiva, "AllowTelemetry", if si { 3 } else { 1 });
+        }),
+        reg('\u{E8FB}', "Experiencias personalizadas", "Consejos y anuncios según los datos de diagnóstico", r"Software\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", false),
+        reg_lista('\u{ED15}', "Frecuencia de las preguntas de Windows", "Cada cuánto pide tu opinión", r"Software\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", u32::MAX, &[("Que decida Windows", u32::MAX), ("Nunca", 0), ("Una vez", 1)], ""),
+        boton('\u{E8A5}', "Visor de datos de diagnóstico", "Ver lo que se envía", "Abrir", || {
+            cambios::abrir_programa("ms-settings:privacy-feedback", "");
+        }),
+        original('\u{E74D}', "Borrar los datos de diagnóstico", "", "ms-settings:privacy-feedback"),
+    ]
+}
