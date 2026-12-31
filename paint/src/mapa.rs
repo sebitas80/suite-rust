@@ -210,4 +210,24 @@ impl Mapa {
         tocado
     }
 
+    /// Gira cuartos de vuelta en el sentido del reloj.
+    pub fn girar(&self, cuartos: u32) -> Mapa {
+        let (w, h) = (self.ancho, self.alto);
+        let (nw, nh) = if cuartos % 2 == 1 { (h, w) } else { (w, h) };
+        let mut r = Mapa::nuevo(nw, nh, TRANSPARENTE);
+        for y in 0..h {
+            for x in 0..w {
+                let (a, b) = match cuartos % 4 {
+                    1 => (h - 1 - y, x),
+                    2 => (w - 1 - x, h - 1 - y),
+                    3 => (y, w - 1 - x),
+                    _ => (x, y),
+                };
+                let i = r.indice(a, b);
+                r.px[i] = self.px[self.indice(x, y)];
+            }
+        }
+        r
+    }
+
 }
