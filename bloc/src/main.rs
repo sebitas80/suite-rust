@@ -717,4 +717,14 @@ impl Bloc {
         self.ir_a = Some(c);
     }
 
+    fn ir_a_linea(&mut self) {
+        let Some(c) = self.ir_a.take() else { return };
+        if let Ok(n) = c.cadena().trim().parse::<usize>() {
+            let p = &mut self.pestanas[self.activa];
+            let pos = Pos { linea: n.saturating_sub(1).min(p.texto.lineas().len() - 1), col: 0 };
+            p.vista.ir(pos, false);
+            self.cambiado();
+        }
+    }
+
 }
