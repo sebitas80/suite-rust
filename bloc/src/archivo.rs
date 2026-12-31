@@ -196,4 +196,22 @@ impl Sesion {
         Ok(())
     }
 
+    /// Las pestañas anotadas (con su texto, si era propio) y la que estaba a la vista.
+    pub fn leer(&mut self) -> (Vec<(Anotada, Option<String>)>, usize) {
+        let Ok(lista) = std::fs::read_to_string(self.carpeta.join("sesion.txt")) else { return (self.rescatar(), 0) };
+        let (pestanas, activa) = entender(&lista);
+        let pestanas = pestanas
+            .into_iter()
+            .map(|p| {
+                let texto = p.propia.then(|| std::fs::read(texto_de(&self.carpeta, p.id)).ok()).flatten();
+                let texto = texto.map(|t| {
+                    self.escritos.insert(p.id, u64::MAX);
+                    String::from_utf8_lossy(&t).into_owned()
+                });
+                (p, texto)
+            })
+            .collect();
+        (pestanas, activa)
+    }
+
 }
