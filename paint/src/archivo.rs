@@ -156,4 +156,19 @@ impl Paint {
 
     // ---------- portapapeles ----------
 
+    /// Copia la selección, o la imagen entera si no hay.
+    pub fn copiar(&mut self) {
+        match self.pixeles_seleccionados() {
+            Some(m) => shell::copiar_imagen(&m.a_pixeles(), self.hwnd),
+            None => shell::copiar_imagen(&self.doc.vista.px, self.hwnd),
+        }
+    }
+
+    pub fn cortar(&mut self) {
+        if self.seleccion.is_some() {
+            self.copiar();
+            self.eliminar_seleccion();
+        }
+    }
+
 }
