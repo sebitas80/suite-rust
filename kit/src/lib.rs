@@ -6,6 +6,7 @@ pub mod imagenes;
 pub mod lienzo;
 pub mod medios;
 pub mod menu;
+pub mod parrafo;
 pub mod shell;
 pub mod tema;
 pub mod ventana;
