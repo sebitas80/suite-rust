@@ -330,4 +330,22 @@ impl Calculadora {
         }
     }
 
+    /// Lo que se copia: el número sin separadores de miles.
+    fn texto_para_copiar(&self) -> Option<String> {
+        let visto = match self.vista {
+            p if p.es_calculo() => {
+                if self.calc.error.is_some() {
+                    return None;
+                }
+                self.calc.pantalla()
+            }
+            Pantalla::Conversor(_) => {
+                let (a, b) = self.valores();
+                if self.conv.abajo { a } else { b }
+            }
+            _ => return None,
+        };
+        Some(visto.chars().filter(|&c| c != '.' && c != ' ').collect())
+    }
+
 }
