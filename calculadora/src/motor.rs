@@ -1112,4 +1112,16 @@ mod pruebas {
         assert!(!c.pegar("hola"));
     }
 
+    #[test]
+    fn angulos_y_exponente() {
+        let mut c = Calc::nueva();
+        c.cambiar_modo(Modo::Cientifica);
+        teclas(&mut c, "30");
+        c.pulsar(Unaria(super::Unaria::Sen));
+        assert_eq!((c.pantalla().as_str(), c.expresion().as_str()), ("0,5", "sin₀(30)"));
+        teclas(&mut c, "c1");
+        c.pulsar(Exp);
+        teclas(&mut c, "3+1=");
+        assert_eq!(c.pantalla(), "1.001");
+    }
 }
