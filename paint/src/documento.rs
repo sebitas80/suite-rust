@@ -120,4 +120,14 @@ impl Documento {
         self.sumar(paso);
     }
 
+    /// Un cambio de toda la imagen: se guarda cómo estaba y cómo quedó.
+    pub fn cambiar(&mut self, f: impl FnOnce(&mut Vec<Capa>, &mut usize)) {
+        let antes = Estado { capas: self.capas.clone(), activa: self.activa };
+        f(&mut self.capas, &mut self.activa);
+        self.activa = self.activa.min(self.capas.len() - 1);
+        let despues = Estado { capas: self.capas.clone(), activa: self.activa };
+        self.sumar(Paso::Entero { antes, despues });
+        self.rehacer_vista();
+    }
+
 }
