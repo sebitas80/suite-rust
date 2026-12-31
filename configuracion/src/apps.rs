@@ -62,3 +62,15 @@ enum Quitar {
     Comando(String),
     Paquete(String),
 }
+
+#[derive(Clone)]
+struct Instalada {
+    nombre: String,
+    editor: String,
+    version: String,
+    /// En KB.
+    tamano: u64,
+    /// `aaaammdd`
+    fecha: String,
+    quitar: Quitar,
+}
