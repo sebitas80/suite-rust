@@ -1297,4 +1297,17 @@ impl Bloc {
         ]
     }
 
+    fn menu_ver(&self) -> Vec<Elemento> {
+        let zoom = vec![
+            Elemento::item(cmd::ACERCAR, "Acercar").atajo("Ctrl+Más"),
+            Elemento::item(cmd::ALEJAR, "Alejar").atajo("Ctrl+Menos"),
+            Elemento::item(cmd::ZOOM_NORMAL, "Restaurar zoom predeterminado").atajo("Ctrl+0"),
+        ];
+        vec![
+            Elemento::submenu("Zoom", zoom),
+            Elemento::item(cmd::BARRA, "Barra de estado").marca(self.ajustes.barra_estado),
+            Elemento::item(cmd::AJUSTE, "Ajuste de línea").marca(self.ajustes.ajuste),
+        ]
+    }
+
 }
