@@ -295,4 +295,13 @@ impl Paint {
         self.grosores[self.herramienta.grosor()]
     }
 
+    /// Cambia de herramienta, asentando lo que estaba suelto.
+    pub fn usar(&mut self, h: Herramienta) {
+        self.asentar();
+        if h == Herramienta::Selector && self.herramienta != h {
+            self.anterior = self.herramienta;
+        }
+        self.herramienta = h;
+    }
+
 }
