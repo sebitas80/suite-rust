@@ -163,3 +163,37 @@ pub struct Sesion {
     /// id → versión del texto ya escrito.
     escritos: HashMap<u64, u64>,
 }
+
+impl Sesion {
+    pub fn nueva(carpeta: PathBuf) -> Sesion {
+        Sesion { carpeta, escritos: HashMap::new() }
+    }
+
+    /// `textos`: los que hay que tener guardados, con su versión (solo se reescriben si cambió).
+    pub fn guardar(&mut self, pestanas: &[Anotada], activa: usize, textos: &[(u64, u64, &dyn Fn() -> String)]) -> std::io::Result<()> {
+        std::fs::create_dir_all(&self.carpeta)?;
+        for (id, version, texto) in textos {
+            if self.escritos.get(id) != Some(version) {
+                escribir(&texto_de(&self.carpeta, *id), texto().as_bytes())?;
+                self.escritos.insert(*id, *version);
+            }
+        }
+        let mut s = format!("activa={activa}\n");
+        for p in pestanas {
+            let ((a, b), (c, d)) = p.seleccion;
+            s += &format!("[pestana]\nid={}\ncodificacion={}\npropia={}\nseleccion={a},{b},{c},{d}\narriba={}\n", p.id, p.codificacion.numero(), p.propia as u8, p.arriba);
+            if let Some(r) = &p.ruta {
+                s += &format!("ruta={}\n", r.display());
+            }
+        }
+        escribir(&self.carpeta.join("sesion.txt"), s.as_bytes())?;
+        // Recién con la lista nueva a salvo se borran los textos que ya no hacen falta.
+        let sobran: Vec<u64> = self.escritos.keys().copied().filter(|id| !textos.iter().any(|t| t.0 == *id)).collect();
+        for id in sobran {
+            let _ = std::fs::remove_file(texto_de(&self.carpeta, id));
+            self.escritos.remove(&id);
+        }
+        Ok(())
+    }
+
+}
