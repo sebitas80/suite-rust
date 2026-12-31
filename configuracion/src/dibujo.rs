@@ -101,4 +101,14 @@ impl Config {
         }
     }
 
+    fn caja_de_busqueda(&mut self, l: &Lienzo, b: Rect) {
+        l.redondo(b, 4.0, tema::TARJETA);
+        l.contorno(b, 4.0, tema::BORDE_TARJETA);
+        let raya = if self.busqueda.enfocado { 2.0 } else { 1.0 };
+        l.rellenar(Rect::new(b.x + 2.0, b.abajo() - raya, b.w - 4.0, raya), if self.busqueda.enfocado { tema::acento() } else { tema::TINTA_APAGADA });
+        self.busqueda.pintar(l, Rect::new(b.x + 12.0, b.y, b.w - 44.0, b.h), "Buscar una configuración", tema::acento());
+        l.icono('\u{E721}', Rect::new(b.derecha() - 30.0, b.y, 24.0, b.h), 12.0, tema::TINTA_SUAVE);
+        self.zonas.poner(b, Z::Buscar);
+    }
+
 }
