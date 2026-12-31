@@ -235,4 +235,24 @@ impl Paint {
         self.miniaturas.clear();
     }
 
+    pub fn seleccionar_todo(&mut self) {
+        self.usar(Herramienta::Rectangular);
+        self.seleccion = Some(Seleccion::nueva(self.doc.entera(), None));
+    }
+
+    /// Selecciona todo menos lo que estaba seleccionado.
+    pub fn invertir_seleccion(&mut self) {
+        let Some(s) = &self.seleccion else { return };
+        let (w, h) = (self.doc.ancho() as f32, self.doc.alto() as f32);
+        let dentro = s.puntos();
+        self.asentar();
+        // Un solo contorno par-impar: la imagen y, por un puente sin ancho, el agujero.
+        let mut p = vec![(0.0, 0.0), (w, 0.0), (w, h), (0.0, h), (0.0, 0.0)];
+        p.extend(&dentro);
+        p.push(dentro[0]);
+        let contorno = p.into_iter().map(|q| (q.0 / w, q.1 / h)).collect();
+        self.herramienta = Herramienta::Rectangular;
+        self.seleccion = Some(Seleccion::nueva(self.doc.entera(), Some(contorno)));
+    }
+
 }
