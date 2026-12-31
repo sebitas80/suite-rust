@@ -309,4 +309,56 @@ impl Editor {
         v.atras = al_final && atras;
     }
 
+    pub fn filas_visibles(&self) -> i32 {
+        ((self.zona().h / self.alto_fila.max(1.0)) as i32 - 1).max(1)
+    }
+
+    pub fn pintar(&mut self, l: &Lienzo, t: &Texto, v: &mut Vista, tinta: Color, sobre_acento: Color, acento: Color, cursor: bool) {
+        self.cuadro += 1;
+        self.acotar(t, v);
+        let zona = self.zona();
+        l.recortar(Rect::new(self.area.x, zona.y, self.area.w, self.area.abajo() - zona.y));
+        let (a, b) = v.seleccion();
+        let x0 = (zona.x - v.izquierda).round();
+        let mut y = zona.y - v.dentro.round();
+        let mut i = v.arriba;
+        while i < t.lineas().len() && y < self.area.abajo() {
+            let p = self.parrafo(t, i);
+            self.ancho_max = self.ancho_max.max(p.ancho);
+            let s = t.linea(i);
+            let mut marcas = Vec::new();
+            if a != b && (a.linea..=b.linea).contains(&i) {
+                let desde = if a.linea == i { a_u16(s, a.col) } else { 0 };
+                let hasta = a_u16(s, if b.linea == i { b.col } else { s.len() });
+                marcas = p.rects(desde, hasta);
+                // El salto de línea seleccionado se ve como un espacio.
+                if b.linea > i {
+                    let fin = p.cursor(a_u16(s, s.len()), false);
+                    marcas.push(Rect::new(fin.x, fin.y, self.ancho_letra, fin.h));
+                }
+            }
+            let marcas: Vec<Rect> = marcas.iter().map(|m| Rect::new(x0 + m.x, y + m.y, m.w, m.h)).collect();
+            for m in &marcas {
+                l.rellenar(*m, acento);
+            }
+            l.parrafo(&p, x0, y, tinta);
+            for m in &marcas {
+                l.recortar(*m);
+                l.parrafo(&p, x0, y, sobre_acento);
+                l.fin_recorte();
+            }
+            if cursor && i == v.cursor.linea {
+                let c = p.cursor(a_u16(s, v.cursor.col), v.atras);
+                l.rellenar(Rect::new((x0 + c.x).round(), y + c.y, 1.0, c.h), tinta);
+            }
+            y += p.alto;
+            i += 1;
+        }
+        l.fin_recorte();
+        // Lo que hace rato no se ve se suelta.
+        if self.armados.len() > 1500 {
+            let cuadro = self.cuadro;
+            self.armados.retain(|_, e| e.1 + 1 >= cuadro);
+        }
+    }
 }
