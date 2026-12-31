@@ -436,4 +436,44 @@ impl Paint {
         l.texto("Fondo", Rect::new(x, y, 64.0, 32.0), Estilo::new(13.0).centro(), tema::TINTA);
     }
 
+    fn barra_de_estado(&mut self, l: &Lienzo, v: &Ventana) {
+        let y = v.alto - ESTADO;
+        l.rellenar(Rect::new(0.0, y, v.ancho, ESTADO), tema::FONDO);
+        l.linea(0.0, y + 0.5, v.ancho, y + 0.5, tema::BORDE_TARJETA, 1.0);
+        let e = Estilo::new(12.0);
+        let dato = |l: &Lienzo, x: f32, glifo: char, texto: &str| {
+            l.icono(glifo, Rect::new(x, y, 16.0, ESTADO), 12.0, tema::TINTA_SUAVE);
+            l.texto(texto, Rect::new(x + 22.0, y, 140.0, ESTADO), e, tema::TINTA);
+        };
+        let puntero = self.raton.map_or(String::new(), |(x, y)| format!("{x}, {y} px"));
+        dato(l, 12.0, '\u{E8B0}', &puntero);
+        let seleccion = self.seleccion.as_ref().map(|s| (s.caja.ancho(), s.caja.alto()));
+        let lienzo = match self.accion {
+            crate::Accion::Lienzo { tamano, .. } => tamano,
+            _ => (self.doc.ancho(), self.doc.alto()),
+        };
+        dato(l, 160.0, '\u{E7A8}', &seleccion.map_or(String::new(), |(w, h)| format!("{w} × {h} px")));
+        dato(l, 308.0, '\u{E739}', &format!("{} × {} px", lienzo.0, lienzo.1));
+        if v.ancho > 900.0 {
+            let tam = self.archivo.as_ref().and_then(|a| std::fs::metadata(a).ok()).map(|m| m.len());
+            if let Some(b) = tam {
+                let t = if b < 1 << 20 { format!("{:.1} KB", b as f64 / 1024.0) } else { format!("{:.1} MB", b as f64 / f64::from(1 << 20)) };
+                dato(l, 456.0, '\u{E74E}', &t.replace('.', ","));
+            }
+        }
+        // El zoom, a la derecha.
+        let r = |x: f32, w: f32| Rect::new(x, y + 2.0, w, ESTADO - 4.0);
+        let x = v.ancho - 334.0;
+        self.boton(l, r(x, 30.0), Z::Ajustar, '\u{E9A6}', 13.0, true, false);
+        let porcentaje = r(x + 36.0, 92.0);
+        kit::controles::desplegable(l, porcentaje, &format!("{} %", self.zoom * 100.0).replace('.', ","), self.zonas.encima(Z::MenuZoom));
+        self.zonas.poner(porcentaje, Z::MenuZoom);
+        self.boton(l, r(x + 132.0, 26.0), Z::Menos, '\u{E738}', 11.0, true, false);
+        let pista = r(x + 162.0, 128.0);
+        let (menor, mayor) = (crate::ZOOMS[0], crate::ZOOMS[crate::ZOOMS.len() - 1]);
+        let t = (self.zoom / menor).ln() / (mayor / menor).ln();
+        kit::controles::deslizador(l, pista, t, tema::acento(), tema::TARJETA, tema::BORDE_TARJETA, self.zonas.encima(Z::BarraZoom));
+        self.zonas.poner(pista, Z::BarraZoom);
+        self.boton(l, r(x + 294.0, 26.0), Z::Mas, '\u{E710}', 11.0, true, false);
+    }
 }
