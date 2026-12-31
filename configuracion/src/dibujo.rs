@@ -55,4 +55,50 @@ impl Config {
         l.texto("Configuración", Rect::new(56.0, 4.0, 200.0, 32.0), Estilo::new(12.0), tinta);
     }
 
+    fn barra_lateral(&mut self, l: &Lienzo, v: &Ventana, ancho: f32) {
+        let ancha = ancho > 100.0;
+        let mut y = 48.0;
+        if ancha {
+            let r = Rect::new(8.0, y, ancho - 16.0, 64.0);
+            if self.zonas.encima(Z::Usuario) {
+                l.redondo(r, 4.0, tema::RESALTE);
+            }
+            self.zonas.poner(r, Z::Usuario);
+            l.circulo(44.0, y + 32.0, 26.0, tema::acento(), None);
+            let inicial: String = self.usuario.0.chars().take(1).flat_map(char::to_uppercase).collect();
+            l.texto(&inicial, Rect::new(18.0, y + 6.0, 52.0, 52.0), Estilo::new(22.0).negrita().centro(), tema::TARJETA);
+            l.texto(&self.usuario.0, Rect::new(82.0, y + 10.0, ancho - 96.0, 22.0), Estilo::new(14.0).negrita(), tema::TINTA);
+            l.texto(&self.usuario.1, Rect::new(82.0, y + 32.0, ancho - 96.0, 20.0), Estilo::new(12.0), tema::TINTA_SUAVE);
+            y += 76.0;
+            self.caja_de_busqueda(l, Rect::new(16.0, y, ancho - 32.0, 34.0));
+            y += 46.0;
+        } else {
+            let r = Rect::new(8.0, y, ancho - 16.0, 34.0);
+            if self.zonas.encima(Z::Lupa) || self.busqueda.enfocado {
+                l.redondo(r, 4.0, tema::RESALTE);
+            }
+            l.icono('\u{E721}', Rect::new(r.x + 8.0, r.y, 28.0, r.h), 16.0, tema::TINTA);
+            self.zonas.poner(r, Z::Lupa);
+            y += 40.0;
+        }
+        let actual = indice::seccion(&self.pagina).to_string();
+        let paso = ((v.alto - y - 6.0) / SECCIONES.len() as f32).min(38.0);
+        for (i, (id, nombre, glifo)) in SECCIONES.into_iter().enumerate() {
+            let r = Rect::new(8.0, y, ancho - 16.0, paso - 2.0);
+            let elegida = id == actual;
+            if elegida || self.zonas.encima(Z::Seccion(i)) {
+                l.redondo(r, 4.0, tema::RESALTE);
+            }
+            if elegida {
+                l.redondo(Rect::new(r.x, r.y + r.h / 2.0 - 8.0, 3.0, 16.0), 1.5, tema::acento());
+            }
+            l.icono(glifo, Rect::new(r.x + 8.0, r.y, 28.0, r.h), 16.0, tema::TINTA);
+            if ancha {
+                l.texto(nombre, Rect::new(r.x + 46.0, r.y, r.w - 52.0, r.h), Estilo::new(14.0), tema::TINTA);
+            }
+            self.zonas.poner(r, Z::Seccion(i));
+            y += paso;
+        }
+    }
+
 }
