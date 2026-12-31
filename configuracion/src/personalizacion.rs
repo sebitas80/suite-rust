@@ -473,3 +473,17 @@ fn barra_de_tareas() -> Vec<Fila> {
         reg_lista('\u{E74C}', "Combinar botones en las otras barras", "", AVANZADO, "MMTaskbarGlomLevel", 0, &[("Siempre", 0), ("Cuando la barra está llena", 1), ("Nunca", 2)], BARRA),
     ]
 }
+
+// ---------- fuentes ----------
+
+fn carpeta_de_fuentes_propias() -> Option<PathBuf> {
+    std::env::var_os("LOCALAPPDATA").map(|l| PathBuf::from(l).join(r"Microsoft\Windows\Fonts"))
+}
+
+fn avisar_fuentes() {
+    if !cambios::en_prueba() {
+        unsafe {
+            let _ = SendMessageTimeoutW(HWND_BROADCAST, WM_FONTCHANGE, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, 200, None);
+        }
+    }
+}
