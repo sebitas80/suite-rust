@@ -65,3 +65,13 @@ pub enum Raiz {
     Usuario,
     Equipo,
 }
+
+impl Raiz {
+    pub fn hkey(self) -> HKEY {
+        match self {
+            Raiz::Usuario => HKEY_CURRENT_USER,
+            Raiz::Equipo => HKEY_LOCAL_MACHINE,
+        }
+    }
+
+}
