@@ -457,4 +457,18 @@ impl Num {
         self.restar(&n.por(&vuelta)?)
     }
 
+    /// Serie de seno o coseno: cada término es el anterior por -x²/(k·(k+1)).
+    fn serie(x2: &Num, primero: Num, mut k: i64) -> Resultado {
+        let (mut suma, mut termino) = (primero.clone(), primero);
+        for _ in 0..80 {
+            termino = termino.por(x2)?.entre(&Num::entero(k * (k + 1)))?.negado();
+            k += 2;
+            if termino.es_cero() || termino.magnitud() < -(PRECISION as i32) - 3 {
+                break;
+            }
+            suma = suma.sumar(&termino)?;
+        }
+        Ok(suma)
+    }
+
 }
