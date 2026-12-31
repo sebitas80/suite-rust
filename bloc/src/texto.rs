@@ -206,4 +206,14 @@ impl Texto {
         Pos { linea, col }
     }
 
+    pub fn trozo(&self, a: Pos, b: Pos) -> Trozo {
+        if a.linea == b.linea {
+            return vec![(self.lineas[a.linea].texto[a.col..b.col].to_string(), Salto::Nada)];
+        }
+        let mut t = vec![(self.lineas[a.linea].texto[a.col..].to_string(), self.lineas[a.linea].salto)];
+        t.extend(self.lineas[a.linea + 1..b.linea].iter().map(|l| (l.texto.clone(), l.salto)));
+        t.push((self.lineas[b.linea].texto[..b.col].to_string(), Salto::Nada));
+        t
+    }
+
 }
