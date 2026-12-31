@@ -84,3 +84,24 @@ pub fn diferencia(a: Fecha, b: Fecha) -> (i64, i64, i64, i64) {
     let resto = b.numero() - a.mas_meses(meses).numero();
     (meses / 12, meses % 12, resto / 7, resto % 7)
 }
+
+fn plural(n: i64, uno: &str, varios: &str) -> String {
+    format!("{n} {}", if n == 1 { uno } else { varios })
+}
+
+/// El resultado como lo escribe la calculadora, y el total de días (si no es lo mismo).
+pub fn texto_diferencia(a: Fecha, b: Fecha) -> (String, Option<String>) {
+    let total = (b.numero() - a.numero()).abs();
+    if total == 0 {
+        return ("Fechas iguales".into(), None);
+    }
+    let (anios, meses, semanas, dias) = diferencia(a, b);
+    let partes: Vec<String> = [(anios, "año", "años"), (meses, "mes", "meses"), (semanas, "semana", "semanas"), (dias, "día", "días")]
+        .iter()
+        .filter(|p| p.0 > 0)
+        .map(|p| plural(p.0, p.1, p.2))
+        .collect();
+    let detalle = partes.join(", ");
+    let en_dias = plural(total, "día", "días");
+    if detalle == en_dias { (detalle, None) } else { (detalle, Some(en_dias)) }
+}
