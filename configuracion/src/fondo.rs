@@ -48,4 +48,21 @@ impl<T: Clone + Send + 'static> Guardado<T> {
         None
     }
 
+    /// Para que la próxima vez se lea de nuevo.
+    pub fn olvidar(&self) {
+        self.abrir().0 = None;
+    }
+}
+
+/// Hace algo que tarda sin trabar la ventana; al terminar la página se vuelve a armar.
+pub fn lanzar(f: impl FnOnce() + Send + 'static) {
+    FALTAN.fetch_add(1, Ordering::SeqCst);
+    std::thread::spawn(move || {
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        }
+        f();
+        LISTAS.fetch_add(1, Ordering::SeqCst);
+        FALTAN.fetch_sub(1, Ordering::SeqCst);
+    });
 }
