@@ -361,3 +361,12 @@ fn pedir_clave(red: String) {
         *p = red;
     }
 }
+
+fn glifo_de_senal(s: u32) -> char {
+    match s {
+        0..30 => '\u{E872}',
+        30..55 => '\u{E873}',
+        55..80 => '\u{E874}',
+        _ => '\u{E701}',
+    }
+}
