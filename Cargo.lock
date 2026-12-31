@@ -145,6 +145,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "recortes"
+version = "0.1.0"
+dependencies = [
+ "embed-resource",
+ "kit",
+ "windows",
+]
+
+[[package]]
 name = "reproductor"
 version = "0.1.0"
 dependencies = [
