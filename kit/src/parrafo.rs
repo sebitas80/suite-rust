@@ -145,4 +145,22 @@ impl Parrafo {
         (pos, detras.as_bool() && self.filas.contains(&pos))
     }
 
+    /// Los rectángulos que cubren de `a` a `b` (uno por fila).
+    pub fn rects(&self, a: usize, b: usize) -> Vec<Rect> {
+        if b <= a {
+            return Vec::new();
+        }
+        let mut medidas = vec![DWRITE_HIT_TEST_METRICS::default(); self.filas.len() + 2];
+        let mut n = 0;
+        let mut r = unsafe { self.d.HitTestTextRange(a as u32, (b - a) as u32, 0.0, 0.0, Some(&mut medidas), &mut n) };
+        // Con texto de derecha a izquierda puede haber más de un trozo por fila.
+        if r.is_err() && n as usize > medidas.len() {
+            medidas.resize(n as usize, DWRITE_HIT_TEST_METRICS::default());
+            r = unsafe { self.d.HitTestTextRange(a as u32, (b - a) as u32, 0.0, 0.0, Some(&mut medidas), &mut n) };
+        }
+        if r.is_err() {
+            return Vec::new();
+        }
+        medidas.iter().take(n as usize).map(|m| Rect::new(m.left, m.top, m.width, m.height)).collect()
+    }
 }
