@@ -647,4 +647,24 @@ impl App for Paint {
         }
     }
 
+    fn es_arrastre(&self, x: f32, y: f32) -> bool {
+        y < dibujo::ARRIBA && !self.completa && self.menu.is_none() && self.dialogo.is_none() && self.zonas.en(x, y).is_none()
+    }
+
+    fn intervalo(&self) -> u32 {
+        0
+    }
+
+    fn cursor(&self, x: f32, y: f32) -> Cursor {
+        if self.menu.is_some() || self.dialogo.is_some() {
+            return Cursor::Flecha;
+        }
+        match self.zonas.en(x, y) {
+            Some(Z::Lienzo) if self.herramienta == Herramienta::Texto => Cursor::Texto,
+            Some(Z::Lienzo) => Cursor::Cruz,
+            Some(Z::Asa(0)) => Cursor::Ancho,
+            _ => Cursor::Flecha,
+        }
+    }
+
 }
