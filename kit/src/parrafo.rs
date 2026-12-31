@@ -26,3 +26,28 @@ pub struct Parrafo {
     /// Posición donde empieza cada fila.
     filas: Vec<usize>,
 }
+
+impl Tipografo {
+    pub fn nuevo() -> Result<Tipografo> {
+        Ok(Tipografo { dw: unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)? }, formato: RefCell::new(None) })
+    }
+
+    fn formato(&self, f: &Fuente) -> Result<(IDWriteTextFormat, f32)> {
+        if let Some((de, formato, espacio)) = self.formato.borrow().as_ref()
+            && de == f
+        {
+            return Ok((formato.clone(), *espacio));
+        }
+        unsafe {
+            let peso = if f.negrita { DWRITE_FONT_WEIGHT_BOLD } else { DWRITE_FONT_WEIGHT_NORMAL };
+            let estilo = if f.cursiva { DWRITE_FONT_STYLE_ITALIC } else { DWRITE_FONT_STYLE_NORMAL };
+            let formato = self.dw.CreateTextFormat(&HSTRING::from(&f.familia), None, peso, estilo, DWRITE_FONT_STRETCH_NORMAL, f.tam, w!("es-es"))?;
+            let espacio = self.medir(&[b' ' as u16], &formato)?.widthIncludingTrailingWhitespace;
+            // Los tabuladores de Windows: cada 8 espacios.
+            let _ = formato.SetIncrementalTabStop((espacio * 8.0).max(1.0));
+            *self.formato.borrow_mut() = Some((f.clone(), formato.clone(), espacio));
+            Ok((formato, espacio))
+        }
+    }
+
+}
