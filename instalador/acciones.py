@@ -69,6 +69,8 @@ PIEZAS = {
                     "reemplazo": "La tecla de calculadora del teclado abre esta. La de Windows sigue en el menú Inicio."},
     # Sin "reemplazo": no hay forma de que ocupen el lugar de la de Windows sin tocar el sistema.
     "recortes": {"nombre": "Recortes", "exe": "recortes.exe"},
+    "paint": {"nombre": "Paint", "exe": "paint.exe", "tipos": DIBUJOS, "progid": "SuiteRust.Paint",
+              "nota": "Queda en el menú Inicio y en «Abrir con» de las imágenes; el de Windows no se toca."},
 }
 
 IFEO = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe"
