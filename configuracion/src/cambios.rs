@@ -102,3 +102,20 @@ fn leer(r: Raiz, ruta: &str, nombre: &str, tipos: REG_ROUTINE_FLAGS) -> Option<(
         Some((tipo, d))
     }
 }
+
+pub fn leer_u32(r: Raiz, ruta: &str, nombre: &str) -> Option<u32> {
+    if let Some(v) = falso(&clave(r, ruta, nombre)) {
+        return v.parse().ok();
+    }
+    let (_, d) = leer(r, ruta, nombre, RRF_RT_REG_DWORD)?;
+    Some(u32::from_le_bytes(d.get(..4)?.try_into().ok()?))
+}
+
+pub fn leer_texto(r: Raiz, ruta: &str, nombre: &str) -> Option<String> {
+    if let Some(v) = falso(&clave(r, ruta, nombre)) {
+        return Some(v);
+    }
+    let (_, d) = leer(r, ruta, nombre, RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ)?;
+    let w: Vec<u16> = d.chunks_exact(2).map(|p| u16::from_le_bytes([p[0], p[1]])).collect();
+    Some(String::from_utf16_lossy(&w).trim_end_matches('\0').to_string())
+}
