@@ -61,6 +61,8 @@ pub enum Cursor {
     Texto,
     /// Flecha doble, para ensanchar.
     Ancho,
+    /// Para elegir una zona.
+    Cruz,
 }
 
 type Accion = Box<dyn FnOnce(HWND)>;
@@ -799,6 +801,7 @@ extern "system" fn procedimiento(v: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESU
                     Cursor::Flecha => IDC_ARROW,
                     Cursor::Texto => IDC_IBEAM,
                     Cursor::Ancho => IDC_SIZEWE,
+                    Cursor::Cruz => IDC_CROSS,
                 };
                 SetCursor(LoadCursorW(None, forma).ok());
                 LRESULT(1)
