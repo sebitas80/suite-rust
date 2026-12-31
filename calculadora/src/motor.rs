@@ -303,4 +303,14 @@ impl Calc {
         (1u128 << self.bits) - 1
     }
 
+    /// Lo que queda al guardar un entero en el tamaño de palabra (con signo).
+    fn envolver(&self, v: i128) -> i128 {
+        let v = v as u128 & self.mascara();
+        if v >> (self.bits - 1) == 1 { v as i128 - (1i128 << self.bits) } else { v as i128 }
+    }
+
+    fn a_entero(&self, n: &Num) -> i128 {
+        self.envolver(n.truncado().como_i128().unwrap_or(0))
+    }
+
 }
