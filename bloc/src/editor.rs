@@ -202,4 +202,44 @@ impl Editor {
         v.dentro = v.dentro.max(0.0);
     }
 
+    /// El cursor, medido desde la esquina de su renglón.
+    fn del_cursor(&mut self, t: &Texto, v: &Vista) -> Rect {
+        let col = a_u16(t.linea(v.cursor.linea), v.cursor.col);
+        self.parrafo(t, v.cursor.linea).cursor(col, v.atras)
+    }
+
+    /// Desplaza lo justo para que se vea el cursor.
+    pub fn mostrar_cursor(&mut self, t: &Texto, v: &mut Vista) {
+        let c = self.del_cursor(t, v);
+        let zona = self.zona();
+        let linea = v.cursor.linea;
+        if linea < v.arriba || (linea == v.arriba && c.y < v.dentro) {
+            v.arriba = linea;
+            v.dentro = c.y;
+        } else {
+            let (mut d, mut i) = (-v.dentro, v.arriba);
+            while i < linea && d <= zona.h {
+                d += self.alto(t, i);
+                i += 1;
+            }
+            if d + c.y + c.h > zona.h {
+                // Queda abajo del todo.
+                let (mut resto, mut i) = (zona.h - c.y - c.h, linea);
+                while resto > 0.0 && i > 0 {
+                    i -= 1;
+                    resto -= self.alto(t, i);
+                }
+                v.arriba = i;
+                v.dentro = if i == linea { (c.y + c.h - zona.h).max(0.0) } else { (-resto).max(0.0) };
+            }
+        }
+        if self.ajuste {
+            v.izquierda = 0.0;
+        } else if c.x < v.izquierda {
+            v.izquierda = (c.x - 40.0).max(0.0);
+        } else if c.x > v.izquierda + zona.w - 4.0 {
+            v.izquierda = c.x - zona.w + 40.0;
+        }
+    }
+
 }
