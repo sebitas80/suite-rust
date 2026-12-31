@@ -13,3 +13,15 @@ pub struct Unidad {
 const fn u(nombre: &'static str, num: &'static str, den: &'static str) -> Unidad {
     Unidad { nombre, num, den, corrimiento: "0" }
 }
+
+const fn t(nombre: &'static str, num: &'static str, den: &'static str, corrimiento: &'static str) -> Unidad {
+    Unidad { nombre, num, den, corrimiento }
+}
+
+pub struct Categoria {
+    pub nombre: &'static str,
+    pub glifo: char,
+    pub unidades: &'static [Unidad],
+    /// Las dos que aparecen elegidas al entrar.
+    pub par: (usize, usize),
+}
