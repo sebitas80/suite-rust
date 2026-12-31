@@ -54,3 +54,31 @@ unsafe extern "system" fn anotar(v: HWND, l: LPARAM) -> BOOL {
         true.into()
     }
 }
+
+/// Los píxeles de todo el escritorio.
+fn pantalla(x: i32, y: i32, ancho: i32, alto: i32) -> Option<Pixeles> {
+    unsafe {
+        let dc = GetDC(None);
+        let memoria = CreateCompatibleDC(Some(dc));
+        let info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: ancho, biHeight: -alto, biPlanes: 1, biBitCount: 32, ..Default::default() },
+            ..Default::default()
+        };
+        let mut bits = std::ptr::null_mut();
+        let mapa = CreateDIBSection(Some(dc), &info, DIB_RGB_COLORS, &mut bits, None, 0);
+        let mut salida = None;
+        if let Ok(mapa) = mapa {
+            let antes = SelectObject(memoria, mapa.into());
+            if BitBlt(memoria, 0, 0, ancho, alto, Some(dc), x, y, SRCCOPY | CAPTUREBLT).is_ok() && !bits.is_null() {
+                let mut datos = std::slice::from_raw_parts(bits as *const u8, ancho as usize * alto as usize * 4).to_vec();
+                datos.chunks_exact_mut(4).for_each(|p| p[3] = 255);
+                salida = Some(Pixeles { ancho: ancho as u32, alto: alto as u32, datos });
+            }
+            SelectObject(memoria, antes);
+            let _ = DeleteObject(mapa.into());
+        }
+        let _ = DeleteDC(memoria);
+        ReleaseDC(None, dc);
+        salida
+    }
+}
