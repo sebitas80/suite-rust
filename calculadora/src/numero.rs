@@ -366,4 +366,21 @@ impl Num {
         suma.correr(k as i32)
     }
 
+    pub fn ln(&self) -> Resultado {
+        if self.neg || self.es_cero() {
+            return Err(Error::Invalida);
+        }
+        if *self == Num::entero(1) {
+            return Ok(Num::cero());
+        }
+        let grado = self.magnitud();
+        let m = self.correr(-grado)?;
+        let mut y = Num::de_f64(m.a_f64().ln())?;
+        for _ in 0..3 {
+            let e = y.exp()?;
+            y = y.sumar(&m.restar(&e)?.entre(&m.sumar(&e)?)?.por(&Num::entero(2))?)?;
+        }
+        y.sumar(&Num::entero(grado as i64).por(&Num::ln10())?)
+    }
+
 }
