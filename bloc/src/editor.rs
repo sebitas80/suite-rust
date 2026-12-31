@@ -23,3 +23,20 @@ pub struct Vista {
     dentro: f32,
     pub izquierda: f32,
 }
+
+impl Vista {
+    pub fn seleccion(&self) -> (Pos, Pos) {
+        (self.cursor.min(self.ancla), self.cursor.max(self.ancla))
+    }
+    pub fn hay_seleccion(&self) -> bool {
+        self.cursor != self.ancla
+    }
+    pub fn ir(&mut self, p: Pos, extender: bool) {
+        self.cursor = p;
+        if !extender {
+            self.ancla = p;
+        }
+        self.atras = false;
+        self.x_deseada = None;
+    }
+}
