@@ -642,4 +642,30 @@ impl Bloc {
         }
     }
 
+    fn seleccionar_todo(&mut self) {
+        let p = &mut self.pestanas[self.activa];
+        let fin = p.texto.fin();
+        p.vista.seleccionar(Pos::default(), fin);
+    }
+
+    /// Selecciona la siguiente aparición (o la anterior). `aqui`: puede ser la que empieza en la selección.
+    fn buscar(&mut self, atras: bool, aqui: bool) {
+        if self.buscado.is_empty() {
+            return;
+        }
+        let p = &mut self.pestanas[self.activa];
+        let (a, b) = p.vista.seleccion();
+        let desde = if atras || aqui { a } else { b };
+        match p.texto.buscar(desde, &self.buscado, self.mayusculas, atras, self.envolver) {
+            Some((x, y)) => {
+                p.vista.seleccionar(x, y);
+                self.cambiado();
+            }
+            None => {
+                let aviso = format!("No se encontró «{}»", self.buscado);
+                self.avisar(aviso);
+            }
+        }
+    }
+
 }
