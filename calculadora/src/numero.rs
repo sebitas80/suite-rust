@@ -405,4 +405,20 @@ impl Num {
         if n < 0 { Num::entero(1).entre(&r) } else { Ok(r) }
     }
 
+    pub fn elevado(&self, y: &Num) -> Resultado {
+        if y.es_entero()
+            && let Some(n) = y.como_i128().and_then(|n| i64::try_from(n).ok())
+            && n.unsigned_abs() <= 1_000_000
+        {
+            return self.potencia_entera(n);
+        }
+        if self.es_cero() {
+            return if y.neg { Err(Error::DivisionPorCero) } else { Ok(Num::cero()) };
+        }
+        if self.neg {
+            return Err(Error::Invalida);
+        }
+        y.por(&self.ln()?)?.exp()
+    }
+
 }
