@@ -221,3 +221,16 @@ struct Red {
     conectada: bool,
     wpa3: bool,
 }
+
+struct Wlan {
+    h: HANDLE,
+    interfaz: windows::core::GUID,
+}
+
+impl Drop for Wlan {
+    fn drop(&mut self) {
+        unsafe {
+            WlanCloseHandle(self.h, None);
+        }
+    }
+}
