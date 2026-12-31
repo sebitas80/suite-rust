@@ -363,3 +363,12 @@ fn accion_al_conectar(icono: char, titulo: &str, evento: &'static str) -> Fila {
         cambios::poner_texto(Raiz::Usuario, &otra, "", ACCIONES[i].1);
     })
 }
+
+fn reproduccion_automatica() -> Vec<Fila> {
+    vec![
+        reg_con('\u{E768}', "Reproducción automática", "Para todos los medios y dispositivos", REPRODUCCION, "DisableAutoplay", (0, 1), true, ""),
+        accion_al_conectar('\u{E88E}', "Unidad extraíble", "StorageOnArrival"),
+        accion_al_conectar('\u{E7F1}', "Tarjeta de memoria con fotos", r"CameraAlternate\ShowPicturesOnArrival"),
+        original('\u{E713}', "Más opciones", "", "ms-settings:autoplay"),
+    ]
+}
