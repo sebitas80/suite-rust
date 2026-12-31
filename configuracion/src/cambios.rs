@@ -166,3 +166,25 @@ pub fn borrar_valor(r: Raiz, ruta: &str, nombre: &str) -> bool {
         unsafe { RegDeleteKeyValueW(r.hkey(), &ruta, &nombre) == ERROR_SUCCESS }
     })
 }
+
+fn abrir(r: Raiz, ruta: &str) -> Option<HKEY> {
+    let mut k = HKEY::default();
+    unsafe { (RegOpenKeyExW(r.hkey(), &HSTRING::from(ruta), None, KEY_READ, &mut k) == ERROR_SUCCESS).then_some(k) }
+}
+
+pub fn subclaves(r: Raiz, ruta: &str) -> Vec<String> {
+    let Some(k) = abrir(r, ruta) else { return Vec::new() };
+    let mut salida = Vec::new();
+    for i in 0.. {
+        let mut nombre = [0u16; 512];
+        let mut n = nombre.len() as u32;
+        if unsafe { RegEnumKeyExW(k, i, Some(PWSTR(nombre.as_mut_ptr())), &mut n, None, None, None, None) } != ERROR_SUCCESS {
+            break;
+        }
+        salida.push(String::from_utf16_lossy(&nombre[..n as usize]));
+    }
+    unsafe {
+        let _ = RegCloseKey(k);
+    }
+    salida
+}
