@@ -162,6 +162,24 @@ moneda (necesita internet). Imprimir desde el Bloc está hecho pero sin probar.
 **Todavía falta:** en Recortes, grabar video, OCR y texto sobre la captura; en Paint, imprimir y las funciones
 con IA. Sin probar: elegir la zona con la pantalla de verdad y copiar y pegar con el portapapeles.
 
+### <img src="docs/img/icono-configuracion.png" width="24" alt=""> Configuración
+
+<p align="center">
+  <img src="docs/img/configuracion.png" width="49%" alt="Configuración en la página Colores, tema claro">
+  <img src="docs/img/configuracion-oscuro.png" width="49%" alt="Configuración en la página de Accesibilidad, tema oscuro">
+</p>
+
+- Inicio y las once secciones de Windows 11, con buscador, tema claro y oscuro y barra compacta.
+- Lee y cambia pantalla, sonido, energía, dispositivos, red, personalización, aplicaciones, cuentas, hora e
+  idioma, juegos, accesibilidad, privacidad y Windows Update.
+- Lo que Windows no deja cambiar por fuera (PIN, cuenta de Microsoft, apps predeterminadas) abre su página.
+- La parte que pide permisos de administrador solo puede escribir las claves que usan sus páginas.
+
+**Todavía falta:** moverse con Tab y lectores de pantalla.
+
+**Ojo:** se probó solo en un modo que anota los cambios sin aplicarlos. Ningún cambio real en Windows está
+verificado todavía.
+
 ## Instalador
 
 <p align="center">
