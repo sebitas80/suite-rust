@@ -147,6 +147,21 @@ cola arrastrando.
 **Todavía falta:** en el Bloc, Markdown, corrector y elegir cualquier fuente; en la Calculadora, gráficas y
 moneda (necesita internet). Imprimir desde el Bloc está hecho pero sin probar.
 
+### <img src="docs/img/icono-recortes.png" width="24" alt=""> Recortes · <img src="docs/img/icono-paint.png" width="24" alt=""> Paint
+
+<p align="center">
+  <img src="docs/img/recortes.png" width="49%" alt="Recortes con una captura marcada con resaltador y bolígrafo">
+  <img src="docs/img/paint.png" width="49%" alt="Paint con un paisaje">
+</p>
+
+- **Recortes:** rectangular, ventana, pantalla completa o forma libre, con retraso; bolígrafo, resaltador,
+  borrador, formas y recortar; copiar, guardar y guardado automático.
+- **Paint:** lápiz, nueve pinceles, balde, borrador, selector de color, lupa, 23 formas, selección, texto,
+  capas, deshacer, girar, voltear, cambiar tamaño y poner de fondo de escritorio.
+
+**Todavía falta:** en Recortes, grabar video, OCR y texto sobre la captura; en Paint, imprimir y las funciones
+con IA. Sin probar: elegir la zona con la pantalla de verdad y copiar y pegar con el portapapeles.
+
 ## Instalador
 
 <p align="center">
