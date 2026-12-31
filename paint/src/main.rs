@@ -284,4 +284,15 @@ impl Paint {
         );
     }
 
+    fn aplicar_tema(&mut self) {
+        self.oscuro = ventana::sistema_usa_oscuro();
+        tema::poner_oscuro(self.oscuro);
+        ventana::modo_oscuro(self.hwnd, self.oscuro);
+    }
+
+    /// El grosor de la herramienta elegida.
+    pub fn grosor(&self) -> f32 {
+        self.grosores[self.herramienta.grosor()]
+    }
+
 }
