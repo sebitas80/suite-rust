@@ -171,4 +171,21 @@ impl Paint {
         }
     }
 
+    pub fn pegar(&mut self) {
+        if let Some(p) = shell::pegar_imagen(self.hwnd) {
+            self.pegar_mapa(Mapa::de_pixeles(&p));
+        }
+    }
+
+    pub fn pegar_desde(&mut self) -> Respuesta {
+        let salida = self.elegido.clone();
+        Respuesta::luego(move |v| {
+            if let Some(r) = shell::elegir_archivos(v, &[IMAGENES], false).into_iter().next() {
+                *salida.borrow_mut() = Some(Elegido::Pegar(r));
+            }
+        })
+    }
+
+    // ---------- fondo de escritorio ----------
+
 }
