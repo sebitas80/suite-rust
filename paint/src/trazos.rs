@@ -35,3 +35,12 @@ pub struct FormaViva {
     pintada: Zona,
     agarre: Agarre,
 }
+
+#[derive(Clone, Copy)]
+enum Agarre {
+    /// Se está arrastrando su segundo punto.
+    Punta,
+    Mover((f32, f32)),
+    Control(usize),
+    Vertice,
+}
