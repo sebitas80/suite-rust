@@ -161,4 +161,53 @@ impl Paint {
         self.seguir_trazo(p);
     }
 
+    fn seguir_trazo(&mut self, p: (f32, f32)) {
+        let grosor = self.grosor();
+        let (herramienta, pincel, opacidad) = (self.herramienta, self.pincel, self.opacidad);
+        let Accion::Trazo(t) = &mut self.accion else { return };
+        let z = match herramienta {
+            Herramienta::Lapiz => {
+                // El lápiz va de píxel en píxel.
+                let centro = |q: (f32, f32)| (q.0.floor() + 0.5, q.1.floor() + 0.5);
+                t.mascara.segmento(centro(t.ultimo), centro(p), grosor / 2.0, 255, false)
+            }
+            Herramienta::Borrador => {
+                // Un cuadrado que se va apoyando a lo largo del camino.
+                let (dx, dy) = (p.0 - t.ultimo.0, p.1 - t.ultimo.1);
+                let pasos = dx.hypot(dy).ceil().max(1.0) as u32;
+                let mut z = Zona::default();
+                for i in 0..=pasos {
+                    let k = i as f32 / pasos as f32;
+                    let x = (t.ultimo.0 + dx * k - grosor / 2.0).round() as i32;
+                    let y = (t.ultimo.1 + dy * k - grosor / 2.0).round() as i32;
+                    let c = Zona::nueva(x, y, grosor as i32, grosor as i32).cortar(t.mascara.entera());
+                    for yy in c.y0..c.y1 {
+                        for xx in c.x0..c.x1 {
+                            t.mascara.poner(xx, yy, 255);
+                        }
+                    }
+                    z = z.unir(c);
+                }
+                t.mascara.anotar(z);
+                z
+            }
+            _ => pinceles::tramo(&mut t.mascara, pincel, t.ultimo, p, grosor, &mut t.azar),
+        };
+        t.ultimo = p;
+        let fuerza = if herramienta == Herramienta::Borrador { 1.0 } else { opacidad };
+        let z = z.cortar(t.mascara.entera());
+        let capa = self.doc.mapa_mut();
+        for y in z.y0..z.y1 {
+            for x in z.x0..z.x1 {
+                let cobertura = (t.mascara.en(x, y) as f32 * fuerza).round() as u8;
+                let i = capa.indice(x, y);
+                let antes = t.original.px[i];
+                capa.px[i] = if t.borra { atenuar(antes, 255 - cobertura) } else { sobre(antes, atenuar(opaco(t.color), cobertura)) };
+            }
+        }
+        self.doc.componer(z);
+    }
+
+    // ---------- balde y selector ----------
+
 }
