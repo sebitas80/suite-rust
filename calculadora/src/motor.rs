@@ -658,4 +658,47 @@ impl Calc {
         self.historial.truncate(100);
     }
 
+    fn igual(&mut self) {
+        if self.terminado {
+            // "=" otra vez repite la última operación sobre el resultado.
+            if let Some((o, b)) = self.repetir.clone() {
+                let a = self.valor.clone();
+                let r = match self.aplicar(o, &a, &b) {
+                    Ok(r) => r,
+                    Err(e) => return self.fallar(e),
+                };
+                self.partes = vec![self.formatear(&a), o.simbolo().into(), self.formatear(&b), "=".into()];
+                self.anotar(r.clone());
+                self.valor = r;
+            }
+            return;
+        }
+        let mut b = match self.pila.last() {
+            Some(p) if !self.listo => p.0.clone(),
+            _ => self.actual(),
+        };
+        let texto = if self.listo { self.texto_operando() } else { self.formatear(&b) };
+        if !texto.is_empty() {
+            self.partes.push(texto);
+        }
+        for _ in 0..self.niveles.len() {
+            self.partes.push(")".into());
+        }
+        self.niveles.clear();
+        self.repetir = self.pila.last().map(|p| (p.1, b.clone()));
+        while let Some((a, o)) = self.pila.pop() {
+            b = match self.aplicar(o, &a, &b) {
+                Ok(v) => v,
+                Err(e) => return self.fallar(e),
+            };
+        }
+        self.anotar(b.clone());
+        self.partes.push("=".into());
+        self.valor = b;
+        self.entrada = None;
+        self.operando = None;
+        self.listo = true;
+        self.terminado = true;
+    }
+
 }
