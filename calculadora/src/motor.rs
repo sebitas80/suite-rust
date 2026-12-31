@@ -335,4 +335,40 @@ impl Calc {
         }
     }
 
+    pub fn formatear(&self, n: &Num) -> String {
+        if self.modo == Modo::Programador {
+            return self.en_base(n, self.base);
+        }
+        n.mostrar(self.cifras(), self.coma, self.miles, self.cientifica)
+    }
+
+    /// El número grande de la pantalla.
+    pub fn pantalla(&self) -> String {
+        if let Some(e) = self.error {
+            return e.mensaje().into();
+        }
+        let Some(e) = &self.entrada else { return self.formatear(&self.valor) };
+        if self.modo == Modo::Programador {
+            return match self.base {
+                10 => agrupar(e, 3, self.miles),
+                8 => agrupar(e, 3, Some(' ')),
+                _ => agrupar(e, 4, Some(' ')),
+            };
+        }
+        // Lo tecleado se ve tal cual: con sus ceros y su coma al final.
+        let (signo, e) = e.strip_prefix('-').map_or(("", e.as_str()), |r| ("-", r));
+        let (mantisa, exponente) = e.split_once('e').map_or((e, None), |(m, x)| (m, Some(x)));
+        let (entera, decimal) = mantisa.split_once('.').map_or((mantisa, None), |(a, b)| (a, Some(b)));
+        let mut salida = format!("{signo}{}", agrupar(entera, 3, self.miles));
+        if let Some(d) = decimal {
+            salida.push(self.coma);
+            salida += d;
+        }
+        if let Some(x) = exponente {
+            salida += "e";
+            salida += x;
+        }
+        salida
+    }
+
 }
