@@ -138,4 +138,59 @@ impl Recortes {
         }
     }
 
+    fn documento(&mut self, l: &Lienzo, v: &Ventana, area: Rect) {
+        let Some(d) = &self.doc else { return };
+        let (ancho, alto) = (d.vista.px.ancho as f32 / v.escala, d.vista.px.alto as f32 / v.escala);
+        let k = (area.w / ancho).min(area.h / alto).min(1.0);
+        let (w, h) = (ancho * k, alto * k);
+        // En píxeles enteros, para que a tamaño real se vea nítida.
+        let entero = |p: f32| (p * v.escala).round() / v.escala;
+        let destino = Rect::new(entero(area.x + (area.w - w) / 2.0), entero(area.y + (area.h - h) / 2.0), w, h);
+        let origen = d.origen();
+        if let Some(img) = d.vista.imagen(l) {
+            sin_noche(|| l.foto(&img, destino, None, k >= 0.999));
+        }
+        self.destino = destino;
+        self.zonas.poner(destino, Z::Imagen);
+        let por_dip = self.px_por_dip();
+        let a_pantalla = |p: (f32, f32)| (destino.x + (p.0 - origen.0) / por_dip, destino.y + (p.1 - origen.1) / por_dip);
+        if let Some(t) = &self.trazo {
+            sin_noche(|| {
+                l.recortar(destino);
+                pintar_trazo(l, t, a_pantalla, por_dip);
+                l.fin_recorte();
+            });
+        }
+        if self.herramienta == Herramienta::Recorte {
+            match self.marco {
+                Some((a, b)) => {
+                    let (a, b) = (a_pantalla(a), a_pantalla(b));
+                    let m = Rect::new(a.0.min(b.0), a.1.min(b.1), (a.0 - b.0).abs(), (a.1 - b.1).abs());
+                    let velo = Color::alfa(0, 0.5);
+                    sin_noche(|| {
+                        l.rellenar(Rect::new(destino.x, destino.y, destino.w, m.y - destino.y), velo);
+                        l.rellenar(Rect::new(destino.x, m.abajo(), destino.w, destino.abajo() - m.abajo()), velo);
+                        l.rellenar(Rect::new(destino.x, m.y, m.x - destino.x, m.h), velo);
+                        l.rellenar(Rect::new(m.derecha(), m.y, destino.derecha() - m.derecha(), m.h), velo);
+                        l.contorno(m, 0.0, Color::rgb(0xFFFFFF));
+                    });
+                    let y = (m.abajo() + 6.0).min(v.alto - 40.0);
+                    let x = (m.x + m.w / 2.0 - 36.0).clamp(8.0, v.ancho - 80.0);
+                    for (i, (z, glifo)) in [(Z::AplicarRecorte, '\u{E73E}'), (Z::CancelarRecorte, '\u{E711}')].into_iter().enumerate() {
+                        let b = Rect::new(x + i as f32 * 38.0, y, 34.0, 32.0);
+                        l.redondo(b, 4.0, if self.zonas.encima(z) { tema::FONDO } else { tema::TARJETA });
+                        l.contorno(b, 4.0, tema::BORDE_TARJETA);
+                        l.icono(glifo, b, 14.0, tema::TINTA);
+                        self.zonas.poner(b, z);
+                    }
+                }
+                None => {
+                    let r = Rect::new(destino.x + destino.w / 2.0 - 130.0, destino.y + 8.0, 260.0, 30.0);
+                    l.redondo(r, 6.0, tema::TARJETA);
+                    l.texto("Arrastra para elegir el recorte", r, Estilo::new(13.0).centro(), tema::TINTA);
+                }
+            }
+        }
+    }
+
 }
