@@ -76,3 +76,16 @@ pub fn con_salto(mut t: Trozo, salto: Salto) -> Trozo {
     }
     t
 }
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default)]
+pub struct Pos {
+    pub linea: usize,
+    pub col: usize,
+}
+
+fn fin_de(inicio: Pos, t: &Trozo) -> Pos {
+    match t.len() {
+        1 => Pos { linea: inicio.linea, col: inicio.col + t[0].0.len() },
+        n => Pos { linea: inicio.linea + n - 1, col: t[n - 1].0.len() },
+    }
+}
