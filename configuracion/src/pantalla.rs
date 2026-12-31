@@ -300,3 +300,97 @@ fn proyectar() -> Fila {
         cambios::aplicar("proyectar", i, || std::process::Command::new("DisplaySwitch.exe").arg(modo).spawn().is_ok());
     })
 }
+
+pub fn pagina() -> Vec<Fila> {
+    let mut f = vec![grupo("Brillo y color")];
+    let todos = caminos();
+    if todos.iter().any(|c| c.interno)
+        && let Some(b) = energia::brillo()
+    {
+        f.push(deslizador('\u{E706}', "Brillo", "La pantalla integrada", (0, 100), b as i32, " %", |v| energia::poner_brillo(v as u32)));
+    }
+    f.push(original('\u{E708}', "Luz nocturna", "Colores más cálidos para dormir mejor", "ms-settings:nightlight"));
+    f.push(boton('\u{E790}', "Calibrar el color", "El asistente de Windows", "Calibrar", || {
+        cambios::abrir_programa("dccw.exe", "");
+    }));
+    let externos: Vec<String> = todos.iter().filter(|c| !c.interno).map(|c| c.dispositivo.clone()).collect();
+    let brillos = BRILLOS.pedir(move || externos.iter().filter_map(|d| Some((d.clone(), brillo_externo(d)?))).collect()).unwrap_or_default();
+    let mut numero = 0;
+    for i in 0.. {
+        let Some(d) = dispositivo(i) else { break };
+        if d.StateFlags.0 & DISPLAY_DEVICE_ATTACHED_TO_DESKTOP.0 == 0 {
+            continue;
+        }
+        numero += 1;
+        let nombre = de_ancho(&d.DeviceName);
+        let principal = d.StateFlags.0 & DISPLAY_DEVICE_PRIMARY_DEVICE.0 != 0;
+        let camino = todos.iter().find(|c| c.dispositivo == nombre);
+        let monitor = camino.map(|c| c.monitor.clone()).filter(|m| !m.is_empty()).unwrap_or_else(|| "Monitor".into());
+        f.push(grupo(format!("Pantalla {numero}: {monitor}{}", if principal { " (principal)" } else { "" })));
+        if let Some((_, b)) = brillos.iter().find(|b| b.0 == nombre) {
+            f.push(fila_brillo_externo(&nombre, *b));
+        }
+        if let Some(c) = camino
+            && let Some((posibles, elegida, recomendada)) = escalas(c)
+        {
+            let nombres = posibles.iter().enumerate().map(|(i, e)| format!("{e} %{}", if i as i32 == recomendada { " (recomendado)" } else { "" })).collect();
+            let (fuente, n) = (c.fuente, nombre.clone());
+            f.push(lista('\u{E8A3}', "Escala", "Tamaño del texto, las apps y todo lo demás", nombres, Some(elegida), move |i| poner_escala(fuente, &n, i, recomendada)));
+        }
+        let Some(m) = actual(&nombre) else { continue };
+        let todos_los_modos = modos(&nombre);
+        let de_costado = |o: u32| o % 2 == 1;
+        // Resoluciones de mayor a menor.
+        let mut resoluciones: Vec<(u32, u32)> = todos_los_modos.iter().map(|x| (x.0, x.1)).filter(|x| x.0.max(x.1) >= 800).collect();
+        // Como Windows: de la más ancha a la más angosta, y ahí de más alta a más baja.
+        resoluciones.sort_by_key(|x| std::cmp::Reverse((x.0, x.1)));
+        resoluciones.dedup();
+        let elegida = resoluciones.iter().position(|&x| x == (m.dmPelsWidth, m.dmPelsHeight));
+        let nombres = resoluciones.iter().map(|(a, b)| format!("{a} × {b}")).collect();
+        let (n, mo) = (nombre.clone(), todos_los_modos.clone());
+        f.push(lista('\u{E7F4}', "Resolución de pantalla", "", nombres, elegida, move |i| {
+            let Some(mut nuevo) = actual(&n) else { return };
+            let (ancho, alto) = resoluciones[i];
+            let hz = mo.iter().filter(|x| (x.0, x.1) == (ancho, alto)).map(|x| x.2);
+            // La frecuencia de ahora si la hay; si no, la más alta.
+            nuevo.dmDisplayFrequency = hz.clone().find(|&h| h == nuevo.dmDisplayFrequency).or_else(|| hz.max()).unwrap_or(60);
+            (nuevo.dmPelsWidth, nuevo.dmPelsHeight) = (ancho, alto);
+            aplicar_modo(&n, nuevo);
+        }));
+        let mut frecuencias: Vec<u32> = todos_los_modos.iter().filter(|x| (x.0, x.1) == (m.dmPelsWidth, m.dmPelsHeight)).map(|x| x.2).collect();
+        frecuencias.sort_by_key(|&h| std::cmp::Reverse(h));
+        frecuencias.dedup();
+        let elegida = frecuencias.iter().position(|&h| h == m.dmDisplayFrequency);
+        let nombres = frecuencias.iter().map(|h| format!("{h} Hz")).collect();
+        let n = nombre.clone();
+        f.push(lista('\u{E916}', "Frecuencia de actualización", "Más alta se ve más fluido", nombres, elegida, move |i| {
+            let Some(mut nuevo) = actual(&n) else { return };
+            nuevo.dmDisplayFrequency = frecuencias[i];
+            aplicar_modo(&n, nuevo);
+        }));
+        let n = nombre.clone();
+        f.push(lista('\u{E7AD}', "Orientación", "", textos(&ORIENTACIONES), Some(orientacion(&m) as usize), move |i| {
+            let Some(mut nuevo) = actual(&n) else { return };
+            // Al pasar de acostada a parada se cambian el ancho y el alto.
+            if de_costado(i as u32) != de_costado(orientacion(&nuevo)) {
+                std::mem::swap(&mut nuevo.dmPelsWidth, &mut nuevo.dmPelsHeight);
+            }
+            nuevo.Anonymous1.Anonymous2.dmDisplayOrientation = DEVMODE_DISPLAY_ORIENTATION(i as u32);
+            aplicar_modo(&n, nuevo);
+        }));
+    }
+    f.push(grupo("Más"));
+    f.push(proyectar());
+    f.push(original('\u{E7F4}', "Ordenar e identificar las pantallas", "Arrastrarlas y elegir la principal", "ms-settings:display"));
+    f.push(original('\u{E790}', "HDR", "Alto rango dinámico", "ms-settings:display-hdr"));
+    f.push(original('\u{E7F8}', "Gráficos", "Qué placa usa cada aplicación y funciones avanzadas", "ms-settings:display-advancedgraphics"));
+    f.push(boton('\u{E8D2}', "Ajustar el texto ClearType", "Para que las letras se vean más nítidas", "Ajustar", || {
+        cambios::abrir_programa("cttune.exe", "");
+    }));
+    f.push(pagina_texto());
+    f
+}
+
+fn pagina_texto() -> Fila {
+    crate::filas::pagina('\u{E8E9}', "Tamaño del texto", "Solo las letras, sin agrandar lo demás", "accesibilidad/texto")
+}
