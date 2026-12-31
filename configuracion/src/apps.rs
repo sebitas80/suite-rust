@@ -74,3 +74,25 @@ struct Instalada {
     fecha: String,
     quitar: Quitar,
 }
+
+static INSTALADAS: fondo::Guardado<Vec<Instalada>> = fondo::Guardado::nuevo();
+static ORDEN: Mutex<usize> = Mutex::new(0);
+static FILTRO: Mutex<String> = Mutex::new(String::new());
+
+fn del_registro() -> Vec<Instalada> {
+    let mut v = Vec::new();
+    for (raiz, ruta) in DESINSTALAR {
+        for clave in cambios::subclaves(raiz, ruta) {
+            let k = format!(r"{ruta}\{clave}");
+            let texto = |n: &str| cambios::leer_texto(raiz, &k, n).unwrap_or_default();
+            let nombre = texto("DisplayName");
+            let comando = texto("UninstallString");
+            let tipo = texto("ReleaseType");
+            if nombre.is_empty() || comando.is_empty() || cambios::leer_u32(raiz, &k, "SystemComponent") == Some(1) || !texto("ParentKeyName").is_empty() || tipo.contains("Update") || tipo == "Hotfix" {
+                continue;
+            }
+            v.push(Instalada { nombre, editor: texto("Publisher"), version: texto("DisplayVersion"), tamano: cambios::leer_u32(raiz, &k, "EstimatedSize").map_or(0, u64::from), fecha: texto("InstallDate"), quitar: Quitar::Comando(comando) });
+        }
+    }
+    v
+}
