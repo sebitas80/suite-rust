@@ -11,3 +11,16 @@ pub struct Capa {
     pub mapa: Mapa,
     pub visible: bool,
 }
+
+#[derive(Clone)]
+struct Estado {
+    capas: Vec<Capa>,
+    activa: usize,
+}
+
+enum Paso {
+    /// Se pintó una zona de una capa.
+    Pintura { capa: usize, zona: Zona, antes: Mapa, despues: Mapa },
+    /// Cambió la imagen entera: tamaño, giro o capas.
+    Entero { antes: Estado, despues: Estado },
+}
