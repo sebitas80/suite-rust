@@ -1336,3 +1336,19 @@ fn nombre_para_guardar(p: &Pestana) -> String {
     let limpio = limpio.trim().trim_end_matches('.').trim();
     format!("{}.txt", if limpio.is_empty() { "Sin título" } else { limpio })
 }
+
+fn error(texto: String) -> Respuesta {
+    Respuesta::luego(move |h| shell::avisar_error(h, "Bloc de notas", "Bloc de notas", &texto))
+}
+
+fn codificar_url(s: &str) -> String {
+    s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
+}
+
+impl App for Bloc {
+    fn pintar(&mut self, l: &Lienzo, v: &Ventana) {
+        self.pintar_todo(l, v);
+        self.poner_titulo();
+    }
+
+}
