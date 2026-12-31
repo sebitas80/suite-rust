@@ -1246,4 +1246,29 @@ impl Bloc {
         Respuesta::pintar()
     }
 
+    fn menu_archivo(&self) -> Vec<Elemento> {
+        let item = |c, t: &str, a| Elemento::item(c, t).atajo(a);
+        let mut recientes: Vec<Elemento> = self.ajustes.recientes.iter().enumerate().map(|(i, r)| Elemento::item(cmd::RECIENTE + i as u32, r.display().to_string())).collect();
+        if !recientes.is_empty() {
+            recientes.push(Elemento::Separador);
+            recientes.push(Elemento::item(cmd::OLVIDAR, "Borrar la lista"));
+        }
+        let hay = !recientes.is_empty();
+        vec![
+            item(cmd::NUEVA, "Nueva pestaña", "Ctrl+N"),
+            item(cmd::VENTANA, "Nueva ventana", "Ctrl+Mayús+N"),
+            item(cmd::ABRIR, "Abrir", "Ctrl+O"),
+            Elemento::submenu("Reciente", recientes).si(hay),
+            item(cmd::GUARDAR, "Guardar", "Ctrl+S"),
+            item(cmd::GUARDAR_COMO, "Guardar como", "Ctrl+Mayús+S"),
+            item(cmd::GUARDAR_TODO, "Guardar todo", "Ctrl+Alt+S"),
+            Elemento::Separador,
+            Elemento::item(cmd::PAGINA, "Configurar página"),
+            item(cmd::IMPRIMIR, "Imprimir", "Ctrl+P"),
+            Elemento::Separador,
+            item(cmd::CERRAR, "Cerrar pestaña", "Ctrl+W"),
+            item(cmd::CERRAR_VENTANA, "Cerrar ventana", "Ctrl+Mayús+W"),
+        ]
+    }
+
 }
