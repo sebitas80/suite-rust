@@ -651,3 +651,18 @@ fn avisar_proxy() {
         }
     }
 }
+
+const CONEXIONES: &str = r"Software\Microsoft\Windows\CurrentVersion\Internet Settings\Connections";
+
+/// "Detectar automáticamente" es un bit dentro de un bloque binario con un contador.
+fn detectar_automaticamente(si: bool) {
+    let mut d = cambios::leer_bytes(Raiz::Usuario, CONEXIONES, "DefaultConnectionSettings").unwrap_or_default();
+    if d.len() < 9 {
+        return;
+    }
+    let cuenta = u32::from_le_bytes([d[4], d[5], d[6], d[7]]).wrapping_add(1);
+    d[4..8].copy_from_slice(&cuenta.to_le_bytes());
+    d[8] = if si { d[8] | 0x08 } else { d[8] & !0x08 };
+    cambios::poner_bytes(Raiz::Usuario, CONEXIONES, "DefaultConnectionSettings", &d);
+    avisar_proxy();
+}
