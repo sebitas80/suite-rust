@@ -546,4 +546,17 @@ impl Bloc {
         }
     }
 
+    /// Tras cambiar un ajuste: guardarlo y rearmar lo que dependa de él.
+    fn ajustes_cambiados(&mut self) {
+        self.ajustes.guardar();
+        self.editor.configurar(self.ajustes.fuente(), self.ajustes.ajuste);
+        self.aplicar_tema();
+        self.mostrar_cursor();
+    }
+
+    fn zoom(&mut self, z: u32) {
+        self.ajustes.zoom = z.clamp(10, 500);
+        self.ajustes_cambiados();
+    }
+
 }
