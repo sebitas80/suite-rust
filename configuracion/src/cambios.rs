@@ -294,3 +294,13 @@ fn lanzar(verbo: PCWSTR, programa: &str, parametros: &str, esperar: bool) -> boo
     }
     true
 }
+
+/// Abre un programa, un archivo o una dirección (`ms-settings:`, `.msc`, `.cpl`).
+pub fn abrir_programa(programa: &str, parametros: &str) -> bool {
+    aplicar(&format!("abrir:{programa} {parametros}"), 1, || lanzar(w!("open"), programa, parametros, false))
+}
+
+/// Ejecuta como administrador (Windows pide permiso) y espera.
+pub fn como_admin(programa: &str, parametros: &str) -> bool {
+    aplicar(&format!("admin:{programa} {parametros}"), 1, || lanzar(w!("runas"), programa, parametros, true))
+}
