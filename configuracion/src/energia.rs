@@ -41,3 +41,22 @@ fn plan_activo() -> Option<GUID> {
         Some(g)
     }
 }
+
+fn planes() -> Vec<(GUID, String)> {
+    let mut salida = Vec::new();
+    for i in 0.. {
+        let mut g = GUID::zeroed();
+        let mut n = size_of::<GUID>() as u32;
+        let r = unsafe { PowerEnumerate(None, None, None, ACCESS_SCHEME, i, Some(std::ptr::from_mut(&mut g).cast()), &mut n) };
+        if r != ERROR_SUCCESS {
+            break;
+        }
+        let mut nombre = vec![0u16; 256];
+        let mut bytes = 512u32;
+        let r = unsafe { PowerReadFriendlyName(None, Some(&g), None, None, Some(nombre.as_mut_ptr().cast()), &mut bytes) };
+        if r == ERROR_SUCCESS {
+            salida.push((g, cambios::de_ancho(&nombre)));
+        }
+    }
+    salida
+}
