@@ -104,4 +104,20 @@ impl Documento {
         self.vista.ensuciar([z.x0 as u32, z.y0 as u32, z.x1 as u32, z.y1 as u32]);
     }
 
+    pub fn rehacer_vista(&mut self) {
+        self.vista = EnPantalla::nueva(Mapa::nuevo(self.ancho(), self.alto(), TRANSPARENTE).a_pixeles());
+        self.translucida = false;
+        self.componer(self.entera());
+    }
+
+    /// Anota lo pintado en la capa activa; `original` es cómo estaba antes de pintar.
+    pub fn anotar(&mut self, original: &Mapa, zona: Zona) {
+        let zona = zona.cortar(self.entera());
+        if zona.vacia() {
+            return;
+        }
+        let paso = Paso::Pintura { capa: self.activa, zona, antes: original.copiar(zona), despues: self.mapa().copiar(zona) };
+        self.sumar(paso);
+    }
+
 }
