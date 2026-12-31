@@ -118,3 +118,19 @@ impl Tipografo {
         salida
     }
 }
+
+impl Parrafo {
+    pub fn filas(&self) -> usize {
+        self.filas.len()
+    }
+
+    /// Rectángulo (sin ancho) del cursor puesto antes de `i`. `atras`: si `i` cae justo en un corte de
+    /// fila, se muestra al final de la anterior en vez de al principio de la siguiente.
+    pub fn cursor(&self, i: usize, atras: bool) -> Rect {
+        let (pos, detras) = if atras && i > 0 && self.filas.contains(&i) { (i - 1, true) } else { (i, false) };
+        let (mut x, mut y, mut m) = (0.0, 0.0, DWRITE_HIT_TEST_METRICS::default());
+        let _ = unsafe { self.d.HitTestTextPosition(pos as u32, detras, &mut x, &mut y, &mut m) };
+        Rect::new(x, y, 0.0, m.height)
+    }
+
+}
