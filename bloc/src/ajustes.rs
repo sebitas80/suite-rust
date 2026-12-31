@@ -43,4 +43,30 @@ impl Ajustes {
         Self::de(&std::fs::read_to_string(archivo::carpeta().join("ajustes.txt")).unwrap_or_default())
     }
 
+    fn de(texto: &str) -> Ajustes {
+        let mut a = Ajustes::default();
+        for (clave, v) in texto.lines().filter_map(|l| l.split_once('=')) {
+            match clave {
+                "tema" => a.tema = v.parse().unwrap_or(0).min(2),
+                "familia" if !v.is_empty() => a.familia = v.into(),
+                "negrita" => a.negrita = v == "1",
+                "cursiva" => a.cursiva = v == "1",
+                "puntos" => a.puntos = v.parse().unwrap_or(11.0f32).clamp(6.0, 96.0),
+                "ajuste" => a.ajuste = v == "1",
+                "barra_estado" => a.barra_estado = v == "1",
+                "continuar" => a.continuar = v == "1",
+                "zoom" => a.zoom = v.parse().unwrap_or(100u32).clamp(10, 500),
+                "margenes" => {
+                    let n: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+                    if let Ok(m) = n.try_into() {
+                        a.margenes = m;
+                    }
+                }
+                "reciente" => a.recientes.push(v.into()),
+                _ => {}
+            }
+        }
+        a
+    }
+
 }
