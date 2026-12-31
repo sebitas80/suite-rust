@@ -417,3 +417,12 @@ fn menu_inicio() -> Vec<Fila> {
         original('\u{E8B7}', "Carpetas", "Cuáles aparecen junto al botón de apagado", "ms-settings:personalization-start-places"),
     ]
 }
+
+/// La barra de tareas y si se oculta sola.
+fn barra_oculta() -> bool {
+    if let Some(v) = cambios::falso("barra:ocultar") {
+        return v == "true";
+    }
+    let mut d = APPBARDATA { cbSize: size_of::<APPBARDATA>() as u32, ..Default::default() };
+    unsafe { SHAppBarMessage(ABM_GETSTATE, &mut d) & 1 != 0 }
+}
