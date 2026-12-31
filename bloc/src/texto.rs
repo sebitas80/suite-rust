@@ -3,3 +3,18 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
+/// Uno para todos los documentos: así lo dibujado de uno nunca se confunde con lo de otro.
+fn nuevo_id() -> u64 {
+    static ID: AtomicU64 = AtomicU64::new(0);
+    ID.fetch_add(1, Ordering::Relaxed)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Salto {
+    #[default]
+    CrLf,
+    Lf,
+    Cr,
+    /// El último renglón no lleva salto.
+    Nada,
+}
