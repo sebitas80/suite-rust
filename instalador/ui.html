@@ -66,6 +66,7 @@ tr.separa td { border-top: 1px solid var(--linea); padding-top: 7px; }
 .como { font-size: 11.5px; color: var(--suave); margin: -4px 0 12px; min-height: 32px; }
 .modo { display: flex; background: var(--pista); border-radius: 11px; padding: 2px; }
 .modo label { flex: 1; text-align: center; padding: 5px 4px; border-radius: 9px; cursor: pointer; font-size: 12.5px; white-space: nowrap; transition: background .2s; }
+.modo.solo { justify-content: center; padding: 7px 8px; font-size: 13px; color: var(--suave); }
 .modo input { position: absolute; opacity: 0; pointer-events: none; }
 .modo input:checked + span { font-weight: 600; }
 .modo label:has(input:checked) { background: var(--borde); box-shadow: 0 2px 8px rgba(0,0,0,.14); }
@@ -153,8 +154,9 @@ function tarjeta(p) {
       ...medida("Procesador en reposo", c.original?.cpu, c.rust?.cpu, "ms/s"),
       ...medida("En disco", c.disco_original, c.disco_rust, "MB")),
     nodo("p", { clase: "como" }, c.como || ""),
-    nodo("div", { clase: "modo" }, modo("aparte", "App aparte"), modo("reemplazar", "Reemplazar la original")),
-    nodo("p", { clase: "nota" }, e.modo === "reemplazar" ? p.reemplazo : "Queda en el menú Inicio; la de Windows no se toca."),
+    // Las que no pueden ocupar el lugar de la de Windows no preguntan el modo.
+    p.reemplazo ? nodo("div", { clase: "modo" }, modo("aparte", "App aparte"), modo("reemplazar", "Reemplazar la original")) : nodo("div", { clase: "modo solo" }, "App aparte"),
+    nodo("p", { clase: "nota" }, e.modo === "reemplazar" ? p.reemplazo : p.nota || "Queda en el menú Inicio; la de Windows no se toca."),
     aviso ? nodo("div", { clase: "aviso" + (aviso.mal ? " mal" : "") }, nodo("div", {}, aviso.texto),
       aviso.configurar ? nodo("button", { clase: "chico", onclick: () => pywebview.api.predeterminadas(p.id) }, "Abrir Configuración") : null) : null);
 }
