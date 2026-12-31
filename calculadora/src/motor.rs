@@ -939,4 +939,15 @@ impl Calc {
         }
     }
 
+    pub fn cambiar_bits(&mut self, bits: u32) {
+        let v = self.actual();
+        self.bits = bits;
+        self.valor = Num::entero(self.envolver(v.como_i128().unwrap_or(0)) as i64);
+        self.entrada = None;
+        for p in &mut self.pila {
+            let n = p.0.como_i128().unwrap_or(0) as u128 & ((1u128 << bits) - 1);
+            p.0 = Num::entero(if n >> (bits - 1) == 1 { (n as i128 - (1i128 << bits)) as i64 } else { n as i64 });
+        }
+    }
+
 }
