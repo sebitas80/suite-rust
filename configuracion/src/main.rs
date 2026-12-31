@@ -98,3 +98,28 @@ fn simple(t: &str) -> String {
         _ => c,
     }).collect()
 }
+
+impl Config {
+    fn nueva(inicial: &str) -> Config {
+        let mut c = Config {
+            zonas: Zonas::default(),
+            pagina: String::new(),
+            historial: Vec::new(),
+            filas: Vec::new(),
+            alturas: Vec::new(),
+            desp: Desplazamiento::default(),
+            emergente: None,
+            busqueda: Campo::default(),
+            resultados: Vec::new(),
+            indice: Vec::new(),
+            editando: None,
+            arrastrando: None,
+            vistas: 0,
+            usuario: cuentas::resumen(),
+        };
+        c.mostrar(inicial);
+        c.aplicar_tema();
+        c
+    }
+
+}
