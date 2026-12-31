@@ -1010,4 +1010,27 @@ mod pruebas {
         (a.to_string().leak(), b.to_string().leak())
     }
 
+    fn espera(modo: Modo, teclas_: &str, pantalla: &str, expresion: &str) {
+        let (a, b) = de(modo, teclas_);
+        assert_eq!((a.as_str(), b.as_str()), (pantalla, expresion), "{teclas_}");
+    }
+
+    #[test]
+    fn estandar_encadena_y_repite() {
+        let e = Modo::Estandar;
+        espera(e, "2+3*", "5", "5 ×");
+        espera(e, "2+3*4=", "20", "5 × 4 =");
+        espera(e, "5*4==", "80", "20 × 4 =");
+        espera(e, "2+=", "4", "2 + 2 =");
+        espera(e, "2+*3=", "6", "2 × 3 =");
+        espera(e, "5=", "5", "5 =");
+        espera(e, "5=+2=", "7", "5 + 2 =");
+        espera(e, "0,1+0,2=", "0,3", "0,1 + 0,2 =");
+        espera(e, "1234567", "1.234.567", "");
+        espera(e, "1,500", "1,500", "");
+        espera(e, "7/0=", "No se puede dividir por cero", "7 ÷ 0");
+        espera(e, "7/0=4", "4", "");
+        assert_eq!(p("a | b"), ("a", "b"));
+    }
+
 }
