@@ -111,4 +111,54 @@ impl Config {
         self.zonas.poner(b, Z::Buscar);
     }
 
+    fn contenido(&mut self, l: &Lienzo, v: &Ventana, lateral: f32) {
+        let area = Rect::new(lateral, ARRIBA, v.ancho - lateral, v.alto - ARRIBA);
+        let x = lateral + 28.0;
+        let ancho = (v.ancho - x - 28.0).min(1000.0);
+        let total: f32 = self.filas.iter().map(|f| alto(f) + 4.0).sum::<f32>() + 24.0;
+        self.desp.ajustar(area, total);
+        l.recortar(area);
+        let mut y = area.y - self.desp.pos;
+        for i in 0..self.filas.len() {
+            let h = alto(&self.filas[i]);
+            if y + h > area.y && y < area.abajo() {
+                self.fila(l, i, Rect::new(x, y, ancho, h), area);
+            }
+            y += h + 4.0;
+        }
+        if self.filas.is_empty() {
+            l.texto("No hay nada que mostrar en este equipo.", Rect::new(x, area.y + 8.0, ancho, 30.0), Estilo::new(14.0), tema::TINTA_SUAVE);
+        }
+        l.fin_recorte();
+        self.desp.pintar(l, tema::TINTA_APAGADA);
+        // El título, con las páginas de arriba como enlaces.
+        let partes: Vec<&str> = self.pagina.split('/').collect();
+        let grande = Estilo::new(26.0).negrita();
+        let mut nombres: Vec<String> = (0..partes.len()).map(|n| indice::titulo(&partes[..=n].join("/"))).collect();
+        // Si la ruta no entra, se abrevian las de más arriba, nunca la página actual.
+        for n in 0..partes.len() - 1 {
+            let total: f32 = nombres.iter().map(|t| l.ancho_texto(t, grande) + 34.0).sum::<f32>() - 34.0;
+            if total <= v.ancho - x - 16.0 {
+                break;
+            }
+            nombres[n] = "…".into();
+        }
+        let mut tx = x;
+        for (n, nombre) in nombres.iter().enumerate() {
+            let ultima = n + 1 == partes.len();
+            let w = l.ancho_texto(nombre, grande).min(v.ancho - tx - 16.0);
+            let r = Rect::new(tx, 52.0, w + 2.0, 44.0);
+            let color = if ultima || self.zonas.encima(Z::Miga(n)) { tema::TINTA } else { tema::TINTA_SUAVE };
+            l.texto(nombre, r, grande, color);
+            if !ultima {
+                self.zonas.poner(r, Z::Miga(n));
+                l.icono('\u{E76C}', Rect::new(r.derecha() + 4.0, 52.0, 24.0, 44.0), 13.0, tema::TINTA_SUAVE);
+            }
+            tx += w + 34.0;
+        }
+        if crate::cambios::en_prueba() {
+            l.texto("Modo de prueba: no se cambia nada", Rect::new(v.ancho - 420.0, 4.0, 260.0, 32.0), Estilo::new(11.0).der(), tema::TINTA_SUAVE);
+        }
+    }
+
 }
