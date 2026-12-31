@@ -200,4 +200,18 @@ mod pruebas {
         Marca { tipo, color, grosor, puntos: puntos.to_vec() }
     }
 
+    #[test]
+    fn boli_y_resaltador() {
+        let mut px = blanca(20, 20);
+        pintar(&mut px, &marca(Tipo::Boli, 0xFF0000, 4.0, &[(2.0, 10.0), (18.0, 10.0)]), (0.0, 0.0));
+        assert_eq!(en(&px, 10, 9), [0, 0, 255, 255]);
+        assert_eq!(en(&px, 10, 3), [255, 255, 255, 255]);
+        // El resaltador deja el negro como está y tiñe el blanco.
+        let mut px = blanca(20, 20);
+        px.datos[((10 * 20 + 10) * 4) as usize..][..3].fill(0);
+        pintar(&mut px, &marca(Tipo::Resaltador, 0xFFFF00, 8.0, &[(2.0, 10.0), (18.0, 10.0), (2.0, 10.0)]), (0.0, 0.0));
+        assert_eq!(en(&px, 10, 10), [0, 0, 0, 255]);
+        assert_eq!(en(&px, 5, 10), [0, 255, 255, 255]);
+    }
+
 }
