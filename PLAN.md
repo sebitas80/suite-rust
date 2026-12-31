@@ -247,8 +247,15 @@ suite. Falta sumarlas al instalador y al README.
   borrado generativo), estilos de trazo para las formas, presión del lápiz, comparar con el original,
   lectores de pantalla. Sin probar: los cuadros de abrir y "guardar como", copiar y pegar con el
   portapapeles, fondo de escritorio.
+- **Configuración** (hecha): Inicio y las once secciones de Windows 11, con buscador, tema claro/oscuro y
+  barra compacta. Lee y cambia pantalla, sonido, energía, dispositivos, red, personalización, aplicaciones,
+  cuentas, hora e idioma, juegos, accesibilidad, privacidad y Windows Update; lo que Windows no deja cambiar
+  por fuera abre su página. La copia que pide permiso de administrador solo escribe las claves que usan las
+  páginas. Falta: moverse con Tab, lectores de pantalla, comparar con la original. Sin probar: ningún cambio
+  real en Windows (todo se probó en modo de prueba), incluidos los que piden permiso de administrador.
 - Pruebas sin tocar Windows: `SUITE_DATOS` (datos aparte), `SUITE_DISCRETO` (ventana detrás, sin foco),
-  `SUITE_OSCURO` (tema oscuro), `SUITE_CAPTURA` (imagen que Recortes usa como pantalla).
+  `SUITE_OSCURO` (tema oscuro), `SUITE_CAPTURA` (imagen que Recortes usa como pantalla), `SUITE_PRUEBA`
+  (Configuración solo anota los cambios, sin aplicarlos).
 
 ## Reglas
 - No incluir iconos ni fuentes de Microsoft en el repositorio: usar los del PC en tiempo de ejecución.
