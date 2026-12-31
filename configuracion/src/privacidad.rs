@@ -177,3 +177,37 @@ pub fn nombre_de_app(clave: &str) -> String {
     let sin = paquete.strip_prefix("Microsoft.").unwrap_or(paquete);
     sin.strip_prefix("Windows.").unwrap_or(sin).to_string()
 }
+
+/// El nombre que muestra Windows para un paquete, o el que se saque de su clave.
+fn nombre_del_paquete(familia: &str) -> String {
+    crate::apps::nombre_de_familia(familia).unwrap_or_else(|| nombre_de_app(familia))
+}
+
+fn un_permiso(permiso: &str) -> Vec<Fila> {
+    let Some(&(_, nombre, icono)) = LISTA.iter().find(|p| p.0 == permiso) else { return Vec::new() };
+    let base = format!(r"{PERMISOS}\{permiso}");
+    let mut f = vec![
+        interruptor_de_permiso(icono, format!("Acceso a {} en este equipo", nombre.to_lowercase()), "Para todos los usuarios (pide permiso de administrador)", Raiz::Equipo, base.clone()),
+        interruptor_de_permiso(icono, "Permitir que las aplicaciones accedan", "", Raiz::Usuario, base.clone()),
+    ];
+    let mut apps = cambios::subclaves(Raiz::Usuario, &base);
+    apps.retain(|a| a != "NonPackaged");
+    let mut apps: Vec<(String, String)> = apps.into_iter().map(|a| (nombre_del_paquete(&a), a)).collect();
+    apps.sort_by_key(|a| a.0.to_lowercase());
+    if !apps.is_empty() {
+        f.push(grupo("Aplicaciones"));
+        for (nombre, a) in apps {
+            f.push(interruptor_de_permiso('\u{ECAA}', nombre, "", Raiz::Usuario, format!(r"{base}\{a}")));
+        }
+    }
+    let de_escritorio = format!(r"{base}\NonPackaged");
+    let programas = cambios::subclaves(Raiz::Usuario, &de_escritorio);
+    if !programas.is_empty() {
+        f.push(interruptor_de_permiso('\u{E7F8}', "Permitir que las aplicaciones de escritorio accedan", "", Raiz::Usuario, de_escritorio));
+        f.push(grupo("Las de escritorio que lo usaron"));
+        for p in programas {
+            f.push(valor('\u{E756}', nombre_de_app(&p), ""));
+        }
+    }
+    f
+}
