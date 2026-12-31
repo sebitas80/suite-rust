@@ -291,4 +291,16 @@ impl Calc {
         }
     }
 
+    /// Cuántas cifras se ven y se pueden teclear.
+    fn cifras(&self) -> usize {
+        match self.modo {
+            Modo::Estandar => 16,
+            _ => 32,
+        }
+    }
+
+    fn mascara(&self) -> u128 {
+        (1u128 << self.bits) - 1
+    }
+
 }
