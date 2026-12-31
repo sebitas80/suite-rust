@@ -59,4 +59,14 @@ impl Paint {
         self.poner_titulo();
     }
 
+    pub fn abrir(&mut self, ruta: &Path) {
+        match imagenes::cargar(ruta, 16384) {
+            Ok(mut f) => self.poner_documento(Mapa::de_pixeles(&f.cuadros.swap_remove(0).0), Some(ruta.to_path_buf())),
+            Err(_) => {
+                let (v, t) = (self.hwnd, format!("No se pudo abrir {}", ruta.display()));
+                shell::avisar_error(v, "Paint", &t, "El archivo no es una imagen que Windows sepa leer.");
+            }
+        }
+    }
+
 }
