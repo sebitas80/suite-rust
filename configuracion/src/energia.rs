@@ -141,3 +141,22 @@ fn poner_modo(i: usize) {
         unsafe { f(&GUID::from_u128(MODOS[i].1)) == 0 }
     });
 }
+
+/// "Nunca" o un rato, en segundos.
+const TIEMPOS: [(&str, u32); 12] = [
+    ("1 minuto", 60), ("2 minutos", 120), ("3 minutos", 180), ("5 minutos", 300), ("10 minutos", 600), ("15 minutos", 900),
+    ("25 minutos", 1500), ("30 minutos", 1800), ("45 minutos", 2700), ("1 hora", 3600), ("2 horas", 7200), ("Nunca", 0),
+];
+
+fn tiempo(icono: char, titulo: &str, sub: GUID, ajuste: GUID, corriente: bool) -> Option<Fila> {
+    let v = leer(&sub, &ajuste, corriente)?;
+    let mut opciones: Vec<(String, u32)> = TIEMPOS.iter().map(|t| (t.0.to_string(), t.1)).collect();
+    if !opciones.iter().any(|o| o.1 == v) {
+        opciones.insert(0, (format!("{} minutos", v / 60), v));
+    }
+    let elegida = opciones.iter().position(|o| o.1 == v);
+    let nombres = opciones.iter().map(|o| o.0.clone()).collect();
+    Some(lista(icono, titulo, "", nombres, elegida, move |i| {
+        poner(&sub, &ajuste, corriente, opciones[i].1);
+    }))
+}
