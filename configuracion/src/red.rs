@@ -65,3 +65,60 @@ unsafe fn ip(a: &SOCKET_ADDRESS) -> Option<IpAddr> {
         None
     }
 }
+
+fn adaptadores() -> Vec<Adaptador> {
+    let banderas = GAA_FLAG_INCLUDE_PREFIX | GAA_FLAG_INCLUDE_GATEWAYS;
+    let mut bytes = 16 * 1024u32;
+    let mut memoria;
+    loop {
+        memoria = vec![0u64; bytes.div_ceil(8) as usize];
+        let r = unsafe { GetAdaptersAddresses(AF_UNSPEC.0.into(), banderas, None, Some(memoria.as_mut_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>()), &mut bytes) };
+        match r {
+            0 => break,
+            111 => continue, // hacía falta más lugar
+            _ => return Vec::new(),
+        }
+    }
+    let mut v = Vec::new();
+    let mut p = memoria.as_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>();
+    while let Some(a) = unsafe { p.as_ref() } {
+        p = a.Next;
+        // El de bucle y los túneles no le importan a nadie.
+        if a.IfType != ETHERNET && a.IfType != WIFI && a.IfType != 23 {
+            continue;
+        }
+        let mac = a.PhysicalAddress[..a.PhysicalAddressLength.min(8) as usize].iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join("-");
+        let mut ips = Vec::new();
+        let mut u = a.FirstUnicastAddress;
+        while let Some(x) = unsafe { u.as_ref() } {
+            ips.extend(unsafe { ip(&x.Address) });
+            u = x.Next;
+        }
+        let mut puertas = Vec::new();
+        let mut g = a.FirstGatewayAddress;
+        while let Some(x) = unsafe { g.as_ref() } {
+            puertas.extend(unsafe { ip(&x.Address) });
+            g = x.Next;
+        }
+        let mut dns = Vec::new();
+        let mut d = a.FirstDnsServerAddress;
+        while let Some(x) = unsafe { d.as_ref() } {
+            dns.extend(unsafe { ip(&x.Address) });
+            d = x.Next;
+        }
+        v.push(Adaptador {
+            id: unsafe { a.AdapterName.to_string() }.unwrap_or_default(),
+            nombre: unsafe { a.FriendlyName.to_string() }.unwrap_or_default(),
+            descripcion: unsafe { a.Description.to_string() }.unwrap_or_default(),
+            tipo: a.IfType,
+            conectado: a.OperStatus.0 == 1,
+            mac,
+            ips,
+            puertas,
+            dns,
+            velocidad: a.ReceiveLinkSpeed,
+        });
+    }
+    v.sort_by_key(|a| (!a.conectado, a.nombre.to_lowercase()));
+    v
+}
