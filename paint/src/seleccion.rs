@@ -340,4 +340,22 @@ impl Paint {
 
     // ---------- texto ----------
 
+    pub fn pulsar_texto(&mut self, p: (f32, f32)) {
+        if let Some(c) = &self.cuadro {
+            let (x, y) = (p.0.floor() as i32, p.1.floor() as i32);
+            let margen = (6.0 / self.k()).ceil() as i32;
+            if Zona::nueva(c.x - margen, c.y - margen, c.ancho + 2 * margen, c.alto + 2 * margen).contiene(x, y) {
+                self.accion = Accion::MoviendoTexto { agarre: (p.0 - c.x as f32, p.1 - c.y as f32) };
+                return;
+            }
+            self.asentar();
+            return;
+        }
+        self.asentar();
+        let original = self.doc.mapa().clone();
+        self.cuadro = Some(Cuadro { x: p.0.round() as i32, y: p.1.round() as i32, ancho: 200, alto: 0, texto: String::new(), cursor: 0, lugar: (0, 0, 0), original, pintado: Zona::default() });
+        self.accion = Accion::CreandoTexto { desde: p };
+        self.redibujar_texto();
+    }
+
 }
