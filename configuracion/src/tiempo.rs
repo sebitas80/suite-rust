@@ -196,3 +196,22 @@ fn poner_formato(tipo: u32, nombre: &str, valor: &str) {
     cambios::aplicar(&format!("formato:{nombre}"), valor, || unsafe { SetLocaleInfoW(LOCALE_USER_DEFAULT, tipo, &HSTRING::from(valor)).is_ok() });
     cambios::avisar("intl");
 }
+
+fn formato(tipo: u32, nombre: &'static str) -> String {
+    cambios::falso(&format!("formato:{nombre}")).unwrap_or_else(|| {
+        let mut s = [0u16; 128];
+        unsafe { GetLocaleInfoEx(PCWSTR::null(), tipo, Some(&mut s)) };
+        de_ancho(&s)
+    })
+}
+
+fn fila_de_formato(icono: char, titulo: &str, tipo: u32, nombre: &'static str, opciones: &'static [&'static str], muestra: impl Fn(&str) -> String) -> Fila {
+    let actual = formato(tipo, nombre);
+    let mut todas: Vec<String> = opciones.iter().map(|s| s.to_string()).collect();
+    if !todas.contains(&actual) {
+        todas.insert(0, actual.clone());
+    }
+    let ejemplos = todas.iter().map(|f| muestra(f)).collect();
+    let elegida = todas.iter().position(|f| *f == actual);
+    lista(icono, titulo, "", ejemplos, elegida, move |i| poner_formato(tipo, nombre, &todas[i]))
+}
