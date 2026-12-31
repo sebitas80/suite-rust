@@ -718,4 +718,141 @@ impl Calc {
         }
     }
 
+    fn al_azar(&mut self) -> Num {
+        // xorshift: alcanza para "número al azar".
+        self.semilla ^= self.semilla << 13;
+        self.semilla ^= self.semilla >> 7;
+        self.semilla ^= self.semilla << 17;
+        Num::leer(&format!("0.{:018}", self.semilla % 1_000_000_000_000_000_000)).unwrap_or_default()
+    }
+
+    pub fn pulsar(&mut self, t: Tecla) {
+        if self.error.is_some() {
+            let sigue = matches!(t, Tecla::Digito(_) | Tecla::Coma | Tecla::Pi | Tecla::E);
+            self.borrar_todo();
+            if !sigue {
+                return;
+            }
+        }
+        match t {
+            Tecla::Digito(d) => self.digito(d),
+            Tecla::Coma => {
+                if self.modo != Modo::Programador {
+                    self.empezar_entrada();
+                    if let Some(e) = &mut self.entrada
+                        && !e.contains(['.', 'e'])
+                    {
+                        e.push('.');
+                    }
+                }
+            }
+            Tecla::Exp => {
+                if self.modo == Modo::Cientifica
+                    && let Some(e) = &mut self.entrada
+                    && !e.contains('e')
+                {
+                    e.push_str("e+");
+                }
+            }
+            Tecla::Signo => self.cambiar_signo(),
+            Tecla::Borrar => match &mut self.entrada {
+                Some(e) => {
+                    e.pop();
+                    if let Some(sin) = e.strip_suffix("e+").or_else(|| e.strip_suffix("e-")).or_else(|| e.strip_suffix('e')) {
+                        *e = sin.to_string();
+                    }
+                    if e.is_empty() || e == "-" {
+                        *e = "0".into();
+                    }
+                }
+                None if self.terminado => self.partes.clear(),
+                None => {}
+            },
+            Tecla::Ce => {
+                if self.terminado {
+                    self.borrar_todo();
+                } else {
+                    if self.operando.as_deref() == Some("") {
+                        self.quitar_grupo();
+                    }
+                    self.poner_operando(Num::cero(), None);
+                }
+            }
+            Tecla::C => self.borrar_todo(),
+            Tecla::Igual => self.igual(),
+            Tecla::Operador(o) => self.operador(o),
+            Tecla::Unaria(u) => {
+                let x = self.actual();
+                let previo = match &self.operando {
+                    // El grupo entre paréntesis pasa adentro de la función.
+                    Some(o) if o.is_empty() => {
+                        let antes = self.partes.len();
+                        let mut copia = self.partes.clone();
+                        self.quitar_grupo();
+                        copia.drain(..self.partes.len().min(antes));
+                        copia.join(" ")
+                    }
+                    Some(o) => o.clone(),
+                    None => self.formatear(&x),
+                };
+                match self.calcular(u, &x) {
+                    Ok(r) => {
+                        let texto = format!("{}({previo})", u.nombre(self.angulo));
+                        self.poner_operando(r, Some(texto));
+                    }
+                    Err(e) => self.fallar(e),
+                }
+            }
+            Tecla::Porcentaje => self.porcentaje(),
+            Tecla::Abrir => {
+                if self.modo == Modo::Estandar {
+                    return;
+                }
+                if self.terminado {
+                    self.borrar_todo();
+                }
+                // "2 (" es "2 × (".
+                if self.listo && self.entrada.is_some() {
+                    self.operador(Op::Multiplicar);
+                }
+                if self.operando.as_deref() == Some("") {
+                    self.quitar_grupo();
+                }
+                self.niveles.push(self.pila.len());
+                self.partes.push("(".into());
+                self.entrada = None;
+                self.operando = None;
+                self.valor = Num::cero();
+                self.listo = true;
+            }
+            Tecla::Cerrar => {
+                let Some(base) = self.niveles.pop() else { return };
+                let mut valor = match self.pila.last() {
+                    Some(p) if !self.listo && self.pila.len() > base => p.0.clone(),
+                    _ => self.actual(),
+                };
+                let texto = if self.listo { self.texto_operando() } else { self.formatear(&valor) };
+                if !texto.is_empty() {
+                    self.partes.push(texto);
+                }
+                while self.pila.len() > base
+                    && let Some((a, o)) = self.pila.pop()
+                {
+                    valor = match self.aplicar(o, &a, &valor) {
+                        Ok(v) => v,
+                        Err(e) => return self.fallar(e),
+                    };
+                }
+                self.partes.push(")".into());
+                self.poner_operando(valor, Some(String::new()));
+            }
+            Tecla::Pi => self.poner_operando(Num::pi(), None),
+            Tecla::E => self.poner_operando(Num::e(), None),
+            Tecla::AlAzar => {
+                let n = self.al_azar();
+                self.poner_operando(n, None);
+            }
+        }
+    }
+
 }
