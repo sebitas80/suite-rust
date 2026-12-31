@@ -228,8 +228,8 @@ $env:__COMPAT_LAYER = 'RunAsInvoker'; cargo test --release
 
 ## Cómo está hecho
 
-Las cuatro apps dibujan su interfaz con Direct2D y DirectWrite: sin Electron, sin WebView y sin WinUI. Los
-iconos y las fuentes son los que ya están en tu PC.
+Las apps dibujan su interfaz con Direct2D y DirectWrite: sin Electron, sin WebView y sin WinUI. Los iconos y
+las fuentes son los que ya están en tu PC.
 
 ```text
 kit/            lo común: ventana con Mica, dibujo, menús, cuadros de texto
