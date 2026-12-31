@@ -495,4 +495,19 @@ impl App for Config {
         }
     }
 
+    fn es_arrastre(&self, x: f32, y: f32) -> bool {
+        y < dibujo::TITULO && self.zonas.en(x, y).is_none() && self.emergente.is_none()
+    }
+
+    fn intervalo(&self) -> u32 {
+        if fondo::faltan() > 0 || fondo::listas() != self.vistas { 250 } else { 0 }
+    }
+
+    fn cursor(&self, x: f32, y: f32) -> Cursor {
+        match self.zonas.en(x, y) {
+            Some(Z::Buscar) => Cursor::Texto,
+            Some(Z::Control(i)) if matches!(self.filas.get(i).map(|f| &f.control), Some(Control::Texto(..))) => Cursor::Texto,
+            _ => Cursor::Flecha,
+        }
+    }
 }
