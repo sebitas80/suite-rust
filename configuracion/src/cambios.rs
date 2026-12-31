@@ -131,3 +131,13 @@ fn escribir(r: Raiz, ruta: &str, nombre: &str, tipo: REG_VALUE_TYPE, datos: &[u8
     let (ruta, nombre) = (HSTRING::from(ruta), HSTRING::from(nombre));
     unsafe { RegSetKeyValueW(r.hkey(), &ruta, &nombre, tipo.0, Some(datos.as_ptr().cast()), datos.len() as u32) == ERROR_SUCCESS }
 }
+
+pub fn poner_u32(r: Raiz, ruta: &str, nombre: &str, v: u32) -> bool {
+    aplicar(&clave(r, ruta, nombre), v, || {
+        if r == Raiz::Equipo {
+            elevado(&["--registro", ruta, nombre, "dword", &v.to_string()])
+        } else {
+            escribir(r, ruta, nombre, REG_DWORD, &v.to_le_bytes())
+        }
+    })
+}
