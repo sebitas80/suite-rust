@@ -950,4 +950,14 @@ impl Calc {
         }
     }
 
+    /// El teclado de bits del programador.
+    pub fn alternar_bit(&mut self, bit: u32) {
+        let v = self.a_entero(&self.actual()) ^ (1i128 << bit);
+        let v = Num::entero(self.envolver(v) as i64);
+        self.poner_operando(v, None);
+    }
+
+    pub fn bits_actuales(&self) -> u64 {
+        (self.a_entero(&self.actual()) as u128 & self.mascara()) as u64
+    }
 }
