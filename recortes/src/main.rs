@@ -159,3 +159,47 @@ impl Documento {
         self.recorte.map_or((0.0, 0.0), |z| (z.0 as f32, z.1 as f32))
     }
 }
+
+pub enum Fase {
+    Inicio,
+    /// Escondida, esperando para capturar.
+    Esperando(Instant),
+    Eligiendo(Box<Seleccion>),
+    Editando,
+}
+
+pub struct Recortes {
+    pub hwnd: HWND,
+    pub zonas: Zonas<Z>,
+    pub menu: Option<Menu>,
+    pub modo: Modo,
+    pub retraso: u64,
+    /// Guardar cada captura en la carpeta de capturas, como la de Windows.
+    pub guardar_solo: bool,
+    pub fase: Fase,
+    pub doc: Option<Documento>,
+    pub herramienta: Herramienta,
+    /// (color, grosor en píxeles) del bolígrafo, el resaltador y las formas.
+    pub boli: (usize, f32),
+    pub resaltador: (usize, f32),
+    pub formas: (usize, f32),
+    pub forma: Forma,
+    pub paleta: bool,
+    /// Lo que se está dibujando.
+    pub trazo: Option<Marca>,
+    /// El rectángulo de recorte que se está marcando, en píxeles de la captura.
+    pub marco: Option<((f32, f32), (f32, f32))>,
+    arrastrando: bool,
+    moviendo_grosor: bool,
+    /// Dónde se ve la imagen.
+    pub destino: Rect,
+    pub aviso: Option<(String, Instant)>,
+    pub escala: f32,
+    pub activa: bool,
+    /// En las pruebas no se toca el portapapeles.
+    discreto: bool,
+    /// Se abrió con `--nuevo`: capturar apenas esté la ventana.
+    al_arrancar: bool,
+    /// Se anotan las respuestas de los diálogos para procesarlas al volver.
+    elegido: Rc<RefCell<Option<Elegido>>>,
+}
