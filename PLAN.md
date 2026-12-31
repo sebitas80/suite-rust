@@ -230,6 +230,11 @@ deja cambiar en la suya —apps predeterminadas, PIN, cuenta de Microsoft— abr
 Los ajustes del sistema para gastar menos (widgets, sugerencias, apps en segundo plano) no van en la
 suite. Falta sumarlas al instalador y al README.
 
+- **Bloc de notas** (hecho): pestañas, sesión que se recupera, buscar/reemplazar, ir a línea, zoom,
+  codificaciones, configuración, tema claro/oscuro. Falta: comparar con el original, lista de fuentes
+  completa, Markdown, corrector, composición IME, lectores de pantalla. Sin probar: imprimir, configurar
+  página, AltGr en un teclado real.
+
 ## Reglas
 - No incluir iconos ni fuentes de Microsoft en el repositorio: usar los del PC en tiempo de ejecución.
 - Sin actualizaciones silenciosas como SYSTEM. Sin tocar Defender.
