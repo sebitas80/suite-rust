@@ -667,4 +667,15 @@ impl App for Paint {
         }
     }
 
+    fn soltar_archivos(&mut self, rutas: Vec<PathBuf>) -> Respuesta {
+        match rutas.into_iter().next() {
+            Some(r) => self.puede_perder(archivo::Siguiente::Abrir(Some(r))),
+            None => Respuesta::nada(),
+        }
+    }
+
+    fn al_cerrar(&mut self) -> Option<Respuesta> {
+        self.asentar();
+        self.doc.modificado().then(|| self.puede_perder(archivo::Siguiente::Cerrar))
+    }
 }
