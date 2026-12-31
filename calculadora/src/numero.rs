@@ -245,4 +245,31 @@ impl Num {
         Num::crear(self.neg != o.neg, d, self.exp.saturating_add(o.exp))
     }
 
+    pub fn entre(&self, o: &Num) -> Resultado {
+        if o.es_cero() {
+            return Err(Error::DivisionPorCero);
+        }
+        if self.es_cero() {
+            return Ok(Num::cero());
+        }
+        // División larga, con cifras de sobra para redondear.
+        let extra = (PRECISION + 2 + o.d.len()).saturating_sub(self.d.len());
+        let mut resto: Vec<u8> = Vec::new();
+        let mut cociente = Vec::with_capacity(self.d.len() + extra);
+        for c in self.d.iter().rev().copied().chain(std::iter::repeat_n(0, extra)) {
+            resto.insert(0, c);
+            while resto.last() == Some(&0) {
+                resto.pop();
+            }
+            let mut q = 0;
+            while comparar_cifras(&resto, &o.d) != Ordering::Less {
+                resto = restar_cifras(&resto, &o.d);
+                q += 1;
+            }
+            cociente.push(q);
+        }
+        cociente.reverse();
+        Num::crear(self.neg != o.neg, cociente, self.exp.saturating_sub(o.exp).saturating_sub(extra as i32))
+    }
+
 }
