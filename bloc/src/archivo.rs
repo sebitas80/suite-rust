@@ -44,3 +44,30 @@ fn pagina() -> u32 {
         p => p,
     }
 }
+
+fn de_utf16(bytes: &[u8], orden: fn([u8; 2]) -> u16) -> String {
+    let unidades: Vec<u16> = bytes.chunks(2).map(|c| orden([c[0], c.get(1).copied().unwrap_or(0)])).collect();
+    String::from_utf16_lossy(&unidades)
+}
+
+pub fn decodificar(bytes: &[u8]) -> (String, Codificacion) {
+    if let Some(r) = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
+        return (String::from_utf8_lossy(r).into_owned(), Codificacion::Utf8Bom);
+    }
+    if let Some(r) = bytes.strip_prefix(&[0xFF, 0xFE]) {
+        return (de_utf16(r, u16::from_le_bytes), Codificacion::Utf16Le);
+    }
+    if let Some(r) = bytes.strip_prefix(&[0xFE, 0xFF]) {
+        return (de_utf16(r, u16::from_be_bytes), Codificacion::Utf16Be);
+    }
+    if let Ok(s) = std::str::from_utf8(bytes) {
+        return (s.to_string(), Codificacion::Utf8);
+    }
+    let texto = unsafe {
+        let n = MultiByteToWideChar(pagina(), MULTI_BYTE_TO_WIDE_CHAR_FLAGS(0), bytes, None);
+        let mut w = vec![0u16; n.max(0) as usize];
+        MultiByteToWideChar(pagina(), MULTI_BYTE_TO_WIDE_CHAR_FLAGS(0), bytes, Some(&mut w));
+        String::from_utf16_lossy(&w)
+    };
+    (texto, Codificacion::Ansi)
+}
