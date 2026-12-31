@@ -171,3 +171,18 @@ fn nombre_de_pais(id: i32) -> String {
     unsafe { GetGeoInfoW(id, GEO_FRIENDLYNAME, Some(&mut s), 0) };
     de_ancho(&s)
 }
+
+unsafe extern "system" fn juntar_pais(id: i32) -> BOOL {
+    PAISES.with_borrow_mut(|p| p.push((id, nombre_de_pais(id))));
+    true.into()
+}
+
+fn paises() -> Vec<(i32, String)> {
+    PAISES.with_borrow_mut(Vec::clear);
+    unsafe {
+        let _ = EnumSystemGeoID(GEOCLASS_NATION.0 as u32, 0, Some(juntar_pais));
+    }
+    let mut v = PAISES.with_borrow_mut(std::mem::take);
+    v.sort_by_key(|p| p.1.to_lowercase());
+    v
+}
