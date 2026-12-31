@@ -119,4 +119,17 @@ mod pruebas {
         Fecha::nueva(a, m, d)
     }
 
+    #[test]
+    fn numeros_y_dia_de_semana() {
+        assert_eq!(f(1970, 1, 1).numero(), 0);
+        assert_eq!(f(2026, 12, 30).dia_de_semana(), 2);
+        for n in [-800_000, -1, 0, 59, 365, 19_000, 2_932_896] {
+            assert_eq!(Fecha::de_numero(n).numero(), n);
+        }
+        assert_eq!(f(2024, 2, 28).mas_dias(1), f(2024, 2, 29));
+        assert_eq!(f(2024, 1, 31).mas_meses(1), f(2024, 2, 29));
+        assert_eq!(f(2025, 1, 15).mas_meses(-2), f(2024, 11, 15));
+        assert_eq!(f(2026, 12, 30).larga(), "miércoles, 30 de diciembre de 2026");
+    }
+
 }
