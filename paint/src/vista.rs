@@ -53,4 +53,15 @@ impl Paint {
         (x + MARGEN + 16.0, y + MARGEN + 16.0)
     }
 
+    /// Dónde queda en la ventana la esquina de la imagen.
+    pub fn origen(&self) -> (f32, f32) {
+        let (x, y) = self.margenes();
+        ((self.area.x + x - self.desp.0).round(), (self.area.y + y - self.desp.1).round())
+    }
+
+    fn rect_de_imagen(&self) -> Rect {
+        let (x, y) = self.origen();
+        Rect::new(x, y, self.doc.ancho() as f32 * self.k(), self.doc.alto() as f32 * self.k())
+    }
+
 }
