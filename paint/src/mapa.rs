@@ -116,4 +116,16 @@ impl Mapa {
         Pixeles { ancho: self.ancho as u32, alto: self.alto as u32, datos }
     }
 
+    pub fn entera(&self) -> Zona {
+        Zona::nueva(0, 0, self.ancho, self.alto)
+    }
+
+    pub fn indice(&self, x: i32, y: i32) -> usize {
+        y as usize * self.ancho as usize + x as usize
+    }
+
+    pub fn en(&self, x: i32, y: i32) -> Option<Color> {
+        self.entera().contiene(x, y).then(|| self.px[self.indice(x, y)])
+    }
+
 }
