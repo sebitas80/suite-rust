@@ -559,4 +559,16 @@ impl Bloc {
         self.ajustes_cambiados();
     }
 
+    fn mostrar_cursor(&mut self) {
+        let p = &mut self.pestanas[self.activa];
+        self.editor.mostrar_cursor(&p.texto, &mut p.vista);
+    }
+
+    /// Después de cualquier cambio en el texto o de mover el cursor.
+    fn cambiado(&mut self) {
+        self.parpadeo = true;
+        self.ensuciar();
+        self.mostrar_cursor();
+    }
+
 }
