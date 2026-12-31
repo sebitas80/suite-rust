@@ -323,4 +323,16 @@ impl Calc {
         Num::leer(e).unwrap_or_default()
     }
 
+    /// Un número escrito en la base actual, con separadores.
+    pub fn en_base(&self, n: &Num, base: u32) -> String {
+        let v = self.a_entero(n);
+        let sin_signo = v as u128 & self.mascara();
+        match base {
+            16 => agrupar(&format!("{sin_signo:X}"), 4, Some(' ')),
+            8 => agrupar(&format!("{sin_signo:o}"), 3, Some(' ')),
+            2 => agrupar(&format!("{sin_signo:b}"), 4, Some(' ')),
+            _ => format!("{}{}", if v < 0 { "-" } else { "" }, agrupar(&v.unsigned_abs().to_string(), 3, self.miles)),
+        }
+    }
+
 }
