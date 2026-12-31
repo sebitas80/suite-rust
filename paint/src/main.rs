@@ -332,4 +332,14 @@ impl Paint {
 
     // ---------- coordenadas ----------
 
+    /// DIP que mide un píxel de la imagen.
+    pub fn k(&self) -> f32 {
+        self.zoom / self.escala
+    }
+
+    pub fn a_imagen(&self, x: f32, y: f32) -> (f32, f32) {
+        let (ox, oy) = self.origen();
+        ((x - ox) / self.k(), (y - oy) / self.k())
+    }
+
 }
