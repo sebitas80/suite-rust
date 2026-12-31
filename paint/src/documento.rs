@@ -237,4 +237,23 @@ impl Documento {
         }
     }
 
+    /// Ver u ocultar una capa no se deshace.
+    pub fn ver_capa(&mut self, i: usize) {
+        if let Some(c) = self.capas.get_mut(i) {
+            c.visible = !c.visible;
+            self.rehacer_vista();
+        }
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+    use crate::mapa::{BLANCO, opaco};
+
+    fn pixel(d: &Documento, x: usize, y: usize) -> u32 {
+        let i = (y * d.ancho() as usize + x) * 4;
+        u32::from_le_bytes(d.vista.px.datos[i..i + 4].try_into().unwrap())
+    }
+
 }
