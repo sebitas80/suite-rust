@@ -1093,4 +1093,23 @@ mod pruebas {
         assert_eq!(c.pantalla(), "14");
     }
 
+    #[test]
+    fn memoria_historial_y_pegar() {
+        let mut c = Calc::nueva();
+        teclas(&mut c, "7");
+        c.memoria_guardar();
+        teclas(&mut c, "c3");
+        c.memoria_sumar(0, 1);
+        teclas(&mut c, "c");
+        c.memoria_usar(0);
+        assert_eq!(c.pantalla(), "10");
+        c.memoria_sumar(0, -1);
+        assert_eq!(c.memoria, [Num::cero()]);
+        teclas(&mut c, "c2+2=");
+        assert_eq!(c.historial[0], Registro { cuenta: "2 + 2 =".into(), resultado: Num::entero(4) });
+        assert!(c.pegar(" 1.234,5 "));
+        assert_eq!(c.pantalla(), "1.234,5");
+        assert!(!c.pegar("hola"));
+    }
+
 }
