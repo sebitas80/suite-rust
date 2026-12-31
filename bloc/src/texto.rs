@@ -588,4 +588,19 @@ mod pruebas {
         assert_eq!(t.anterior(p(1, 0)), p(0, t.linea(0).len()));
     }
 
+    #[test]
+    fn buscar_hacia_los_dos_lados_y_dar_la_vuelta() {
+        let t = Texto::de("Casa casa\notra CASA");
+        let b = |desde, atras, envolver| t.buscar(desde, "casa", false, atras, envolver).map(|h| h.0);
+        assert_eq!(b(p(0, 1), false, true), Some(p(0, 5)));
+        assert_eq!(b(p(1, 9), false, true), Some(p(0, 0)));
+        assert_eq!(b(p(1, 9), false, false), None);
+        assert_eq!(b(p(0, 5), true, true), Some(p(0, 0)));
+        assert_eq!(b(p(0, 0), true, true), Some(p(1, 5)));
+        assert_eq!(b(p(0, 0), true, false), None);
+        assert_eq!(t.buscar(p(0, 1), "casa", true, false, true).map(|h| h.0), Some(p(0, 5)));
+        // Una sola aparición y el cursor en medio de ella: la vuelta completa la encuentra.
+        assert_eq!(Texto::de("xabcx").buscar(p(0, 3), "abc", false, false, true).map(|h| h.0), Some(p(0, 1)));
+    }
+
 }
