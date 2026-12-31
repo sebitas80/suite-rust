@@ -308,3 +308,12 @@ fn perfiles(w: &Wlan) -> Vec<String> {
         v
     }
 }
+
+fn conectar(perfil: String) {
+    cambios::aplicar(&format!("wifi:conectar:{perfil}"), 1, || {
+        let Some(w) = abrir_wlan() else { return false };
+        let nombre = HSTRING::from(perfil.as_str());
+        let p = WLAN_CONNECTION_PARAMETERS { wlanConnectionMode: wlan_connection_mode_profile, strProfile: PCWSTR(nombre.as_ptr()), dot11BssType: dot11_BSS_type_infrastructure, ..Default::default() };
+        unsafe { WlanConnect(w.h, &w.interfaz, &p, None) == 0 }
+    });
+}
