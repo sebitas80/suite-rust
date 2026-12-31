@@ -471,4 +471,20 @@ impl Num {
         Ok(suma)
     }
 
+    pub fn seno(&self) -> Resultado {
+        let x = self.reducido()?;
+        Ok(Num::serie(&x.por(&x)?, x.clone(), 2)?.limpio())
+    }
+    pub fn coseno(&self) -> Resultado {
+        let x = self.reducido()?;
+        Ok(Num::serie(&x.por(&x)?, Num::entero(1), 1)?.limpio())
+    }
+    pub fn tangente(&self) -> Resultado {
+        let c = self.coseno()?;
+        if c.es_cero() {
+            return Err(Error::Invalida);
+        }
+        Ok(self.seno()?.entre(&c)?.limpio())
+    }
+
 }
