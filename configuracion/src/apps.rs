@@ -268,3 +268,13 @@ fn predeterminadas() -> Vec<Fila> {
     }
     f
 }
+
+// ---------- las que arrancan solas ----------
+
+struct Arranque {
+    nombre: String,
+    comando: String,
+    /// Dónde Windows anota si está habilitada.
+    raiz: Raiz,
+    lista: &'static str,
+}
