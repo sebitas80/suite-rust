@@ -176,3 +176,46 @@ fn tamano(kb: u64) -> String {
         k => format!("{k} KB"),
     }
 }
+
+fn fecha(f: &str) -> String {
+    match (f.get(..4), f.get(4..6), f.get(6..8)) {
+        (Some(a), Some(m), Some(d)) => format!("{d}/{m}/{a}"),
+        _ => String::new(),
+    }
+}
+
+fn instaladas() -> Vec<Fila> {
+    let orden = ORDEN.lock().map(|o| *o).unwrap_or(0);
+    let filtro = FILTRO.lock().map(|f| f.clone()).unwrap_or_default();
+    let mut f = vec![
+        texto('\u{E721}', "Buscar en la lista", "Parte del nombre y Entrar", filtro.clone(), |t| {
+            if let Ok(mut f) = FILTRO.lock() {
+                *f = t.trim().to_string();
+            }
+        }),
+        lista('\u{E8CB}', "Ordenar por", "", textos(&["Nombre", "Tamaño", "Fecha de instalación"]), Some(orden), |i| {
+            if let Ok(mut o) = ORDEN.lock() {
+                *o = i;
+            }
+        }),
+    ];
+    let Some(mut v) = INSTALADAS.pedir(todas) else {
+        f.push(valor('\u{E895}', "Buscando las aplicaciones…", ""));
+        return f;
+    };
+    let q = filtro.to_lowercase();
+    v.retain(|a| q.is_empty() || a.nombre.to_lowercase().contains(&q));
+    match orden {
+        1 => v.sort_by_key(|a| std::cmp::Reverse(a.tamano)),
+        2 => v.sort_by(|a, b| b.fecha.cmp(&a.fecha)),
+        _ => {}
+    }
+    f.push(grupo(format!("{} aplicaciones", v.len())));
+    for a in v {
+        let detalle = [a.editor.as_str(), a.version.as_str(), &tamano(a.tamano), &fecha(&a.fecha)].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ");
+        let (nombre, quitar) = (a.nombre.clone(), a.quitar);
+        f.push(boton('\u{E71D}', a.nombre, detalle, "Desinstalar", move || desinstalar(nombre.clone(), quitar.clone())));
+    }
+    f.push(boton('\u{E72C}', "Actualizar la lista", "", "Actualizar", || INSTALADAS.olvidar()));
+    f
+}
