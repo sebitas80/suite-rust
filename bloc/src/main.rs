@@ -473,4 +473,19 @@ impl Bloc {
         })
     }
 
+    fn quitar(&mut self, i: usize) -> Respuesta {
+        self.pestanas.remove(i);
+        self.editor.olvidar();
+        self.ensuciar();
+        if self.pestanas.is_empty() {
+            self.anotar();
+            return Respuesta::luego(ventana::destruir);
+        }
+        if i < self.activa {
+            self.activa -= 1;
+        }
+        self.activa = self.activa.min(self.pestanas.len() - 1);
+        Respuesta::pintar()
+    }
+
 }
