@@ -892,4 +892,19 @@ impl Calc {
         true
     }
 
+    /// Poner la pantalla desde el historial o la memoria.
+    pub fn usar(&mut self, n: Num) {
+        self.error = None;
+        self.poner_operando(n, None);
+    }
+
+    pub fn memoria_guardar(&mut self) {
+        if self.error.is_none() {
+            let v = self.actual();
+            self.memoria.insert(0, v);
+            self.entrada = None;
+            self.valor = self.memoria[0].clone();
+        }
+    }
+
 }
