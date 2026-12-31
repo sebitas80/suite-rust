@@ -698,4 +698,58 @@ impl Calculadora {
         self.zonas.poner(r, z);
     }
 
+    fn conversor(&mut self, l: &Lienzo, r: Rect, i: usize, c: Colores) {
+        let categoria = &CATEGORIAS[i];
+        let (arriba, abajo) = self.valores();
+        let ancho = r.w - 32.0;
+        // La zona de valores ocupa lo que no necesita el teclado.
+        let teclado = (r.h * 0.55).min(360.0).floor();
+        let alto = ((r.h - teclado - 8.0) / 2.0).clamp(60.0, 100.0).floor();
+        let mut y = r.y;
+        for (lado, valor, unidad) in [(false, arriba, self.conv.de), (true, abajo, self.conv.a)] {
+            let caja = Rect::new(r.x + 16.0, y, ancho, alto - 36.0);
+            let activo = self.conv.abajo == lado;
+            let estilo = Estilo::new(34.0);
+            let estilo = if activo { estilo.negrita() } else { estilo };
+            let maximo = (caja.h * 0.8).clamp(18.0, 34.0);
+            l.texto(&valor, caja, ajustar(l, &valor, estilo, 13.0, maximo, caja.w), c.tinta);
+            self.zonas.poner(caja, Z::Valor(lado));
+            let nombre = categoria.unidades[unidad].nombre;
+            let w = (l.ancho_texto(nombre, Estilo::new(14.0)) + 52.0).max(160.0).min(ancho);
+            self.desplegable(l, Rect::new(r.x + 16.0, y + alto - 34.0, w, 30.0), Z::Unidad(lado), nombre, c);
+            y += alto;
+        }
+        let libre = r.abajo() - teclado - y;
+        if libre >= 34.0 {
+            // "Aproximadamente igual a": otras unidades de la misma categoría.
+            let escrito = Num::leer(&self.conv.entrada).unwrap_or_default();
+            let de = if self.conv.abajo { self.conv.a } else { self.conv.de };
+            if !escrito.es_cero() {
+                let otras: Vec<String> = [categoria.par.0, categoria.par.1, (categoria.par.0 + 1) % categoria.unidades.len()]
+                    .into_iter()
+                    .filter(|&u| u != self.conv.de && u != self.conv.a)
+                    .take(2)
+                    .filter_map(|u| crate::conversor::convertir(categoria, de, u, &escrito).ok().map(|n| format!("{} {}", n.mostrar(6, ',', Some('.'), false), categoria.unidades[u].nombre.to_lowercase())))
+                    .collect();
+                if !otras.is_empty() {
+                    l.texto("Aproximadamente igual a", Rect::new(r.x + 16.0, y, ancho, 16.0), Estilo::new(12.0), c.suave);
+                    l.texto(&otras.join("   "), Rect::new(r.x + 16.0, y + 16.0, ancho, 18.0), Estilo::new(13.0).negrita(), c.tinta);
+                }
+            }
+        }
+        let area = Rect::new(r.x + 4.0, r.abajo() - teclado, r.w - 8.0, teclado - 4.0);
+        let k = |col, fila| celda(area, 3, 5, col, fila);
+        self.boton(l, k(1, 0), Z::ConvCe, "CE", Clase::Funcion, true, c);
+        self.boton(l, k(2, 0), Z::ConvBorrar, "\u{E94F}", Clase::Funcion, true, c);
+        for d in 1..=9u8 {
+            let j = (d - 1) as usize;
+            self.boton(l, k(j % 3, 3 - j / 3), Z::ConvDigito(d), &d.to_string(), Clase::Numero, true, c);
+        }
+        if categoria.nombre == "Temperatura" {
+            self.boton(l, k(0, 4), Z::ConvSigno, "⁺∕₋", Clase::Numero, true, c);
+        }
+        self.boton(l, k(1, 4), Z::ConvDigito(0), "0", Clase::Numero, true, c);
+        self.boton(l, k(2, 4), Z::ConvComa, ",", Clase::Numero, true, c);
+    }
+
 }
