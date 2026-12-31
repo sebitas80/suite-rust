@@ -64,11 +64,14 @@ def con_valores_previos():
     a.poner("HKCU", SHELL, "", "cmd")
     a.poner("HKCU", r"Software\Classes\.jpg\OpenWithProgids", "Otro.Visor", b"", winreg.REG_NONE)
     a.poner("HKLM", a.IFEO, "Debugger", r'"C:\Otro\procexp.exe"')
+    a.poner("HKCU", a.TECLA_CALCULADORA, "Association", ".calc")  # la tecla ya personalizada
     antes = volcado()
 
     instalar_todo()
     esperado = dict.fromkeys(a.PIEZAS, "aparte") | dict.fromkeys(("tareas", "fotos", "explorador", "bloc", "calculadora"), "reemplazar")
     assert a.estado() == esperado, a.estado()
+    assert a.leer("HKCU", a.TECLA_CALCULADORA, "ShellExecute")[0].strip('"') == str(a.PROGRAMAS / "calculadora.exe")
+    assert a.leer("HKCU", a.TECLA_CALCULADORA, "Association") is None
     exe = a.PROGRAMAS / "explorador.exe"
     assert a.leer("HKCU", SHELL, "")[0] == "suiterust"
     assert a.leer("HKCU", rf"{SHELL}\suiterust\command", "")[0] == f'"{exe}" "%1"'
