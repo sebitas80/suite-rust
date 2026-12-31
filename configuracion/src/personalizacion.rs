@@ -426,3 +426,12 @@ fn barra_oculta() -> bool {
     let mut d = APPBARDATA { cbSize: size_of::<APPBARDATA>() as u32, ..Default::default() };
     unsafe { SHAppBarMessage(ABM_GETSTATE, &mut d) & 1 != 0 }
 }
+
+fn ocultar_barra(si: bool) {
+    cambios::aplicar("barra:ocultar", si, || unsafe {
+        let Ok(barra): windows::core::Result<HWND> = FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()) else { return false };
+        let mut d = APPBARDATA { cbSize: size_of::<APPBARDATA>() as u32, hWnd: barra, lParam: LPARAM(if si { 1 } else { 2 }), ..Default::default() };
+        SHAppBarMessage(ABM_SETSTATE, &mut d);
+        true
+    });
+}
