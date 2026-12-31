@@ -342,4 +342,19 @@ impl Paint {
         ((x - ox) / self.k(), (y - oy) / self.k())
     }
 
+    pub fn a_pantalla(&self, p: (f32, f32)) -> (f32, f32) {
+        let (ox, oy) = self.origen();
+        (ox + p.0 * self.k(), oy + p.1 * self.k())
+    }
+
+    /// Cambia el zoom dejando quieto el punto de la ventana que está en (x, y).
+    pub fn poner_zoom(&mut self, zoom: f32, x: f32, y: f32) {
+        let antes = self.a_imagen(x, y);
+        self.zoom = zoom.clamp(ZOOMS[0], ZOOMS[ZOOMS.len() - 1]);
+        let despues = self.a_pantalla(antes);
+        self.desp.0 += despues.0 - x;
+        self.desp.1 += despues.1 - y;
+        self.limitar_desplazamiento();
+    }
+
 }
