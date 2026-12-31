@@ -85,4 +85,57 @@ impl Recortes {
         }
     }
 
+    fn icono_de_barra(&mut self, l: &Lienzo, r: Rect, z: Z, glifo: char, habilitado: bool, elegido: bool) {
+        self.boton_de_barra(l, r, z, habilitado, elegido);
+        l.icono(glifo, r, 16.0, if habilitado { tema::TINTA } else { tema::TINTA_APAGADA });
+    }
+
+    fn barra(&mut self, l: &Lienzo, v: &Ventana) {
+        let y = TITULO + 8.0;
+        let nuevo = Rect::new(8.0, y, 100.0, 40.0);
+        l.redondo(nuevo, 4.0, if self.zonas.encima(Z::Nuevo) { tema::FONDO } else { tema::TARJETA });
+        l.contorno(nuevo, 4.0, tema::BORDE_TARJETA);
+        l.icono('\u{E710}', Rect::new(nuevo.x + 14.0, y, 16.0, 40.0), 14.0, tema::TINTA);
+        l.texto("Nuevo", Rect::new(nuevo.x + 38.0, y, 56.0, 40.0), Estilo::new(14.0), tema::TINTA);
+        self.zonas.poner(nuevo, Z::Nuevo);
+
+        let modo = Rect::new(114.0, y, 56.0, 40.0);
+        self.boton_de_barra(l, modo, Z::ElegirModo, true, false);
+        l.icono(self.modo.glifo(), Rect::new(modo.x + 8.0, y, 24.0, 40.0), 16.0, tema::TINTA);
+        l.icono('\u{E70D}', Rect::new(modo.x + 34.0, y, 16.0, 40.0), 9.0, tema::TINTA_SUAVE);
+        let retraso = Rect::new(174.0, y, 56.0, 40.0);
+        self.boton_de_barra(l, retraso, Z::ElegirRetraso, true, false);
+        if self.retraso == 0 {
+            l.icono('\u{E823}', Rect::new(retraso.x + 8.0, y, 24.0, 40.0), 16.0, tema::TINTA);
+        } else {
+            l.texto(&format!("{} s", self.retraso), Rect::new(retraso.x + 6.0, y, 28.0, 40.0), Estilo::new(13.0).centro(), tema::TINTA);
+        }
+        l.icono('\u{E70D}', Rect::new(retraso.x + 34.0, y, 16.0, 40.0), 9.0, tema::TINTA_SUAVE);
+
+        let mut x = v.ancho - 48.0;
+        self.icono_de_barra(l, Rect::new(x, y, 40.0, 40.0), Z::Mas, '\u{E712}', true, false);
+        let (hay, atras, adelante) = self.doc.as_ref().map_or((false, false, false), |d| (true, d.puede_deshacer(), d.puede_rehacer()));
+        if !hay {
+            return;
+        }
+        for (z, glifo, habilitado) in [(Z::Guardar, '\u{E74E}', true), (Z::Copiar, '\u{E8C8}', true), (Z::Rehacer, '\u{E7A6}', adelante), (Z::Deshacer, '\u{E7A7}', atras)] {
+            x -= 44.0;
+            self.icono_de_barra(l, Rect::new(x, y, 40.0, 40.0), z, glifo, habilitado, false);
+        }
+        // Las herramientas van al medio, sin pisar a las de los costados.
+        let herramientas = [(Herramienta::Boli, '\u{ED63}'), (Herramienta::Resaltador, '\u{ED64}'), (Herramienta::Borrador, '\u{ED60}'), (Herramienta::Formas, ' '), (Herramienta::Recorte, '\u{E7A8}')];
+        let ancho = herramientas.len() as f32 * 44.0;
+        let inicio = ((v.ancho - ancho) / 2.0).clamp(236.0, (x - ancho - 4.0).max(236.0)).round();
+        for (i, (h, glifo)) in herramientas.into_iter().enumerate() {
+            let r = Rect::new(inicio + i as f32 * 44.0, y, 40.0, 40.0);
+            let elegida = self.herramienta == h;
+            if h == Herramienta::Formas {
+                self.boton_de_barra(l, r, Z::Herramienta(h), true, elegida);
+                icono_de_formas(l, r, tema::TINTA);
+            } else {
+                self.icono_de_barra(l, r, Z::Herramienta(h), glifo, true, elegida);
+            }
+        }
+    }
+
 }
