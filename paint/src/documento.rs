@@ -130,4 +130,14 @@ impl Documento {
         self.rehacer_vista();
     }
 
+    fn sumar(&mut self, paso: Paso) {
+        self.numero += 1;
+        self.hechos.push((self.numero, paso));
+        self.deshechos.clear();
+        // Se olvidan los más viejos.
+        while self.hechos.len() > PASOS || (self.hechos.len() > 1 && self.hechos.iter().map(|p| p.1.bytes()).sum::<usize>() > MEMORIA) {
+            self.hechos.remove(0);
+        }
+    }
+
 }
