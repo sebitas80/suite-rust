@@ -668,4 +668,14 @@ impl Bloc {
         }
     }
 
+    fn reemplazar(&mut self) {
+        let Some(por) = self.busqueda.as_ref().map(|b| b.reemplazo.cadena()) else { return };
+        let seleccion = self.seleccionado();
+        let igual = seleccion == self.buscado || (!self.mayusculas && seleccion.to_lowercase() == self.buscado.to_lowercase());
+        if igual && !seleccion.is_empty() {
+            self.insertar(&por, Tipo::Otro);
+        }
+        self.buscar(false, false);
+    }
+
 }
