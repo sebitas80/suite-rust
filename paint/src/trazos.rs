@@ -106,4 +106,21 @@ impl Paint {
         Respuesta::pintar()
     }
 
+    pub fn arrastrar_lienzo(&mut self, x: f32, y: f32) {
+        let p = self.a_imagen(x, y);
+        match &mut self.accion {
+            Accion::Trazo(_) => self.seguir_trazo(p),
+            Accion::Forma => self.arrastrar_forma(p),
+            Accion::Lienzo { asa, tamano } => {
+                if *asa != 1 {
+                    tamano.0 = (p.0.round() as i32).clamp(1, 16384);
+                }
+                if *asa != 0 {
+                    tamano.1 = (p.1.round() as i32).clamp(1, 16384);
+                }
+            }
+            _ => self.arrastrar_seleccion(p),
+        }
+    }
+
 }
