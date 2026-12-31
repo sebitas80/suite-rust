@@ -12,3 +12,17 @@ use windows::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, Shel
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{HSTRING, PCWSTR, PWSTR, w};
 
+static FALSOS: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
+
+pub fn en_prueba() -> bool {
+    static PRUEBA: OnceLock<bool> = OnceLock::new();
+    *PRUEBA.get_or_init(|| ["SUITE_DATOS", "SUITE_DISCRETO", "SUITE_PRUEBA"].iter().any(|v| std::env::var_os(v).is_some()))
+}
+
+pub fn carpeta() -> PathBuf {
+    std::env::var_os("SUITE_DATOS")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("LOCALAPPDATA").map(|l| PathBuf::from(l).join("SuiteRust")))
+        .unwrap_or_else(std::env::temp_dir)
+        .join("Configuracion")
+}
