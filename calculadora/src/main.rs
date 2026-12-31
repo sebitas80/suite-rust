@@ -348,4 +348,22 @@ impl Calculadora {
         Some(visto.chars().filter(|&c| c != '.' && c != ' ').collect())
     }
 
+    fn copiar(&self) {
+        if let Some(t) = self.texto_para_copiar() {
+            campo::copiar(&t, self.hwnd);
+        }
+    }
+
+    fn pegar(&mut self) {
+        let Some(t) = campo::pegar(self.hwnd) else { return };
+        if self.vista.es_calculo() {
+            self.calc.pegar(&t);
+        } else if matches!(self.vista, Pantalla::Conversor(_)) {
+            let n: String = t.trim().chars().filter(|&c| c != '.' && c != ' ').map(|c| if c == ',' { '.' } else { c }).collect();
+            if Num::leer(&n).is_some() && !n.contains('e') {
+                self.conv.entrada = n;
+            }
+        }
+    }
+
 }
