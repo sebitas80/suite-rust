@@ -222,3 +222,64 @@ fn fecha_y_hora() -> String {
     let texto = |b: &[u16], n: i32| String::from_utf16_lossy(&b[..(n.max(1) - 1) as usize]);
     format!("{} {}", texto(&hora, h), texto(&fecha, f))
 }
+
+impl Bloc {
+    fn nueva_app(hwnd: HWND, persistir: bool, archivos: Vec<PathBuf>) -> Bloc {
+        let ajustes = Ajustes::leer();
+        let tipo = Tipografo::nuevo().expect("sin DirectWrite");
+        let editor = Editor::nuevo(tipo, ajustes.fuente(), ajustes.ajuste);
+        let mut app = Bloc {
+            hwnd,
+            pestanas: Vec::new(),
+            activa: 0,
+            siguiente_id: 1,
+            editor,
+            ajustes,
+            zonas: Zonas::default(),
+            menu: None,
+            busqueda: None,
+            ir_a: None,
+            buscado: String::new(),
+            mayusculas: false,
+            envolver: true,
+            en_pagina: false,
+            pagina: pagina::Pagina::default(),
+            barra: Desplazamiento::default(),
+            pendiente: Rc::default(),
+            primera: persistir,
+            persistir,
+            sesion: Sesion::nueva(archivo::carpeta()),
+            sucio: None,
+            anotado: Instant::now(),
+            arrastre: None,
+            doble: None,
+            parpadeo: true,
+            con_foco: true,
+            aviso: None,
+            raton: (0.0, 0.0),
+            titulo: String::new(),
+        };
+        app.persistir &= app.ajustes.continuar;
+        if app.persistir {
+            app.recuperar();
+        }
+        let mut errores = Vec::new();
+        for a in archivos {
+            if let Err(e) = app.abrir(&a) {
+                errores.push(e);
+            }
+        }
+        if app.pestanas.is_empty() {
+            app.nueva();
+        }
+        app.aplicar_tema();
+        if let Some(e) = errores.pop() {
+            app.aviso = Some((e, Instant::now()));
+        }
+        if persistir {
+            ventana::marcar(hwnd, &marca());
+        }
+        app
+    }
+
+}
