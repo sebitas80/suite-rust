@@ -100,4 +100,18 @@ mod cmd {
     pub const ENVOLVER: u32 = 32;
     pub const CERRAR_OTRAS: u32 = 33;
     pub const COPIAR_RUTA: u32 = 34;
+    pub const MOSTRAR: u32 = 35;
+    pub const OLVIDAR: u32 = 36;
+    /// Desde aquí, los archivos recientes.
+    pub const RECIENTE: u32 = 100;
+    /// Desde aquí, lo que se elige en la página de configuración.
+    pub const DE_PAGINA: u32 = 1000;
+}
+
+pub struct Pestana {
+    id: u64,
+    texto: Texto,
+    vista: Vista,
+    ruta: Option<PathBuf>,
+    codificacion: Codificacion,
 }
