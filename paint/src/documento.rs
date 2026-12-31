@@ -24,3 +24,12 @@ enum Paso {
     /// Cambió la imagen entera: tamaño, giro o capas.
     Entero { antes: Estado, despues: Estado },
 }
+
+impl Paso {
+    fn bytes(&self) -> usize {
+        match self {
+            Paso::Pintura { antes, despues, .. } => (antes.px.len() + despues.px.len()) * 4,
+            Paso::Entero { antes, despues } => antes.capas.iter().chain(&despues.capas).map(|c| c.mapa.px.len() * 4).sum(),
+        }
+    }
+}
