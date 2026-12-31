@@ -216,3 +216,16 @@ fn carpeta() -> PathBuf {
         .unwrap_or_else(std::env::temp_dir)
         .join("Recortes")
 }
+
+/// Donde Windows guarda las capturas (en las pruebas, dentro de la carpeta de datos).
+pub fn carpeta_de_capturas() -> PathBuf {
+    if std::env::var_os("SUITE_DATOS").is_some() {
+        return carpeta().join("Capturas");
+    }
+    shell::carpeta_conocida(&FOLDERID_Screenshots).unwrap_or_else(|| carpeta().join("Capturas"))
+}
+
+fn nombre_nuevo() -> String {
+    let t = unsafe { GetLocalTime() };
+    format!("Captura de pantalla {:04}-{:02}-{:02} {:02}{:02}{:02}", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond)
+}
