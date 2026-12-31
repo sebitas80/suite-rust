@@ -242,7 +242,7 @@ suite. Falta sumarlas al instalador y al README.
   la pantalla en video, texto sobre la captura y OCR, comparar con el original, atajo Impr Pant, lectores
   de pantalla. Sin probar: la captura real a pantalla completa, varios monitores, copiar al portapapeles.
 - Pruebas sin tocar Windows: `SUITE_DATOS` (datos aparte), `SUITE_DISCRETO` (ventana detrás, sin foco),
-  `SUITE_OSCURO` (tema oscuro).
+  `SUITE_OSCURO` (tema oscuro), `SUITE_CAPTURA` (imagen que Recortes usa como pantalla).
 
 ## Reglas
 - No incluir iconos ni fuentes de Microsoft en el repositorio: usar los del PC en tiempo de ejecución.
