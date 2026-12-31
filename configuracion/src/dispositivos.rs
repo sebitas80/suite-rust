@@ -50,3 +50,28 @@ struct Emparejado {
     nombre: String,
     conectado: bool,
 }
+
+static EMPAREJADOS: fondo::Guardado<Vec<Emparejado>> = fondo::Guardado::nuevo();
+
+fn emparejados() -> windows::core::Result<Vec<Emparejado>> {
+    let mut v: Vec<Emparejado> = Vec::new();
+    let conectado = |s: windows::core::Result<BluetoothConnectionStatus>| s.is_ok_and(|s| s == BluetoothConnectionStatus::Connected);
+    let clasicos = DeviceInformation::FindAllAsyncAqsFilter(&BluetoothDevice::GetDeviceSelectorFromPairingState(true)?)?.join()?;
+    for d in clasicos {
+        let id = d.Id()?;
+        let si = conectado(BluetoothDevice::FromIdAsync(&id).and_then(|o| o.join()).and_then(|b| b.ConnectionStatus()));
+        v.push(Emparejado { id: id.to_string(), nombre: d.Name()?.to_string(), conectado: si });
+    }
+    let de_bajo_consumo = DeviceInformation::FindAllAsyncAqsFilter(&BluetoothLEDevice::GetDeviceSelectorFromPairingState(true)?)?.join()?;
+    for d in de_bajo_consumo {
+        let id = d.Id()?;
+        let nombre = d.Name()?.to_string();
+        if v.iter().any(|x| x.nombre == nombre) {
+            continue;
+        }
+        let si = conectado(BluetoothLEDevice::FromIdAsync(&id).and_then(|o| o.join()).and_then(|b| b.ConnectionStatus()));
+        v.push(Emparejado { id: id.to_string(), nombre, conectado: si });
+    }
+    v.sort_by_key(|x| (!x.conectado, x.nombre.to_lowercase()));
+    Ok(v)
+}
