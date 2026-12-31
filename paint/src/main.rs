@@ -130,3 +130,23 @@ pub enum Z {
     Saturacion,
     Fondo,
 }
+
+/// Lo que se está haciendo con el ratón apretado.
+pub enum Accion {
+    Nada,
+    Trazo(Box<trazos::Trazo>),
+    /// Marcando una selección desde un punto (la libre guarda el camino).
+    Marcando { desde: (f32, f32), camino: Vec<(f32, f32)> },
+    /// Moviendo la selección, agarrada a esta distancia de su esquina.
+    Moviendo { agarre: (f32, f32) },
+    /// Estirando la selección desde una esquina (0 a 3); la opuesta queda quieta.
+    Estirando { fija: (f32, f32) },
+    /// Ajustando la forma que todavía no se asentó.
+    Forma,
+    /// Cambiando el tamaño del lienzo.
+    Lienzo { asa: u8, tamano: (i32, i32) },
+    Control(Z),
+    Barra { vertical: bool, agarre: f32 },
+    MoviendoTexto { agarre: (f32, f32) },
+    CreandoTexto { desde: (f32, f32) },
+}
