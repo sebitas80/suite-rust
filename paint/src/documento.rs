@@ -183,4 +183,18 @@ impl Documento {
         self.hechos.last().map_or(0, |p| p.0) != self.guardado
     }
 
+    pub fn marcar_guardado(&mut self) {
+        self.guardado = self.hechos.last().map_or(0, |p| p.0);
+    }
+
+    // ---------- capas ----------
+
+    pub fn agregar_capa(&mut self) {
+        let (w, h) = (self.ancho(), self.alto());
+        self.cambiar(|capas, activa| {
+            *activa += 1;
+            capas.insert(*activa, Capa { mapa: Mapa::nuevo(w, h, TRANSPARENTE), visible: true });
+        });
+    }
+
 }
