@@ -20,3 +20,23 @@ use std::path::PathBuf;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::SystemInformation::GetLocalTime;
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Pantalla {
+    Estandar,
+    Cientifica,
+    Programador,
+    Fecha,
+    Conversor(usize),
+}
+
+impl Pantalla {
+    pub fn titulo(self) -> &'static str {
+        match self {
+            Pantalla::Estandar => "Estándar",
+            Pantalla::Cientifica => "Científica",
+            Pantalla::Programador => "Programador",
+            Pantalla::Fecha => "Cálculo de fecha",
+            Pantalla::Conversor(i) => CATEGORIAS[i].nombre,
+        }
+    }
+}
