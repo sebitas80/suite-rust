@@ -315,3 +315,32 @@ fn elevado(argumentos: &[&str]) -> bool {
     let p = argumentos.iter().map(|a| comillas(a)).collect::<Vec<_>>().join(" ");
     lanzar(w!("runas"), &yo.to_string_lossy(), &p, true)
 }
+
+/// Las únicas claves de HKLM que la copia con permisos acepta escribir: las que usan
+/// las páginas. Así no sirve para escribir cualquier cosa como administrador.
+fn permitida(ruta: &str, nombre: &str, tipo: &str, valor: &str) -> bool {
+    const UPDATE: &str = r"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings";
+    const NUMEROS: [(&str, &str); 12] = [
+        (r"SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities"),
+        (r"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection", "AllowTelemetry"),
+        (r"SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock", "AllowDevelopmentWithoutDevLicense"),
+        (r"SYSTEM\CurrentControlSet\Control\FileSystem", "LongPathsEnabled"),
+        (r"SOFTWARE\Microsoft\Windows\CurrentVersion\Sudo", "Enabled"),
+        (UPDATE, "IsContinuousInnovationOptedIn"),
+        (UPDATE, "AllowMUUpdateService"),
+        (UPDATE, "RestartNotificationsAllowed2"),
+        (UPDATE, "AllowAutoWindowsUpdateDownloadOverMeteredNetwork"),
+        (UPDATE, "IsExpedited"),
+        (UPDATE, "ActiveHoursStart"),
+        (UPDATE, "ActiveHoursEnd"),
+    ];
+    const PERMISOS: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\";
+    const ARRANQUE: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
+    match tipo {
+        "dword" => NUMEROS.iter().any(|(r, n)| *r == ruta && *n == nombre),
+        "sz" if ruta == r"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer" => nombre == "AicEnabled" && ["Anywhere", "Recommendations", "PreferStore", "StoreOnly"].contains(&valor),
+        "sz" => nombre == "Value" && ["Allow", "Deny"].contains(&valor) && ruta.strip_prefix(PERMISOS).is_some_and(|c| !c.is_empty() && !c.contains('\\')),
+        "bin" => ruta.strip_prefix(ARRANQUE).is_some_and(|l| ["Run", "Run32", "StartupFolder"].contains(&l)) && valor.split(',').count() == 12,
+        _ => false,
+    }
+}
