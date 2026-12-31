@@ -397,4 +397,47 @@ impl Calc {
         self.error = None;
     }
 
+    fn aplicar(&self, op: Op, a: &Num, b: &Num) -> Resultado {
+        if self.modo == Modo::Programador {
+            let (x, y) = (self.a_entero(a), self.a_entero(b));
+            let r = match op {
+                Op::Sumar => x.wrapping_add(y),
+                Op::Restar => x.wrapping_sub(y),
+                Op::Multiplicar => x.wrapping_mul(y),
+                Op::Dividir => x.checked_div(y).ok_or(Error::DivisionPorCero)?,
+                Op::Mod => x.checked_rem(y).ok_or(Error::DivisionPorCero)?,
+                Op::Y => x & y,
+                Op::O => x | y,
+                Op::Oex => x ^ y,
+                Op::Noy => !(x & y),
+                Op::Noo => !(x | y),
+                Op::Izquierda | Op::Derecha => {
+                    if y < 0 || y >= self.bits as i128 {
+                        return Err(Error::Invalida);
+                    }
+                    if op == Op::Izquierda { x << y } else { x >> y }
+                }
+                Op::Potencia | Op::Raiz | Op::Log => return Err(Error::Invalida),
+            };
+            return Ok(Num::entero(self.envolver(r) as i64));
+        }
+        match op {
+            Op::Sumar => a.sumar(b),
+            Op::Restar => a.restar(b),
+            Op::Multiplicar => a.por(b),
+            Op::Dividir => a.entre(b),
+            // El resto toma el signo del divisor, como el de Windows.
+            Op::Mod => {
+                if b.es_cero() {
+                    return Ok(a.clone());
+                }
+                a.restar(&b.por(&a.entre(b)?.piso()?)?)
+            }
+            Op::Potencia => a.elevado(b),
+            Op::Raiz => a.raiz_n(b),
+            Op::Log => a.ln()?.entre(&b.ln()?),
+            _ => Err(Error::Invalida),
+        }
+    }
+
 }
