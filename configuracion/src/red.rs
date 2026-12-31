@@ -122,3 +122,13 @@ fn adaptadores() -> Vec<Adaptador> {
     v.sort_by_key(|a| (!a.conectado, a.nombre.to_lowercase()));
     v
 }
+
+fn velocidad(bits: u64) -> String {
+    if bits == 0 || bits == u64::MAX {
+        "—".into()
+    } else if bits >= 1_000_000_000 {
+        format!("{:.1} Gbps", bits as f64 / 1e9).replace('.', ",").replace(",0 ", " ")
+    } else {
+        format!("{} Mbps", bits / 1_000_000)
+    }
+}
