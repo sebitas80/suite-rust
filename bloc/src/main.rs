@@ -91,4 +91,13 @@ mod cmd {
     pub const TODO: u32 = 23;
     pub const HORA: u32 = 24;
     pub const FUENTE: u32 = 25;
+    pub const ACERCAR: u32 = 26;
+    pub const ALEJAR: u32 = 27;
+    pub const ZOOM_NORMAL: u32 = 28;
+    pub const BARRA: u32 = 29;
+    pub const AJUSTE: u32 = 30;
+    pub const MAYUSCULAS: u32 = 31;
+    pub const ENVOLVER: u32 = 32;
+    pub const CERRAR_OTRAS: u32 = 33;
+    pub const COPIAR_RUTA: u32 = 34;
 }
