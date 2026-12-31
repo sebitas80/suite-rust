@@ -239,3 +239,64 @@ fn pagina_de_permiso(permiso: &str, titulo: &str) -> Fila {
 fn puesto(escribe: SYSTEM_PARAMETERS_INFO_ACTION) -> Option<u32> {
     cambios::falso(&format!("spi:{}", escribe.0 - 1)).and_then(|v| v.parse().ok())
 }
+
+fn interruptor_spi(icono: char, titulo: &str, lee: SYSTEM_PARAMETERS_INFO_ACTION, escribe: SYSTEM_PARAMETERS_INFO_ACTION) -> Fila {
+    interruptor(icono, titulo, "", cambios::spi_numero(lee) != 0, move |si| {
+        cambios::spi_poner(escribe, 0, usize::from(si), u32::from(si));
+    })
+}
+
+fn mouse() -> Vec<Fila> {
+    let cambiados = puesto(SPI_SETMOUSEBUTTONSWAP).map_or_else(|| unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0, |v| v != 0);
+    let velocidad = cambios::spi_numero(SPI_GETMOUSESPEED) as i32;
+    let mut precision = [0i32; 3];
+    cambios::spi_leer(SPI_GETMOUSE, 0, &mut precision);
+    if let Some(v) = cambios::spi_falso(SPI_GETMOUSE) {
+        precision[2] = v.parse().unwrap_or(precision[2]);
+    }
+    let lineas = cambios::spi_numero(SPI_GETWHEELSCROLLLINES);
+    let columnas = cambios::spi_numero(SPI_GETWHEELSCROLLCHARS);
+    let doble = puesto(SPI_SETDOUBLECLICKTIME).unwrap_or_else(|| unsafe { GetDoubleClickTime() });
+    let rueda_abajo = cambios::spi_numero(SPI_GETMOUSEWHEELROUTING) != 0;
+    let pantallazo = lineas == u32::MAX;
+    vec![
+        lista('\u{E962}', "Botón principal", "", textos(&["Izquierdo", "Derecho"]), Some(usize::from(cambiados)), |i| {
+            cambios::spi_poner(SPI_SETMOUSEBUTTONSWAP, i as u32, 0, i as u32);
+        }),
+        deslizador('\u{E962}', "Velocidad del puntero", "", (1, 20), velocidad.clamp(1, 20), "", |v| {
+            cambios::spi_poner(SPI_SETMOUSESPEED, 0, v as usize, v as u32);
+        }),
+        interruptor('\u{E8B0}', "Mejorar la precisión del puntero", "Acelera el puntero según la rapidez del movimiento", precision[2] != 0, move |si| {
+            let mut p = precision;
+            (p[0], p[1], p[2]) = if si { (6, 10, 1) } else { (0, 0, 0) };
+            let acelera = p[2];
+            cambios::spi_estructura(SPI_SETMOUSE, 0, &mut p, acelera);
+        }),
+        lista('\u{E8CB}', "La rueda desplaza", "", textos(&["Varias líneas a la vez", "Una pantalla a la vez"]), Some(usize::from(pantallazo)), |i| {
+            let n = if i == 1 { u32::MAX } else { 3 };
+            cambios::spi_poner(SPI_SETWHEELSCROLLLINES, n, 0, n);
+        }),
+        deslizador('\u{E8CB}', "Líneas por paso de la rueda", "", (1, 30), if pantallazo { 3 } else { lineas as i32 }, "", |v| {
+            cambios::spi_poner(SPI_SETWHEELSCROLLLINES, v as u32, 0, v as u32);
+        }),
+        deslizador('\u{E8AB}', "Columnas por paso horizontal", "", (1, 30), columnas as i32, "", |v| {
+            cambios::spi_poner(SPI_SETWHEELSCROLLCHARS, v as u32, 0, v as u32);
+        }),
+        interruptor('\u{E7C4}', "Desplazar las ventanas inactivas al pasar el puntero", "", rueda_abajo, |si| {
+            // 0: a la ventana activa; 2: a la que está bajo el puntero.
+            let mut v: u32 = if si { 2 } else { 0 };
+            cambios::spi_estructura(SPI_SETMOUSEWHEELROUTING, 0, &mut v, if si { 2 } else { 0 });
+        }),
+        deslizador('\u{E916}', "Tiempo para el doble clic", "Cuánto puede pasar entre los dos clics", (200, 900), doble as i32, " ms", |v| {
+            cambios::spi_poner(SPI_SETDOUBLECLICKTIME, v as u32, 0, v as u32);
+        }),
+        interruptor_spi('\u{E8E6}', "Mostrar dónde está el puntero al pulsar Ctrl", SPI_GETMOUSESONAR, SPI_SETMOUSESONAR),
+        interruptor('\u{E8FB}', "Llevar el puntero al botón predeterminado", "En los cuadros de diálogo", cambios::spi_numero(SPI_GETSNAPTODEFBUTTON) != 0, |si| {
+            cambios::spi_poner(SPI_SETSNAPTODEFBUTTON, u32::from(si), 0, u32::from(si));
+        }),
+        boton('\u{E713}', "Opciones adicionales del mouse", "Punteros, rueda y hardware", "Abrir", || {
+            cambios::abrir_programa("control.exe", "main.cpl");
+        }),
+        crate::filas::pagina('\u{E962}', "Tamaño y color del puntero", "En Accesibilidad", "accesibilidad/puntero"),
+    ]
+}
