@@ -409,4 +409,27 @@ impl Paint {
         }
     }
 
+    fn mover(&mut self, x: f32, y: f32) -> Respuesta {
+        let cambio = self.zonas.mover(x, y);
+        let antes = self.raton;
+        let p = self.a_imagen(x, y);
+        let dentro = self.area.contiene(x, y) && self.doc.entera().contiene(p.0.floor() as i32, p.1.floor() as i32);
+        self.raton = dentro.then(|| (p.0.floor() as i32, p.1.floor() as i32));
+        match self.accion {
+            Accion::Nada => Respuesta::si(cambio || (antes != self.raton && self.barra_estado)),
+            Accion::Control(z) => {
+                self.mover_control(z, x, y);
+                Respuesta::pintar()
+            }
+            Accion::Barra { vertical, agarre } => {
+                self.mover_barra(vertical, agarre, x, y);
+                Respuesta::pintar()
+            }
+            _ => {
+                self.arrastrar_lienzo(x, y);
+                Respuesta::pintar()
+            }
+        }
+    }
+
 }
