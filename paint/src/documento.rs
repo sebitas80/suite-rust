@@ -77,4 +77,13 @@ impl Documento {
         self.capas[0].mapa.entera()
     }
 
+    /// La capa en la que se pinta.
+    pub fn mapa(&self) -> &Mapa {
+        &self.capas[self.activa].mapa
+    }
+
+    pub fn mapa_mut(&mut self) -> &mut Mapa {
+        &mut self.capas[self.activa].mapa
+    }
+
 }
