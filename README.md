@@ -36,7 +36,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/memoria-oscuro.svg">
-    <img src="docs/img/memoria-claro.svg" alt="Memoria en MB, la de Windows contra la de Rust: Administrador de tareas 114,3 contra 16,9; Fotos 92,6 contra 72,1; Reproductor 69,4 contra 13,9; Explorador 55,5 contra 8,7">
+    <img src="docs/img/memoria-claro.svg" alt="Memoria en MB, la de Windows contra la de Rust: Administrador de tareas 114,3 contra 16,9; Fotos 92,6 contra 72,1; Reproductor 69,4 contra 13,9; Explorador 55,5 contra 8,7; Bloc de notas, sin medir la de Windows, 3,8; Calculadora 24,8 contra 7; Recortes 31,6 contra 3,6; Paint 62,8 contra 13,8; Configuración, sin medir la de Windows, 6,1">
   </picture>
 </p>
 
