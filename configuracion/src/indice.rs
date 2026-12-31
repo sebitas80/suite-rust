@@ -122,3 +122,20 @@ pub fn titulo(id: &str) -> String {
         .unwrap_or("Configuración")
         .to_string()
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn cada_pagina_tiene_madre_y_no_se_repite() {
+        let mut vistas = std::collections::HashSet::new();
+        for p in PAGINAS {
+            assert!(vistas.insert(p.0), "{} repetida", p.0);
+            let m = madre(p.0).expect("sin madre");
+            assert!(SECCIONES.iter().any(|s| s.0 == m) || PAGINAS.iter().any(|q| q.0 == m), "{}: madre {m} no existe", p.0);
+        }
+        assert_eq!(titulo("sistema/sonido/mezclador"), "Mezclador de volumen");
+        assert_eq!(hijas("sistema/sonido").count(), 1);
+    }
+}
