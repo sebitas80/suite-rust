@@ -133,4 +133,16 @@ impl Parrafo {
         Rect::new(x, y, 0.0, m.height)
     }
 
+    /// La posición más cercana al punto, y si quedó pegada al final de una fila.
+    pub fn en(&self, x: f32, y: f32) -> (usize, bool) {
+        let (mut detras, mut dentro, mut m) = (false.into(), false.into(), DWRITE_HIT_TEST_METRICS::default());
+        let y = y.clamp(0.0, (self.alto - 1.0).max(0.0));
+        if unsafe { self.d.HitTestPoint(x, y, &mut detras, &mut dentro, &mut m) }.is_err() {
+            return (0, false);
+        }
+        let detras: windows::core::BOOL = detras;
+        let pos = m.textPosition as usize + if detras.as_bool() { m.length as usize } else { 0 };
+        (pos, detras.as_bool() && self.filas.contains(&pos))
+    }
+
 }
