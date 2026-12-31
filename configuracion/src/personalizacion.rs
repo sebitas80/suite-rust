@@ -38,3 +38,21 @@ pub fn pagina(id: &str) -> Vec<Fila> {
         _ => Vec::new(),
     }
 }
+
+// ---------- fondo ----------
+
+/// (nombre, WallpaperStyle, TileWallpaper)
+const AJUSTES: [(&str, &str, &str); 6] = [("Rellenar", "10", "0"), ("Ajustar", "6", "0"), ("Expandir", "2", "0"), ("Mosaico", "0", "1"), ("Centro", "0", "0"), ("Extender", "22", "0")];
+
+fn carpetas_de_fondos() -> Vec<PathBuf> {
+    let base = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into())).join(r"Web\Wallpaper");
+    let mut v: Vec<PathBuf> = std::fs::read_dir(&base)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .flat_map(|d| std::fs::read_dir(d.path()).into_iter().flatten().flatten().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("jpg") || e.eq_ignore_ascii_case("png")))
+        .collect();
+    v.sort();
+    v
+}
