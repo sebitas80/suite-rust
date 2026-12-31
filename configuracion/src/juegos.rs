@@ -198,3 +198,20 @@ fn contraste() -> Vec<Fila> {
     f.push(boton('\u{E771}', "Sin contraste", "Vuelve al tema de Windows", "Aplicar", move || aplicar_tema(&normal)));
     f
 }
+
+fn audio() -> Vec<Fila> {
+    let mut s = SOUNDSENTRYW { cbSize: size_of::<SOUNDSENTRYW>() as u32, ..Default::default() };
+    cambios::spi_leer(SPI_GETSOUNDSENTRY, size_of::<SOUNDSENTRYW>() as u32, &mut s);
+    let efecto = if s.dwFlags.0 & SSF_SOUNDSENTRYON.0 == 0 { 0 } else { s.iWindowsEffect.0 };
+    let efecto = cambios::spi_falso(SPI_GETSOUNDSENTRY).and_then(|v| v.parse().ok()).unwrap_or(efecto);
+    vec![
+        reg_con('\u{E767}', "Audio mono", "Junta el canal izquierdo y el derecho", r"Software\Microsoft\Multimedia\Audio", "AccessibilityMonoMixState", (1, 0), false, "Audio"),
+        lista('\u{E7F4}', "Avisos visuales de sonido", "Destellar la pantalla cuando suena un aviso", textos(&["Ninguno", "La barra de título", "La ventana activa", "Toda la pantalla"]), Some(efecto.min(3) as usize), move |i| {
+            let mut n = s;
+            n.iWindowsEffect = SOUNDSENTRY_WINDOWS_EFFECT(i as u32);
+            n.dwFlags = if i == 0 { SOUNDSENTRY_FLAGS(n.dwFlags.0 & !SSF_SOUNDSENTRYON.0) } else { SOUNDSENTRY_FLAGS(n.dwFlags.0 | SSF_SOUNDSENTRYON.0) };
+            cambios::spi_estructura(SPI_SETSOUNDSENTRY, size_of::<SOUNDSENTRYW>() as u32, &mut n, i);
+        }),
+        crate::filas::pagina('\u{E767}', "Volumen y dispositivos", "", "sistema/sonido"),
+    ]
+}
