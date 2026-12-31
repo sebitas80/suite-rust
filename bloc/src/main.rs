@@ -582,4 +582,25 @@ impl Bloc {
         self.cambiado();
     }
 
+    fn borrar(&mut self, adelante: bool, palabra: bool) {
+        let p = &mut self.pestanas[self.activa];
+        if p.vista.hay_seleccion() {
+            return self.insertar("", Tipo::Otro);
+        }
+        let c = p.vista.cursor;
+        let (a, b) = match (adelante, palabra) {
+            (true, false) => (c, p.texto.siguiente(c)),
+            (true, true) => (c, p.texto.palabra_siguiente(c)),
+            (false, false) => (p.texto.anterior(c), c),
+            (false, true) => (p.texto.palabra_anterior(c), c),
+        };
+        if a == b {
+            return;
+        }
+        let tipo = if palabra { Tipo::Otro } else { Tipo::Borrar };
+        p.texto.reemplazar(a, b, texto::partir(""), tipo, (c, c));
+        p.vista.ir(a, false);
+        self.cambiado();
+    }
+
 }
