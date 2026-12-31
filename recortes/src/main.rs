@@ -335,4 +335,40 @@ impl Recortes {
         Respuesta::luego(move |v| ventana::cubrir(v, x, y, w, h))
     }
 
+    fn cancelar_seleccion(&mut self) -> Respuesta {
+        self.fase = if self.doc.is_some() { Fase::Editando } else { Fase::Inicio };
+        self.descubrir()
+    }
+
+    /// Ya está la captura: se copia, se guarda y se muestra.
+    fn terminar(&mut self, px: Pixeles) -> Respuesta {
+        if !self.discreto {
+            shell::copiar_imagen(&px, self.hwnd);
+        }
+        let mut archivo = None;
+        if self.guardar_solo {
+            let dir = carpeta_de_capturas();
+            let _ = std::fs::create_dir_all(&dir);
+            let ruta = sin_pisar(&dir, &nombre_nuevo());
+            if imagenes::guardar(&px, &ruta).is_ok() {
+                archivo = Some(ruta);
+            }
+        }
+        self.avisar(match (&archivo, self.discreto) {
+            (Some(_), false) => "Copiada en el portapapeles y guardada en Capturas de pantalla",
+            (Some(_), true) => "Guardada en la carpeta de capturas",
+            (None, false) => "Copiada en el portapapeles",
+            (None, true) => "Captura lista",
+        });
+        let (w, h) = (px.ancho as f32 / self.escala, px.alto as f32 / self.escala);
+        self.doc = Some(Documento::nuevo(px, archivo));
+        self.fase = Fase::Editando;
+        self.herramienta = Herramienta::Nada;
+        Respuesta::luego(move |v| {
+            ventana::descubrir(v);
+            // La ventana se agranda para mostrar la captura a tamaño real, si entra.
+            ventana::tamano(v, (w + 48.0).max(760.0), (h + dibujo::BARRAS + 48.0).max(520.0));
+        })
+    }
+
 }
