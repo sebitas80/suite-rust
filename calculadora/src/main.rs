@@ -175,3 +175,16 @@ pub struct Calculadora {
     pub oscuro: bool,
     pub compacta: bool,
 }
+
+fn carpeta() -> PathBuf {
+    std::env::var_os("SUITE_DATOS")
+        .or_else(|| std::env::var_os("LOCALAPPDATA").map(|l| PathBuf::from(l).join("SuiteRust").into()))
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join("Calculadora")
+}
+
+fn hoy() -> Fecha {
+    let t = unsafe { GetLocalTime() };
+    Fecha::nueva(t.wYear.into(), t.wMonth.into(), t.wDay.into())
+}
