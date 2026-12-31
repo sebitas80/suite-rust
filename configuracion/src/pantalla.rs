@@ -206,3 +206,21 @@ fn confirmar(padre: HWND) -> bool {
     let mut boton = 0;
     unsafe { TaskDialogIndirect(&dialogo, Some(&mut boton), None, None).is_ok() && boton == 100 }
 }
+
+// ---------- brillo ----------
+
+fn hmonitor(dispositivo: &str) -> Option<HMONITOR> {
+    unsafe extern "system" fn juntar(m: HMONITOR, _: HDC, _: *mut RECT, dato: LPARAM) -> BOOL {
+        unsafe { (*(dato.0 as *mut Vec<HMONITOR>)).push(m) };
+        true.into()
+    }
+    let mut todos: Vec<HMONITOR> = Vec::new();
+    unsafe {
+        let _ = EnumDisplayMonitors(None, None, Some(juntar), LPARAM(&mut todos as *mut _ as isize));
+    }
+    todos.into_iter().find(|&m| {
+        let mut info = MONITORINFOEXW::default();
+        info.monitorInfo.cbSize = size_of::<MONITORINFOEXW>() as u32;
+        unsafe { GetMonitorInfoW(m, &mut info.monitorInfo).as_bool() && de_ancho(&info.szDevice) == dispositivo }
+    })
+}
