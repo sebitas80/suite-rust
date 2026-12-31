@@ -214,14 +214,19 @@ apps y escribe `comparativa.json`.
   Archivos de programa; la tarea, `SuiteRustAdministradorDeTareas`, en la raíz del Programador.
 - **Parte con permisos:** una sola pregunta de Windows y solo para el Administrador. No toma rutas de
   variables de entorno ni datos de archivos del usuario y comprueba las huellas de lo que copia.
-- **Probado, solo en modo aislado:** instalar, cambiar de modo y quitar dejan el registro como estaba; el
-  `.exe` instala las cuatro desde su ventana y su copia de desinstalación quita todo y se borra sola.
-- **Sin probar (ninguna instalación real):** la pregunta de permisos, la tarea corriendo, Ctrl+Mayús+Esc
-  por IFEO, si Defender marca esa clave, abrir carpetas y Win+E, elegir como predeterminada en
-  Configuración y entrar con la cuenta de otro administrador.
+- **Probado en modo aislado:** instalar, cambiar de modo y quitar dejan el registro como estaba
+  (`pruebas.py`).
+- **Instalación real (2026-12-31, una PC, Windows 11 26300.10251):** las nueve desde el `.exe`, con la
+  pregunta de permisos; carpetas, taskmgr y Ctrl+Mayús+Esc, tecla de calculadora (simulada), abrir
+  archivos con Fotos, Reproductor, Bloc y Paint, los accesos del menú Inicio, y quitar todo desde la copia
+  de desinstalación: el registro y las carpetas quedaron igual que antes, y Defender no marcó nada.
+- **Win+E no funcionó** en esa PC: ni con `OpenNewWindow` ni con `open` redirigidas en HKCU, y tampoco
+  después de reiniciar el Explorador. La acción sí abre la de la suite si se invoca.
+- **Sin probar:** elegir como predeterminada en Configuración, el permiso dado por otra cuenta de
+  administrador y otras versiones de Windows.
 - **Límites:** el `.exe` va sin firma (Windows avisa "editor desconocido") y, como todo `.exe` de
   PyInstaller de un solo archivo, se descomprime en la carpeta temporal del usuario, también con permisos:
-  un programa malicioso ya metido en la cuenta podría aprovecharlo. Antes de publicar, decidir firma.
+  un programa malicioso ya metido en la cuenta podría aprovecharlo. Se publicó sin firmar (v0.1.0).
 
 ## Fase 6: segunda tanda (desde 2026-12-30)
 Para ahorrar memoria y completar Windows 11, de la más chica a la más grande y primero que existan todas:
