@@ -235,4 +235,25 @@ impl Calculadora {
         self.fechas.calendario = None;
     }
 
+    fn ir(&mut self, vista: Pantalla) {
+        let cambia = self.vista != vista;
+        self.cerrar_todo();
+        self.vista = vista;
+        match vista {
+            Pantalla::Estandar => self.calc.cambiar_modo(Modo::Estandar),
+            Pantalla::Cientifica => self.calc.cambiar_modo(Modo::Cientifica),
+            Pantalla::Programador => self.calc.cambiar_modo(Modo::Programador),
+            Pantalla::Conversor(i) if cambia => {
+                let (de, a) = CATEGORIAS[i].par;
+                self.conv = Conversion { de, a, entrada: "0".into(), abajo: false };
+            }
+            _ => {}
+        }
+        if cambia {
+            let d = carpeta();
+            let _ = std::fs::create_dir_all(&d);
+            let _ = std::fs::write(d.join("ajustes.txt"), vista.guardado());
+        }
+    }
+
 }
