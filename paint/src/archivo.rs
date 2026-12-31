@@ -34,3 +34,17 @@ fn sin_transparencia(p: &Pixeles) -> Pixeles {
     let px = m.px.iter().map(|&c| sobre(BLANCO, c)).collect();
     Mapa { px, ..m }.a_pixeles()
 }
+
+impl Paint {
+    pub fn nombre(&self) -> String {
+        self.archivo.as_ref().and_then(|a| a.file_name()).map_or_else(|| "Sin título".into(), |n| n.to_string_lossy().into_owned())
+    }
+
+    pub fn poner_titulo(&self) {
+        let t = HSTRING::from(format!("{} - Paint", self.nombre()));
+        unsafe {
+            let _ = SetWindowTextW(self.hwnd, &t);
+        }
+    }
+
+}
