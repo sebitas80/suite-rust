@@ -8,3 +8,21 @@ use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::System::Time::{DYNAMIC_TIME_ZONE_INFORMATION, FileTimeToSystemTime, GetDynamicTimeZoneInformation, SystemTimeToTzSpecificLocalTime};
 use windows::core::{BOOL, HSTRING, PCWSTR, PWSTR};
 
+const INTERNACIONAL: &str = r"Control Panel\International";
+const TECLADO: &str = r"Software\Microsoft\TabletTip\1.7";
+const ENTRADA: &str = r"Software\Microsoft\Input\Settings";
+const ZONAS: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Time Zones";
+const AVANZADO: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
+
+/// La fecha de `t` con un formato, o la larga de la región.
+fn fecha_con(t: &SYSTEMTIME, formato: Option<&str>) -> String {
+    let mut s = [0u16; 128];
+    let f = formato.map(HSTRING::from);
+    let n = unsafe {
+        match &f {
+            Some(f) => GetDateFormatEx(PCWSTR::null(), ENUM_DATE_FORMATS_FLAGS(0), Some(t), f, Some(&mut s), PCWSTR::null()),
+            None => GetDateFormatEx(PCWSTR::null(), DATE_LONGDATE, Some(t), PCWSTR::null(), Some(&mut s), PCWSTR::null()),
+        }
+    };
+    if n > 0 { de_ancho(&s) } else { String::new() }
+}
