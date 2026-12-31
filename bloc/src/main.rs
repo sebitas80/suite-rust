@@ -394,4 +394,22 @@ impl Bloc {
         Ok(())
     }
 
+    fn abrir_varios(&mut self, rutas: Vec<PathBuf>) -> Respuesta {
+        let errores: Vec<String> = rutas.iter().filter(|r| !r.is_dir()).filter_map(|r| self.abrir(r).err()).collect();
+        match errores.into_iter().next() {
+            Some(e) => error(e),
+            None => Respuesta::pintar(),
+        }
+    }
+
+    fn elegir(&mut self) -> Respuesta {
+        let pendiente = self.pendiente.clone();
+        Respuesta::luego(move |h| {
+            let rutas = shell::elegir_archivos(h, &FILTROS, true);
+            if !rutas.is_empty() {
+                pendiente.borrow_mut().push(Pendiente::Abrir(rutas));
+            }
+        })
+    }
+
 }
