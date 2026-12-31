@@ -1199,4 +1199,51 @@ impl Bloc {
         }
     }
 
+    fn derecho(&mut self, x: f32, y: f32) -> Respuesta {
+        if self.menu.take().is_some() {
+            return Respuesta::pintar();
+        }
+        if let Some(Z::Pestana(i) | Z::Cerrar(i)) = self.zonas.en(x, y) {
+            self.ir_pestana(i);
+            let con_ruta = self.p().ruta.is_some();
+            let e = vec![
+                Elemento::item(cmd::CERRAR, "Cerrar pestaña").atajo("Ctrl+W"),
+                Elemento::item(cmd::CERRAR_OTRAS, "Cerrar otras pestañas").si(self.pestanas.len() > 1),
+                Elemento::Separador,
+                Elemento::item(cmd::COPIAR_RUTA, "Copiar como ruta de acceso").si(con_ruta),
+                Elemento::item(cmd::MOSTRAR, "Abrir ubicación del archivo").si(con_ruta),
+            ];
+            self.menu = Some(Menu::nuevo(x, y, e).con_alto(32.0));
+            return Respuesta::pintar();
+        }
+        if !self.en_texto(x, y) {
+            return Respuesta::nada();
+        }
+        self.quitar_foco();
+        let p = &mut self.pestanas[self.activa];
+        let (a, b) = p.vista.seleccion();
+        let mut ahi = p.vista;
+        self.editor.apuntar(&p.texto, &mut ahi, x, y, false);
+        // Clic fuera de lo seleccionado: el cursor va ahí.
+        if !(a != b && a <= ahi.cursor && ahi.cursor <= b) {
+            p.vista = ahi;
+        }
+        let elegida = p.vista.hay_seleccion();
+        let boton = |id, glifo, texto, habilitado| kit::menu::BotonIcono { id, glifo, texto, habilitado };
+        let e = vec![
+            Elemento::Fila(vec![
+                boton(cmd::CORTAR, '\u{E8C6}', "Cortar", elegida),
+                boton(cmd::COPIAR, '\u{E8C8}', "Copiar", elegida),
+                boton(cmd::PEGAR, '\u{E77F}', "Pegar", true),
+                boton(cmd::ELIMINAR, '\u{E74D}', "Eliminar", elegida),
+            ]),
+            Elemento::item(cmd::DESHACER, "Deshacer").con_icono('\u{E7A7}').si(p.texto.puede_deshacer()).atajo("Ctrl+Z"),
+            Elemento::item(cmd::TODO, "Seleccionar todo").con_icono('\u{E8B3}').atajo("Ctrl+A"),
+            Elemento::Separador,
+            Elemento::item(cmd::BING, "Buscar con Bing").con_icono('\u{E721}').si(elegida).atajo("Ctrl+E"),
+        ];
+        self.menu = Some(Menu::contextual(x, y, e));
+        Respuesta::pintar()
+    }
+
 }
