@@ -237,6 +237,11 @@ tareas/         Administrador de tareas
 fotos/          visor y editor de fotos y vídeos
 reproductor/    Reproductor multimedia
 explorador/     Explorador de archivos
+bloc/           Bloc de notas
+calculadora/    Calculadora
+recortes/       Recortes
+paint/          Paint
+configuracion/  Configuración
 lanzador/       abre el Administrador con permisos sin que Windows pregunte
 instalador/     el instalador (Python con pywebview) y sus pruebas
 herramientas/   manejar y capturar las apps sin tocar el ratón
