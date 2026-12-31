@@ -214,4 +214,19 @@ impl Sesion {
         (pestanas, activa)
     }
 
+    /// Sin la lista (se dañó o se borró), los textos sueltos vuelven como pestañas sin nombre.
+    fn rescatar(&mut self) -> Vec<(Anotada, Option<String>)> {
+        let Ok(dir) = std::fs::read_dir(&self.carpeta) else { return Vec::new() };
+        let mut salida: Vec<(Anotada, Option<String>)> = dir
+            .flatten()
+            .filter_map(|e| {
+                let id: u64 = e.file_name().to_str()?.strip_prefix("texto-")?.strip_suffix(".txt")?.parse().ok()?;
+                let texto = std::fs::read_to_string(e.path()).ok()?;
+                self.escritos.insert(id, u64::MAX);
+                Some((Anotada { id, propia: true, ..Default::default() }, Some(texto)))
+            })
+            .collect();
+        salida.sort_by_key(|p| p.0.id);
+        salida
+    }
 }
