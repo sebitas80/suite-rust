@@ -191,3 +191,20 @@ pub fn unidad(f: Forma) -> Vec<(f32, f32)> {
         Forma::Rayo => vec![(0.4, 0.0), (0.62, 0.26), (0.54, 0.3), (0.77, 0.53), (0.69, 0.57), (1.0, 1.0), (0.49, 0.67), (0.59, 0.62), (0.24, 0.42), (0.36, 0.36), (0.0, 0.16)],
     }
 }
+
+/// El contorno de la forma arrastrada de `a` a `b` (arrastrar hacia atrás la da vuelta).
+pub fn contorno(f: Forma, a: (f32, f32), b: (f32, f32)) -> Vec<(f32, f32)> {
+    unidad(f).into_iter().map(|p| (a.0 + p.0 * (b.0 - a.0), a.1 + p.1 * (b.1 - a.1))).collect()
+}
+
+/// Una curva de Bézier de `a` a `b` con sus dos puntos de control.
+pub fn curva(a: (f32, f32), c: (f32, f32), d: (f32, f32), b: (f32, f32)) -> Vec<(f32, f32)> {
+    (0..=64)
+        .map(|i| {
+            let t = i as f32 / 64.0;
+            let u = 1.0 - t;
+            let (k0, k1, k2, k3) = (u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t);
+            (k0 * a.0 + k1 * c.0 + k2 * d.0 + k3 * b.0, k0 * a.1 + k1 * c.1 + k2 * d.1 + k3 * b.1)
+        })
+        .collect()
+}
