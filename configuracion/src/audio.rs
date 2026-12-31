@@ -21,3 +21,19 @@ fn tomar(p: PWSTR) -> String {
         s
     }
 }
+
+fn id_de(d: &IMMDevice) -> String {
+    unsafe { d.GetId().map(tomar).unwrap_or_default() }
+}
+
+fn nombre_de(d: &IMMDevice) -> String {
+    unsafe { d.OpenPropertyStore(STGM_READ).and_then(|s| s.GetValue(&PKEY_Device_FriendlyName)).map(|v| v.to_string()).unwrap_or_default() }
+}
+
+/// (id, nombre) de los dispositivos conectados.
+fn dispositivos(flujo: EDataFlow) -> Vec<(String, String)> {
+    let Some(e) = enumerador() else { return Vec::new() };
+    let Ok(c) = (unsafe { e.EnumAudioEndpoints(flujo, DEVICE_STATE_ACTIVE) }) else { return Vec::new() };
+    let n = unsafe { c.GetCount() }.unwrap_or(0);
+    (0..n).filter_map(|i| unsafe { c.Item(i) }.ok()).map(|d| (id_de(&d), nombre_de(&d))).collect()
+}
