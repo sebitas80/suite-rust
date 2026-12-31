@@ -2,7 +2,6 @@
 resolver = "3"
 members = ["kit", "tareas", "fotos", "reproductor", "explorador", "lanzador"]
 default-members = ["kit", "tareas", "fotos", "reproductor", "explorador", "lanzador"]
-exclude = ["fase0"]
 
 [workspace.dependencies]
 windows-collections = "0.3"

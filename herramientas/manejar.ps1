@@ -111,13 +111,13 @@ try {
             'minimizar' { Enviar 0x112 0xF020 0; Start-Sleep -Milliseconds 400 }
             'bandeja' { Enviar 0x8001 0 0x202; Start-Sleep -Milliseconds 400 }
             'estado'  { [U]::Estado($h) }
-            'foto'    { Start-Sleep -Milliseconds 400; & (Join-Path $raiz 'fase0\capturar.ps1') -Ventana $h -Salida (Join-Path $fotos "$($a[1]).png") | Out-Null; "foto $($a[1])" }
+            'foto'    { Start-Sleep -Milliseconds 400; & (Join-Path $PSScriptRoot 'capturar.ps1') -Ventana $h -Salida (Join-Path $fotos "$($a[1]).png") | Out-Null; "foto $($a[1])" }
             'menu'    { [U]::Textos([U]::Dialogo($p.Id)) }
             'dialogo' {
                 Start-Sleep -Milliseconds 400
                 $d = [U]::Dialogo($p.Id)
                 if ($d -eq [IntPtr]::Zero) { "sin cuadro de dialogo en '$paso'" }
-                else { & (Join-Path $raiz 'fase0\capturar.ps1') -Ventana $d -Salida (Join-Path $fotos "$($a[1]).png") | Out-Null; "foto $($a[1])" }
+                else { & (Join-Path $PSScriptRoot 'capturar.ps1') -Ventana $d -Salida (Join-Path $fotos "$($a[1]).png") | Out-Null; "foto $($a[1])" }
             }
             'boton'   { $d = [U]::Dialogo($p.Id); if ($d -ne [IntPtr]::Zero) { [U]::PostMessageW($d, 0x111, [IntPtr][int]$a[1], [IntPtr]::Zero) | Out-Null; Start-Sleep -Milliseconds 300 } }
             'preguntar' { $d = [U]::Dialogo($p.Id); if ($d -ne [IntPtr]::Zero) { [U]::PostMessageW($d, 0x466, [IntPtr][int]$a[1], [IntPtr]::Zero) | Out-Null; Start-Sleep -Milliseconds 500 } }

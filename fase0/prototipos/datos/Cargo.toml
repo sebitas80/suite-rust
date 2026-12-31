@@ -1,7 +1,0 @@
-[package]
-name = "datos"
-version = "0.0.0"
-edition = "2024"
-
-[dependencies]
-sysinfo = { version = "0.40", default-features = false, features = ["system"] }

@@ -182,7 +182,7 @@ explorador/     Explorador de archivos
 lanzador/       abre el Administrador con permisos sin que Windows pregunte
 instalador/     el instalador (Python con pywebview) y sus pruebas
 herramientas/   manejar y capturar las apps sin tocar el ratón
-fase0/          inventario de funciones, prototipos y medición de las originales
+docs/           capturas de este README e inventario de funciones de las originales
 ```
 
 <details>

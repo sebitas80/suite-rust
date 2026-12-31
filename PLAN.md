@@ -30,13 +30,13 @@ Código propio (no se copia de WinRust), nombre y logo propios, público en GitH
 4. Explorador (copiar/borrar/mover con IFileOperation de Windows).
 5. Instalador, reemplazo y publicación.
 
-**Orden desde 2026-12-30 (pedido del usuario):** primero que existan todas las apps, después el detalle.
+**Orden desde 2026-12-30:** primero que existan todas las apps, después el detalle.
 Visor, reproductor, explorador, pestañas que faltan del Administrador e instalador. **Ya existen todas
 (2026-12-30): sigue el detalle** (las listas "Falta" y "Sin probar" de cada fase).
 
 ## Criterio de "terminado"
 - Diseño 100% igual al original: cada pantalla se compara superpuesta con una captura de la original.
-- Todas las funciones de `fase0/INVENTARIO.md`, muy optimizado, en Rust.
+- Todas las funciones de `docs/INVENTARIO.md`, muy optimizado, en Rust.
 
 ## Fase 0: resultados (2026-12-29)
 Memoria privada, mediana de 3, prototipos de UNA pantalla con lista de procesos:
@@ -56,10 +56,9 @@ No es comparable todavía: el original tiene muchas más funciones.
 Hechas (94): Administrador (40 numeradas + 8 del usuario), Explorador (21), Fotos (11), Reproductor (14).
 Cada una tiene un `.json` con posición y tamaño de cada control, salvo las 8 del usuario, el menú
 clásico (no incluye sus elementos) y el minirreproductor.
-Para repetirlas: `fase0/repetir.ps1` (más `-App explorador-menu` para los menús contextual y clásico) y
-`fase0/capturar-admin.ps1` como administrador (pedir permiso al usuario; el Administrador de tareas
-siempre corre elevado).
-Pendiente: el tema contrario (claro/oscuro) de cada app (cambiar el tema de Windows: preguntar antes).
+Los scripts que las repiten son locales, como las capturas; las del Administrador de tareas piden permisos
+de administrador (siempre corre elevado).
+Pendiente: el tema contrario (claro/oscuro) de cada app.
 
 ## Fase 1: administrador de tareas (primera versión completa, 2026-12-30)
 Código: `kit/` (ventana con Mica, dibujo, menú, cuadro de texto) y `tareas/` (la app). `cargo build --release`.
@@ -72,7 +71,7 @@ Se compara superpuesto contra `capturas/originales/administrador`. Para probar y
   En las filas de ventana: cambiar a, traer al frente, minimizar y maximizar (probado minimizar).
 - Falta en Procesos: submenú "Valores del recurso", columnas opcionales (clic derecho en la cabecera),
   "Vista" en "...".
-- **Permisos como el original** (decidido por el usuario): pide administrador al abrirse
+- **Permisos como el original**: pide administrador al abrirse
   (`highestAvailable`) y activa SeDebugPrivilege. La red por proceso sale de ETW (sin contar 127.x ni
   ::1). Lo que se abre sin la casilla se le pide a Explorer para que no herede los permisos; con
   Explorer cerrado solo se puede abrir `explorer` sin ellos. Una sola instancia abierta.
@@ -81,7 +80,7 @@ Se compara superpuesto contra `capturas/originales/administrador`. Para probar y
   queda la sesión ETW y, si la app se mata, la siguiente la recupera. Sin probar: finalizar procesos
   del sistema, el cuadro con Explorer cerrado, "Buscar en línea" y "Abrir ubicación" con permisos.
   `herramientas/manejar.ps1` abre la app sin elevar; para probar como administrador hay que correrlo
-  desde un PowerShell elevado (pedir permiso al usuario en cada prueba).
+  desde un PowerShell elevado.
 - **Pendiente, columna Disco:** suma toda la entrada y salida (la descarga, sin guardar nada, marcó
   1,0 MB/s). Se probó `NtQuerySystemInformation` 148 (contadores de disco) y se quitó: los nombres
   llegan como rutas `\Device\...` y el disco daba 0 hasta escribiendo. Antes de tocarlo, comparar qué
@@ -225,6 +224,5 @@ apps y escribe `comparativa.json`.
   un programa malicioso ya metido en la cuenta podría aprovecharlo. Antes de publicar, decidir firma.
 
 ## Reglas
-- Git: el autor de los commits es el usuario, sin coautores ni firmas de herramientas.
 - No incluir iconos ni fuentes de Microsoft en el repositorio: usar los del PC en tiempo de ejecución.
 - Sin actualizaciones silenciosas como SYSTEM. Sin tocar Defender.
