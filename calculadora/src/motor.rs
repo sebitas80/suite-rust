@@ -48,4 +48,15 @@ impl Op {
             Op::Derecha => "Rsh",
         }
     }
+    fn precedencia(self) -> u8 {
+        match self {
+            Op::O | Op::Noo => 1,
+            Op::Oex => 2,
+            Op::Y | Op::Noy => 3,
+            Op::Izquierda | Op::Derecha => 4,
+            Op::Sumar | Op::Restar => 5,
+            Op::Multiplicar | Op::Dividir | Op::Mod => 6,
+            Op::Potencia | Op::Raiz | Op::Log => 7,
+        }
+    }
 }
