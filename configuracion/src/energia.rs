@@ -77,3 +77,17 @@ pub fn leer(sub: &GUID, ajuste: &GUID, corriente: bool) -> Option<u32> {
     };
     bien.then_some(v)
 }
+
+pub fn poner(sub: &GUID, ajuste: &GUID, corriente: bool, v: u32) -> bool {
+    let Some(plan) = plan_activo() else { return false };
+    let (sub, ajuste) = (*sub, *ajuste);
+    cambios::aplicar(&format!("energia:{:?}:{}", ajuste, u8::from(corriente)), v, || unsafe {
+        let bien = if corriente {
+            PowerWriteACValueIndex(None, &plan, Some(&sub), Some(&ajuste), v) == ERROR_SUCCESS
+        } else {
+            PowerWriteDCValueIndex(None, &plan, Some(&sub), Some(&ajuste), v) == 0
+        };
+        // Volver a activar el plan hace que valga enseguida.
+        bien && PowerSetActiveScheme(None, Some(&plan)) == ERROR_SUCCESS
+    })
+}
