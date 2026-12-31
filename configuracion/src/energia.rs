@@ -132,3 +132,12 @@ fn modo_activo() -> Option<usize> {
     let mut g = GUID::zeroed();
     (unsafe { f(&mut g) } == 0).then(|| MODOS.iter().position(|m| GUID::from_u128(m.1) == g))?
 }
+
+fn poner_modo(i: usize) {
+    cambios::aplicar("modo_de_energia", i, || {
+        let Some(f) = funcion_de_powrprof(s!("PowerSetActiveOverlayScheme")) else { return false };
+        // SAFETY: es `DWORD PowerSetActiveOverlayScheme(const GUID*)`.
+        let f: unsafe extern "system" fn(*const GUID) -> u32 = unsafe { std::mem::transmute(f) };
+        unsafe { f(&GUID::from_u128(MODOS[i].1)) == 0 }
+    });
+}
