@@ -442,4 +442,19 @@ impl Num {
         Ok(r)
     }
 
+    /// Un resultado que solo es ruido de redondeo es cero (seno de 180°).
+    fn limpio(self) -> Num {
+        if !self.es_cero() && self.magnitud() < -(PRECISION as i32) + 4 { Num::cero() } else { self }
+    }
+
+    /// El mismo ángulo entre -π y π.
+    fn reducido(&self) -> Resultado {
+        if self.magnitud() > 30 {
+            return Err(Error::Invalida);
+        }
+        let vuelta = Num::pi().por(&Num::entero(2))?;
+        let n = self.entre(&vuelta)?.sumar(&Num::leer("0.5").unwrap_or_default())?.piso()?;
+        self.restar(&n.por(&vuelta)?)
+    }
+
 }
