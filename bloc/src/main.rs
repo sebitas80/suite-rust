@@ -454,4 +454,23 @@ impl Bloc {
         }
     }
 
+    /// Cierra una pestaña, preguntando antes si tiene cambios.
+    fn pedir_cierre(&mut self, i: usize, seguir: Seguir) -> Respuesta {
+        if !self.pestanas[i].sin_guardar() {
+            return self.quitar(i);
+        }
+        self.ir_pestana(i);
+        let p = &self.pestanas[i];
+        let (id, ruta, nombre, propuesto) = (p.id, p.ruta.clone(), p.nombre(), nombre_para_guardar(p));
+        let pendiente = self.pendiente.clone();
+        Respuesta::luego(move |h| {
+            let que = match shell::preguntar_guardar(h, "Bloc de notas", &format!("¿Quieres guardar los cambios de {nombre}?")) {
+                Some(true) => ruta.or_else(|| shell::guardar_como(h, None, &propuesto, &FILTROS)).map(|ruta| Pendiente::Guardar { id, ruta, seguir }),
+                Some(false) => Some(Pendiente::Descartar { id, seguir }),
+                None => None,
+            };
+            pendiente.borrow_mut().extend(que);
+        })
+    }
+
 }
