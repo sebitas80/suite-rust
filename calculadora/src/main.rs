@@ -306,4 +306,17 @@ impl Calculadora {
         self.conv.entrada = if Num::leer(&n).is_some() && !n.contains('e') { n } else { "0".into() };
     }
 
+    fn abrir_lista(&mut self, para: Z) {
+        let Some(ancla) = self.zonas.rect(para) else { return };
+        let (opciones, actual): (Vec<String>, usize) = match (para, self.vista) {
+            (Z::Unidad(abajo), Pantalla::Conversor(i)) => (CATEGORIAS[i].unidades.iter().map(|u| u.nombre.to_string()).collect(), if abajo { self.conv.a } else { self.conv.de }),
+            (Z::ModoFecha, _) => (vec!["Diferencia entre fechas".into(), "Sumar o restar días".into()], usize::from(self.fechas.sumar)),
+            (Z::Cantidad(i), _) => ((0..1000).map(|n| n.to_string()).collect(), self.fechas.cantidad[i] as usize),
+            _ => return,
+        };
+        let mut desp = Desplazamiento::default();
+        desp.pos = (actual as f32 - 3.0).max(0.0) * dibujo::OPCION;
+        self.lista = Some(Lista { para, opciones, actual, desp, ancla, rect: Rect::default() });
+    }
+
 }
