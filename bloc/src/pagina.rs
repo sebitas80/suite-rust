@@ -4,3 +4,14 @@ use kit::controles::{self, Desplazamiento};
 use kit::menu::{Elemento, Menu};
 use kit::{Color, Estilo, Lienzo, Rect, Ventana, tema};
 
+/// Los comandos de la página, sumados a `cmd::DE_PAGINA`; el zoom usa el número directo.
+pub const ZOOM: u32 = 0;
+const FAMILIA: u32 = 1000;
+const LETRA: u32 = 2000;
+const TAMANO: u32 = 3000;
+
+/// Las letras que se ofrecen (si están instaladas).
+const FAMILIAS: [&str; 16] = [
+    "Arial", "Calibri", "Cambria", "Cascadia Code", "Cascadia Mono", "Comic Sans MS", "Consolas", "Courier New", "Georgia", "Impact", "Lucida Console",
+    "Segoe UI", "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana",
+];
