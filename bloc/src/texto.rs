@@ -320,4 +320,15 @@ impl Texto {
         fin
     }
 
+    /// Deshace el último cambio y devuelve la selección a restaurar.
+    pub fn deshacer(&mut self) -> Option<(Pos, Pos)> {
+        let c = self.hechos.pop()?;
+        self.sacar(c.inicio, fin_de(c.inicio, &c.puesto));
+        self.meter(c.inicio, &c.quitado);
+        let antes = c.antes;
+        self.deshechos.push(c);
+        self.cortado = true;
+        Some(antes)
+    }
+
 }
