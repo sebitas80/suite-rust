@@ -413,6 +413,48 @@ pub fn ventanita(v: HWND, si: bool, ancho: f32, alto: f32) {
     }
 }
 
+thread_local! {
+    static LUGAR: Cell<Option<WINDOWPLACEMENT>> = const { Cell::new(None) };
+}
+
+fn recordar_lugar(v: HWND) {
+    let mut antes = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
+    if LUGAR.get().is_none() && unsafe { GetWindowPlacement(v, &mut antes) }.is_ok() {
+        LUGAR.set(Some(antes));
+    }
+}
+
+/// Esconde la ventana (para capturar la pantalla sin ella) recordando dónde estaba.
+pub fn ocultar(v: HWND) {
+    recordar_lugar(v);
+    unsafe {
+        let _ = ShowWindow(v, SW_HIDE);
+    }
+}
+
+/// En las pruebas las ventanas quedan detrás y no toman el foco.
+fn discreto() -> bool {
+    std::env::var_os("SUITE_DISCRETO").is_some()
+}
+
+/// Deshace `ocultar` y `cubrir`.
+pub fn descubrir(v: HWND) {
+    let Some(mut antes) = LUGAR.take() else { return };
+    unsafe {
+        if antes.showCmd == SW_HIDE.0 as u32 {
+            antes.showCmd = SW_SHOWNORMAL.0 as u32;
+        }
+        if discreto() {
+            antes.showCmd = SW_SHOWNOACTIVATE.0 as u32;
+            let _ = SetWindowPlacement(v, &antes);
+            let _ = SetWindowPos(v, Some(HWND_BOTTOM), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        } else {
+            let _ = SetWindowPlacement(v, &antes);
+            let _ = SetForegroundWindow(v);
+        }
+    }
+}
+
 /// Deja la ventana por encima de las demás, o la devuelve a su sitio.
 pub fn primer_plano(v: HWND, si: bool) {
     unsafe {
