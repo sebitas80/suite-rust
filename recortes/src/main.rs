@@ -63,3 +63,26 @@ pub enum Herramienta {
     Formas,
     Recorte,
 }
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Z {
+    Nuevo,
+    ElegirModo,
+    ElegirRetraso,
+    Herramienta(Herramienta),
+    Deshacer,
+    Rehacer,
+    Copiar,
+    Guardar,
+    Mas,
+    Color(usize),
+    Grosor,
+    Forma(Forma),
+    Imagen,
+    AplicarRecorte,
+    CancelarRecorte,
+    /// Los botones de la capa de selección.
+    Capa(Modo),
+    Cerrar,
+    Fondo,
+}
