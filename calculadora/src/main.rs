@@ -221,4 +221,18 @@ impl Calculadora {
         c
     }
 
+    fn aplicar_tema(&mut self) {
+        self.oscuro = ventana::sistema_usa_oscuro();
+        ventana::modo_oscuro(self.hwnd, self.oscuro);
+    }
+
+    fn cerrar_todo(&mut self) {
+        self.nav = None;
+        self.panel = false;
+        self.flotante = None;
+        self.lista = None;
+        self.menu = None;
+        self.fechas.calendario = None;
+    }
+
 }
