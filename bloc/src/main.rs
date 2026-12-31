@@ -1036,4 +1036,18 @@ impl Bloc {
         Some(Respuesta::pintar())
     }
 
+    /// Cambia el campo que tiene el foco; si es el de buscar, busca mientras se escribe.
+    fn escribir_en_busqueda(&mut self, cambio: impl FnOnce(&mut Campo)) {
+        let Some(b) = &mut self.busqueda else { return };
+        if b.reemplazo.enfocado {
+            return cambio(&mut b.reemplazo);
+        }
+        cambio(&mut b.buscado);
+        let nuevo = b.buscado.cadena();
+        if nuevo != self.buscado {
+            self.buscado = nuevo;
+            self.buscar(false, true);
+        }
+    }
+
 }
