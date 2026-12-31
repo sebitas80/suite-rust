@@ -387,4 +387,26 @@ impl Paint {
 
     // ---------- ratón ----------
 
+    fn pulsar(&mut self, x: f32, y: f32, doble: bool) -> Respuesta {
+        match self.zonas.en(x, y) {
+            Some(Z::Lienzo) => self.pulsar_lienzo(x, y, false, doble),
+            Some(Z::Asa(asa)) => {
+                self.asentar();
+                self.accion = Accion::Lienzo { asa, tamano: (self.doc.ancho(), self.doc.alto()) };
+                Respuesta::pintar()
+            }
+            Some(z @ (Z::Grosor | Z::Opacidad | Z::BarraZoom)) => {
+                self.accion = Accion::Control(z);
+                self.mover_control(z, x, y);
+                Respuesta::pintar()
+            }
+            Some(z @ (Z::BarraV | Z::BarraH)) => {
+                self.empezar_barra(z == Z::BarraV, x, y);
+                Respuesta::pintar()
+            }
+            Some(z) => self.activar(z),
+            None => Respuesta::pintar(),
+        }
+    }
+
 }
