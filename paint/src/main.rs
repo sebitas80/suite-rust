@@ -201,3 +201,63 @@ pub struct Paint {
     pub elegido: Rc<RefCell<Option<archivo::Elegido>>>,
     pub semilla: u32,
 }
+
+fn carpeta() -> PathBuf {
+    std::env::var_os("SUITE_DATOS")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("LOCALAPPDATA").map(|l| PathBuf::from(l).join("SuiteRust")))
+        .unwrap_or_else(std::env::temp_dir)
+        .join("Paint")
+}
+
+impl Paint {
+    fn nuevo_en(hwnd: HWND) -> Paint {
+        let mut p = Paint {
+            hwnd,
+            zonas: Zonas::default(),
+            menu: None,
+            doc: Documento::nuevo(Mapa::nuevo(NUEVA.0, NUEVA.1, BLANCO)),
+            archivo: None,
+            herramienta: Herramienta::Pincel,
+            anterior: Herramienta::Pincel,
+            pincel: Pincel::Redondo,
+            figura: Forma::Rectangulo,
+            grosores: [1.0, 8.0, 24.0, 3.0],
+            opacidad: 1.0,
+            color1: 0x000000,
+            color2: 0xFFFFFF,
+            segundo: false,
+            propios: Vec::new(),
+            contorno: true,
+            relleno: false,
+            transparente: false,
+            zoom: 1.0,
+            desp: (0.0, 0.0),
+            reglas: false,
+            cuadricula: false,
+            barra_estado: true,
+            capas_abiertas: false,
+            accion: Accion::Nada,
+            forma_viva: None,
+            seleccion: None,
+            cuadro: None,
+            fuente: texto::Fuente::default(),
+            fondo_texto: false,
+            dialogo: None,
+            area: Rect::default(),
+            raton: None,
+            escala: 1.0,
+            activa: true,
+            completa: false,
+            oscuro: false,
+            miniaturas: Vec::new(),
+            elegido: Rc::default(),
+            semilla: 1,
+        };
+        p.leer_ajustes();
+        p.aplicar_tema();
+        p.poner_titulo();
+        p
+    }
+
+}
