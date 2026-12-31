@@ -108,3 +108,16 @@ pub fn pagina() -> Vec<Fila> {
     f.push(original('\u{E713}', "Más en la Configuración de Windows", "Mejoras de audio, formato y sonido espacial", "ms-settings:sound"));
     f
 }
+
+fn nombre_del_proceso(pid: u32) -> Option<String> {
+    unsafe {
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut ruta = [0u16; 1024];
+        let mut n = ruta.len() as u32;
+        let r = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, PWSTR(ruta.as_mut_ptr()), &mut n);
+        let _ = CloseHandle(h);
+        r.ok()?;
+        let ruta = String::from_utf16_lossy(&ruta[..n as usize]);
+        Some(std::path::Path::new(&ruta).file_stem()?.to_string_lossy().into_owned())
+    }
+}
