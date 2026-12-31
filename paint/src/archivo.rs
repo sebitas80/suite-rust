@@ -47,4 +47,16 @@ impl Paint {
         }
     }
 
+    fn poner_documento(&mut self, m: Mapa, archivo: Option<PathBuf>) {
+        self.forma_viva = None;
+        self.seleccion = None;
+        self.cuadro = None;
+        self.doc = Documento::nuevo(m);
+        self.archivo = archivo;
+        self.miniaturas.clear();
+        self.desp = (0.0, 0.0);
+        self.zoom = 1.0;
+        self.poner_titulo();
+    }
+
 }
