@@ -63,6 +63,8 @@ PIEZAS = {
                     "reemplazo": "Windows te va a pedir que lo elijas en Configuración."},
     "explorador": {"nombre": "Explorador de archivos", "exe": "explorador.exe",
                    "reemplazo": "Las carpetas y Win+E abren este. El escritorio y la barra siguen siendo de Windows."},
+    "bloc": {"nombre": "Bloc de notas", "exe": "bloc.exe", "tipos": TEXTOS, "progid": "SuiteRust.Bloc",
+             "reemplazo": "Windows te va a pedir que lo elijas en Configuración."},
 }
 
 IFEO = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe"
