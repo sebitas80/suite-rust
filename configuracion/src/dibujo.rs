@@ -156,7 +156,8 @@ impl Config {
             }
             tx += w + 34.0;
         }
-        if crate::cambios::en_prueba() {
+        // `SUITE_FOTO` lo esconde para las capturas del README.
+        if crate::cambios::en_prueba() && std::env::var_os("SUITE_FOTO").is_none() {
             l.texto("Modo de prueba: no se cambia nada", Rect::new(v.ancho - 420.0, 4.0, 260.0, 32.0), Estilo::new(11.0).der(), tema::TINTA_SUAVE);
         }
     }
