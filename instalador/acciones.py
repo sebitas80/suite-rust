@@ -71,6 +71,8 @@ PIEZAS = {
     "recortes": {"nombre": "Recortes", "exe": "recortes.exe"},
     "paint": {"nombre": "Paint", "exe": "paint.exe", "tipos": DIBUJOS, "progid": "SuiteRust.Paint",
               "nota": "Queda en el menú Inicio y en «Abrir con» de las imágenes; el de Windows no se toca."},
+    "configuracion": {"nombre": "Configuración", "exe": "configuracion.exe",
+                      "nota": "Queda en el menú Inicio; la de Windows sigue estando para lo que solo ella puede."},
 }
 
 IFEO = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe"
