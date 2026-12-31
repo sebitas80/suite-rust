@@ -109,3 +109,16 @@ pub fn madre(id: &str) -> Option<&str> {
 pub fn hijas(id: &str) -> impl Iterator<Item = &'static Pagina> + '_ {
     PAGINAS.iter().filter(move |p| madre(p.0) == Some(id))
 }
+
+pub fn titulo(id: &str) -> String {
+    if let Some(p) = id.strip_prefix("privacidad/permisos/") {
+        return crate::privacidad::nombre_de_permiso(p).to_string();
+    }
+    SECCIONES
+        .iter()
+        .find(|s| s.0 == id)
+        .map(|s| s.1)
+        .or_else(|| PAGINAS.iter().find(|p| p.0 == id).map(|p| p.1))
+        .unwrap_or("Configuración")
+        .to_string()
+}
