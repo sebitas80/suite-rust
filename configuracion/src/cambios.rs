@@ -152,3 +152,17 @@ pub fn poner_texto(r: Raiz, ruta: &str, nombre: &str, v: &str) -> bool {
         }
     })
 }
+
+pub fn poner_bytes(r: Raiz, ruta: &str, nombre: &str, v: &[u8]) -> bool {
+    let texto = v.iter().map(u8::to_string).collect::<Vec<_>>().join(",");
+    aplicar(&clave(r, ruta, nombre), texto.clone(), || {
+        if r == Raiz::Equipo { elevado(&["--registro", ruta, nombre, "bin", &texto]) } else { escribir(r, ruta, nombre, REG_BINARY, v) }
+    })
+}
+
+pub fn borrar_valor(r: Raiz, ruta: &str, nombre: &str) -> bool {
+    aplicar(&clave(r, ruta, nombre), "(borrado)", || {
+        let (ruta, nombre) = (HSTRING::from(ruta), HSTRING::from(nombre));
+        unsafe { RegDeleteKeyValueW(r.hkey(), &ruta, &nombre) == ERROR_SUCCESS }
+    })
+}
