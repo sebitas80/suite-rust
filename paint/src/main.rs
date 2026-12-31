@@ -456,4 +456,26 @@ impl Paint {
         }
     }
 
+    fn soltar(&mut self) -> Respuesta {
+        match std::mem::replace(&mut self.accion, Accion::Nada) {
+            Accion::Nada | Accion::Control(_) | Accion::Barra { .. } => {}
+            otra => self.soltar_lienzo(otra),
+        }
+        Respuesta::pintar()
+    }
+
+    fn rueda(&mut self, x: f32, y: f32, pasos: f32) -> Respuesta {
+        if ventana::ctrl_pulsado() {
+            self.paso_de_zoom(pasos > 0.0, x, y);
+        } else if ventana::mayus_pulsado() {
+            self.desp.0 -= pasos * 80.0;
+        } else {
+            self.desp.1 -= pasos * 80.0;
+        }
+        self.limitar_desplazamiento();
+        Respuesta::pintar()
+    }
+
+    // ---------- teclado ----------
+
 }
