@@ -511,3 +511,21 @@ impl App for Config {
         }
     }
 }
+
+fn main() -> windows::core::Result<()> {
+    let argumentos: Vec<String> = std::env::args().skip(1).collect();
+    // La copia con permisos hace su única tarea y se va.
+    if let Some(codigo) = cambios::como_copia_elevada(&argumentos) {
+        std::process::exit(codigo);
+    }
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+    }
+    let inicial = argumentos.iter().find(|a| !a.starts_with("--")).cloned().unwrap_or_else(|| "inicio".into());
+    ventana::minimo(760.0, 560.0);
+    let op = Opciones { titulo: "Configuración", ancho: 1100.0, alto: 760.0, alto_titulo: dibujo::TITULO, icono: ventana::icono_propio(), ..Default::default() };
+    ventana::ejecutar(op, move |v| {
+        VENTANA.set(v.0 as isize);
+        Box::new(Config::nueva(&inicial))
+    })
+}
