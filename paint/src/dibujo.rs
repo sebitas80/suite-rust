@@ -44,3 +44,75 @@ fn icono_de_forma(l: &Lienzo, f: Forma, r: Rect, c: Color) {
     };
     l.trazo(&puntos, c, 1.0);
 }
+
+impl Paint {
+    pub fn activar(&mut self, z: Z) -> Respuesta {
+        match z {
+            Z::MenuArchivo | Z::MenuEditar | Z::MenuVer | Z::MenuSeleccion | Z::MenuGirar | Z::MenuPinceles | Z::MenuFiguras | Z::MenuContorno | Z::MenuRelleno | Z::MenuZoom | Z::MenuFamilia | Z::MenuTamano => self.abrir_menu(z),
+            Z::Guardar => return self.guardar(crate::archivo::Siguiente::Nada),
+            Z::Deshacer => self.deshacer(),
+            Z::Rehacer => self.rehacer(),
+            Z::Usar(h) => self.usar(h),
+            Z::Recortar => self.recortar_seleccion(),
+            Z::Tamano => self.abrir_tamano(),
+            Z::Voltear => self.transformar(|m| m.voltear(true)),
+            Z::Figura(f) => {
+                self.usar(Herramienta::Forma);
+                self.figura = f;
+            }
+            Z::Color1 => self.segundo = false,
+            Z::Color2 => self.segundo = true,
+            Z::Paleta(i) => self.elegir_color(PALETA[i]),
+            Z::Propio(i) => match self.propios.get(i).copied() {
+                Some(c) => self.elegir_color(c),
+                None => self.abrir_colores(),
+            },
+            Z::EditarColores => self.abrir_colores(),
+            Z::Capas => self.capas_abiertas = !self.capas_abiertas,
+            Z::Menos => self.zoom_al_centro(false),
+            Z::Mas => self.zoom_al_centro(true),
+            Z::Ajustar => self.ajustar_a_ventana(),
+            Z::Negrita | Z::Cursiva | Z::Subrayado | Z::Tachado => {
+                let v = match z {
+                    Z::Negrita => &mut self.fuente.negrita,
+                    Z::Cursiva => &mut self.fuente.cursiva,
+                    Z::Subrayado => &mut self.fuente.subrayado,
+                    _ => &mut self.fuente.tachado,
+                };
+                *v = !*v;
+                self.redibujar_texto();
+            }
+            Z::FondoTexto => {
+                self.fondo_texto = !self.fondo_texto;
+                self.redibujar_texto();
+            }
+            Z::AgregarCapa => {
+                self.asentar();
+                self.doc.agregar_capa();
+                self.miniaturas.clear();
+            }
+            Z::Capa(i) => {
+                self.asentar();
+                self.doc.activa = i.min(self.doc.capas.len() - 1);
+            }
+            Z::VerCapa(i) => {
+                self.asentar();
+                self.doc.ver_capa(i);
+            }
+            Z::DuplicarCapa | Z::CombinarCapa | Z::SubirCapa | Z::BajarCapa | Z::EliminarCapa => {
+                self.asentar();
+                match z {
+                    Z::DuplicarCapa => self.doc.duplicar_capa(),
+                    Z::CombinarCapa => self.doc.combinar_capa(),
+                    Z::SubirCapa => self.doc.mover_capa(true),
+                    Z::BajarCapa => self.doc.mover_capa(false),
+                    _ => self.doc.eliminar_capa(),
+                }
+                self.miniaturas.clear();
+            }
+            _ => {}
+        }
+        Respuesta::pintar()
+    }
+
+}
