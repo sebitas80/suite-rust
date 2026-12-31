@@ -220,3 +220,14 @@ pub const CATEGORIAS: &[Categoria] = &[
         unidades: &[u("Grados", "1", "1"), u("Radianes", "180", "pi"), u("Gradianes", "0.9", "1")],
     },
 ];
+
+fn valor(s: &str) -> Num {
+    if s == "pi" { Num::pi() } else { Num::leer(s).unwrap_or_default() }
+}
+
+impl Unidad {
+    /// Este valor en la unidad base.
+    fn a_base(&self, x: &Num) -> Resultado {
+        x.sumar(&valor(self.corrimiento))?.por(&valor(self.num))?.entre(&valor(self.den))
+    }
+}
