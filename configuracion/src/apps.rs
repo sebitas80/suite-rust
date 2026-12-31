@@ -230,3 +230,16 @@ fn abre(que: &str) -> String {
     let r = unsafe { AssocQueryStringW(ASSOCF_NONE, ASSOCSTR_FRIENDLYAPPNAME, &que, PCWSTR::null(), Some(PWSTR(t.as_mut_ptr())), &mut n) };
     if r.is_ok() { de_ancho(&t) } else { "Ninguna".into() }
 }
+
+/// El cuadro "Abrir con" de Windows, donde se puede elegir "siempre".
+fn elegir_programa(extension: &str) {
+    let ejemplo: PathBuf = std::env::temp_dir().join(format!("ejemplo{extension}"));
+    cambios::aplicar(&format!("abrir-con:{extension}"), 1, || {
+        if !ejemplo.exists() && std::fs::write(&ejemplo, []).is_err() {
+            return false;
+        }
+        let ruta = HSTRING::from(ejemplo.as_path());
+        let info = OPENASINFO { pcszFile: PCWSTR(ruta.as_ptr()), pcszClass: PCWSTR::null(), oaifInFlags: OAIF_ALLOW_REGISTRATION | OAIF_REGISTER_EXT };
+        unsafe { SHOpenWithDialog(Some(crate::hwnd()), &info).is_ok() }
+    });
+}
