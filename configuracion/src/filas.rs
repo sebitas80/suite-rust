@@ -97,3 +97,16 @@ pub fn reg_con(icono: char, titulo: &str, detalle: &str, ruta: &'static str, nom
         }
     })
 }
+
+/// Lista sobre un número de `HKCU`, con el valor de cada opción.
+pub fn reg_lista(icono: char, titulo: &str, detalle: &str, ruta: &'static str, nombre: &'static str, por_defecto: u32, opciones: &[(&str, u32)], aviso: &'static str) -> Fila {
+    let actual = cambios::leer_u32(Raiz::Usuario, ruta, nombre).unwrap_or(por_defecto);
+    let elegida = opciones.iter().position(|o| o.1 == actual);
+    let numeros: Vec<u32> = opciones.iter().map(|o| o.1).collect();
+    lista(icono, titulo, detalle, opciones.iter().map(|o| o.0.to_string()).collect(), elegida, move |i| {
+        cambios::poner_u32(Raiz::Usuario, ruta, nombre, numeros[i]);
+        if !aviso.is_empty() {
+            cambios::avisar(aviso);
+        }
+    })
+}
