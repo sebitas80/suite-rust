@@ -400,4 +400,13 @@ mod pruebas {
         assert_eq!(bytes, Some(vec![3, 0, 255]));
     }
 
+    #[test]
+    fn argumentos_de_la_copia_elevada() {
+        let a: Vec<String> = ["--otra"].map(String::from).to_vec();
+        assert!(como_copia_elevada(&a).is_none());
+        // Una clave que no es de ninguna página se rechaza sin escribir nada.
+        let a: Vec<String> = ["--registro", r"SOFTWARE\NoExiste", "Run", "sz", "algo.exe"].map(String::from).to_vec();
+        assert_eq!(como_copia_elevada(&a), Some(2));
+    }
+
 }
