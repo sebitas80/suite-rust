@@ -91,4 +91,15 @@ impl Editor {
         self.alto_fila = self.tipo.parrafo("Ág", &self.fuente, None).map_or(self.fuente.tam * 1.3, |p| p.alto);
     }
 
+    pub fn acomodar(&mut self, area: Rect) {
+        if self.ajuste && area.w != self.area.w {
+            self.armados.clear();
+        }
+        self.area = area;
+    }
+
+    fn zona(&self) -> Rect {
+        Rect::new(self.area.x + IZQ, self.area.y + ARRIBA, (self.area.w - IZQ - DER).max(50.0), (self.area.h - ARRIBA).max(self.alto_fila))
+    }
+
 }
