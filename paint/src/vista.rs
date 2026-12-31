@@ -235,4 +235,13 @@ impl Paint {
         }
     }
 
+    pub fn empezar_barra(&mut self, vertical: bool, x: f32, y: f32) {
+        let Some((_, pulgar, _)) = self.barra(vertical, self.rect_de_imagen()) else { return };
+        let (p, inicio, largo) = if vertical { (y, pulgar.y, pulgar.h) } else { (x, pulgar.x, pulgar.w) };
+        // Fuera del pulgar, se salta con el pulgar centrado en el puntero.
+        let agarre = if p >= inicio && p < inicio + largo { p - inicio } else { largo / 2.0 };
+        self.accion = Accion::Barra { vertical, agarre };
+        self.mover_barra(vertical, agarre, x, y);
+    }
+
 }
