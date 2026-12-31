@@ -82,4 +82,13 @@ mod cmd {
     pub const COPIAR: u32 = 14;
     pub const PEGAR: u32 = 15;
     pub const ELIMINAR: u32 = 16;
+    pub const BING: u32 = 17;
+    pub const BUSCAR: u32 = 18;
+    pub const SIGUIENTE: u32 = 19;
+    pub const ANTERIOR: u32 = 20;
+    pub const REEMPLAZAR: u32 = 21;
+    pub const IR_A: u32 = 22;
+    pub const TODO: u32 = 23;
+    pub const HORA: u32 = 24;
+    pub const FUENTE: u32 = 25;
 }
