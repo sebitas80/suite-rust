@@ -156,4 +156,18 @@ impl Documento {
         }
     }
 
+    pub fn deshacer(&mut self) -> bool {
+        let Some(paso) = self.hechos.pop() else { return false };
+        self.aplicar(&paso.1, false);
+        self.deshechos.push(paso);
+        true
+    }
+
+    pub fn rehacer(&mut self) -> bool {
+        let Some(paso) = self.deshechos.pop() else { return false };
+        self.aplicar(&paso.1, true);
+        self.hechos.push(paso);
+        true
+    }
+
 }
