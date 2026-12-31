@@ -160,3 +160,20 @@ fn global(permiso: &str) -> bool {
     let r = format!(r"{PERMISOS}\{permiso}");
     permitido(Raiz::Usuario, &r) && permitido(Raiz::Equipo, &r)
 }
+
+fn interruptor_de_permiso(icono: char, titulo: impl Into<String>, detalle: impl Into<String>, raiz: Raiz, ruta: String) -> Fila {
+    let si = permitido(raiz, &ruta);
+    interruptor(icono, titulo, detalle, si, move |si| {
+        cambios::poner_texto(raiz, &ruta, "Value", if si { "Allow" } else { "Deny" });
+    })
+}
+
+/// De `Microsoft.WindowsCamera_8wekyb3d8bbwe` o `C:#...#app.exe`, un nombre que se entienda.
+pub fn nombre_de_app(clave: &str) -> String {
+    if clave.contains('#') {
+        return clave.rsplit('#').next().unwrap_or(clave).trim_end_matches(".exe").to_string();
+    }
+    let paquete = clave.split('_').next().unwrap_or(clave);
+    let sin = paquete.strip_prefix("Microsoft.").unwrap_or(paquete);
+    sin.strip_prefix("Windows.").unwrap_or(sin).to_string()
+}
