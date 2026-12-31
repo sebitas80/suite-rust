@@ -39,3 +39,18 @@ fn asa(l: &Lienzo, p: (f32, f32)) {
         l.contorno(r, 0.0, Color::rgb(0x555555));
     });
 }
+
+impl Paint {
+    /// Lo que queda libre a la izquierda y arriba de la imagen.
+    fn margenes(&self) -> (f32, f32) {
+        let regla = if self.reglas { REGLA } else { 0.0 };
+        (IZQUIERDA + regla, MARGEN + regla)
+    }
+
+    /// Cuánto más que la imagen hace falta para verla con sus márgenes.
+    pub fn sobrante(&self) -> (f32, f32) {
+        let (x, y) = self.margenes();
+        (x + MARGEN + 16.0, y + MARGEN + 16.0)
+    }
+
+}
