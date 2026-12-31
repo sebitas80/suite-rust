@@ -253,4 +253,24 @@ impl Mapa {
         }
     }
 
+    /// Inclina `h` grados en horizontal y `v` en vertical; lo que queda libre va de `fondo`.
+    pub fn sesgar(&self, h: f32, v: f32, fondo: Color) -> Mapa {
+        let horizontal = self.sesgar_filas(h, fondo);
+        horizontal.girar(1).sesgar_filas(-v, fondo).girar(3)
+    }
+
+    fn sesgar_filas(&self, grados: f32, fondo: Color) -> Mapa {
+        let t = grados.clamp(-89.0, 89.0).to_radians().tan();
+        let extra = (t.abs() * (self.alto - 1) as f32).round() as i32;
+        if extra == 0 {
+            return self.clone();
+        }
+        let mut r = Mapa::nuevo(self.ancho + extra, self.alto, fondo);
+        for y in 0..self.alto {
+            let corrida = (t * y as f32).round() as i32 + if t < 0.0 { extra } else { 0 };
+            let (de, a) = (self.indice(0, y), r.indice(corrida.clamp(0, extra), y));
+            r.px[a..a + self.ancho as usize].copy_from_slice(&self.px[de..de + self.ancho as usize]);
+        }
+        r
+    }
 }
