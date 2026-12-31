@@ -76,6 +76,19 @@
                                                 },
                                        "como":  "Las dos recién abiertas.",
                                        "disco_original":  18.4
-                                   }
+                                   },
+                   "recortes":  {
+                                    "disco_rust":  0.34,
+                                    "original":  {
+                                                     "cpu":  0,
+                                                     "memoria":  31.6
+                                                 },
+                                    "rust":  {
+                                                 "cpu":  0,
+                                                 "memoria":  3.6
+                                             },
+                                    "como":  "Las dos recién abiertas.",
+                                    "disco_original":  584.7
+                                }
                }
 }
