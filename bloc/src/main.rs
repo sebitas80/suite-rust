@@ -1162,4 +1162,41 @@ impl Bloc {
         Respuesta::pintar()
     }
 
+    fn arrastrar_barra(&mut self) {
+        let p = &mut self.pestanas[self.activa];
+        self.editor.ir_a(&p.texto, &mut p.vista, self.barra.pos);
+    }
+
+    fn mover(&mut self, x: f32, y: f32) -> Respuesta {
+        self.raton = (x, y);
+        if let Some(menu) = &mut self.menu {
+            return Respuesta::si(menu.mover(x, y));
+        }
+        match self.arrastre {
+            Some(Arrastre::Texto) => {
+                let area = self.editor.area;
+                let p = &mut self.pestanas[self.activa];
+                // Arrastrando fuera, el texto corre.
+                if y < area.y {
+                    let fila = self.editor.alto_fila;
+                    self.editor.desplazar(&p.texto, &mut p.vista, -fila);
+                } else if y > area.abajo() {
+                    let fila = self.editor.alto_fila;
+                    self.editor.desplazar(&p.texto, &mut p.vista, fila);
+                }
+                self.editor.apuntar(&p.texto, &mut p.vista, x, y.clamp(area.y, area.abajo() - 1.0), true);
+                Respuesta::pintar()
+            }
+            Some(Arrastre::Barra) => {
+                self.barra.mover(x, y);
+                self.arrastrar_barra();
+                Respuesta::pintar()
+            }
+            None => {
+                let zona = self.zonas.mover(x, y);
+                Respuesta::si(self.barra.mover(x, y) | zona)
+            }
+        }
+    }
+
 }
