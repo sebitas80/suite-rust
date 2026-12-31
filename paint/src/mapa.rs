@@ -128,4 +128,19 @@ impl Mapa {
         self.entera().contiene(x, y).then(|| self.px[self.indice(x, y)])
     }
 
+    /// Una parte de la imagen; lo que caiga fuera sale transparente.
+    pub fn copiar(&self, z: Zona) -> Mapa {
+        let mut r = Mapa::nuevo(z.ancho(), z.alto(), TRANSPARENTE);
+        let c = z.cortar(self.entera());
+        if c.vacia() {
+            return r;
+        }
+        let n = c.ancho() as usize;
+        for y in c.y0..c.y1 {
+            let (de, a) = (self.indice(c.x0, y), r.indice(c.x0 - z.x0, y - z.y0));
+            r.px[a..a + n].copy_from_slice(&self.px[de..de + n]);
+        }
+        r
+    }
+
 }
