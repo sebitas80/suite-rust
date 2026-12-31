@@ -127,3 +127,24 @@ fn bluetooth() -> Vec<Fila> {
     f.push(original('\u{E713}', "Más opciones de Bluetooth", "Iconos, avisos y detección", "ms-settings:bluetooth"));
     f
 }
+
+// ---------- impresoras ----------
+
+fn impresoras_instaladas() -> Vec<String> {
+    let banderas = PRINTER_ENUM_LOCAL | PRINTER_ENUM_CONNECTIONS;
+    let (mut bytes, mut cuantas) = (0u32, 0u32);
+    unsafe {
+        let _ = EnumPrintersW(banderas, PCWSTR::null(), 4, None, &mut bytes, &mut cuantas);
+        if bytes == 0 {
+            return Vec::new();
+        }
+        // Alineado a 8 para las estructuras que devuelve.
+        let mut memoria = vec![0u64; bytes.div_ceil(8) as usize];
+        let vista = std::slice::from_raw_parts_mut(memoria.as_mut_ptr().cast::<u8>(), bytes as usize);
+        if EnumPrintersW(banderas, PCWSTR::null(), 4, Some(vista), &mut bytes, &mut cuantas).is_err() {
+            return Vec::new();
+        }
+        let todas = std::slice::from_raw_parts(memoria.as_ptr().cast::<PRINTER_INFO_4W>(), cuantas as usize);
+        todas.iter().filter_map(|p| p.pPrinterName.to_string().ok()).collect()
+    }
+}
