@@ -65,7 +65,7 @@ Medido el 30/12/2026 en un AMD Ryzen 5 7600 con Windows 11, con [`instalador/med
 
 ## Las apps
 
-> Las capturas son de las apps de Rust, con fotos, archivos y canciones inventados.
+> Las capturas son de las apps de Rust, con fotos, archivos, textos y canciones inventados.
 
 ### <img src="docs/img/icono-tareas.png" width="24" alt=""> Administrador de tareas
 
