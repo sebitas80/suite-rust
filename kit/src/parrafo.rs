@@ -90,4 +90,31 @@ impl Tipografo {
         }
     }
 
+    /// Las familias de letra instaladas, ordenadas.
+    pub fn familias(&self) -> Vec<String> {
+        let mut salida = Vec::new();
+        unsafe {
+            let mut coleccion = None;
+            if self.dw.GetSystemFontCollection(&mut coleccion, false).is_err() {
+                return salida;
+            }
+            let Some(coleccion) = coleccion else { return salida };
+            for i in 0..coleccion.GetFontFamilyCount() {
+                let Ok(nombres) = coleccion.GetFontFamily(i).and_then(|f| f.GetFamilyNames()) else { continue };
+                let (mut indice, mut existe) = (0, false.into());
+                let _ = nombres.FindLocaleName(w!("en-us"), &mut indice, &mut existe);
+                if !existe.as_bool() {
+                    indice = 0;
+                }
+                let Ok(largo) = nombres.GetStringLength(indice) else { continue };
+                let mut texto = vec![0u16; largo as usize + 1];
+                if nombres.GetString(indice, &mut texto).is_ok() {
+                    salida.push(String::from_utf16_lossy(&texto[..largo as usize]));
+                }
+            }
+        }
+        salida.sort_by_key(|n| n.to_lowercase());
+        salida.dedup();
+        salida
+    }
 }
