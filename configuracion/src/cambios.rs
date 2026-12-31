@@ -304,3 +304,14 @@ pub fn abrir_programa(programa: &str, parametros: &str) -> bool {
 pub fn como_admin(programa: &str, parametros: &str) -> bool {
     aplicar(&format!("admin:{programa} {parametros}"), 1, || lanzar(w!("runas"), programa, parametros, true))
 }
+
+fn comillas(a: &str) -> String {
+    format!("\"{}\"", a.replace('"', "\\\""))
+}
+
+/// Vuelve a abrir esta app como administrador para hacer una sola cosa.
+fn elevado(argumentos: &[&str]) -> bool {
+    let Ok(yo) = std::env::current_exe() else { return false };
+    let p = argumentos.iter().map(|a| comillas(a)).collect::<Vec<_>>().join(" ");
+    lanzar(w!("runas"), &yo.to_string_lossy(), &p, true)
+}
