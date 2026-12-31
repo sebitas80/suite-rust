@@ -58,3 +58,12 @@ fn memoria() -> String {
     let gib = |b: u64| format!("{:.1} GB", b as f64 / f64::from(1 << 30)).replace('.', ",").replace(",0 GB", " GB");
     format!("{} ({} utilizable)", gib(kb * 1024), gib(m.ullTotalPhys))
 }
+
+/// Lo de arriba de la portada.
+pub fn resumen() -> Vec<Fila> {
+    vec![
+        valor('\u{E7F8}', nombre_del_equipo(), modelo()),
+        crate::filas::pagina('\u{E946}', edicion(), format!("{} · {}", procesador(), memoria()), "sistema/acercade"),
+        crate::filas::pagina('\u{E895}', "Windows Update", "Buscar actualizaciones", "update"),
+    ]
+}
