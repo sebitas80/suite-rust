@@ -33,3 +33,20 @@ use std::rc::Rc;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 
+/// El tamaño de una imagen nueva, como en Paint.
+pub const NUEVA: (i32, i32) = (1152, 648);
+pub const ZOOMS: [f32; 11] = [0.125, 0.25, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0];
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Herramienta {
+    Rectangular,
+    Libre,
+    Lapiz,
+    Relleno,
+    Texto,
+    Borrador,
+    Selector,
+    Lupa,
+    Pincel,
+    Forma,
+}
