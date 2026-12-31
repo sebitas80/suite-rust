@@ -119,4 +119,18 @@ impl Paint {
         })
     }
 
+    fn guardar_en(&mut self, ruta: &Path) -> bool {
+        let ext = ruta.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+        let px = &self.doc.vista.px;
+        let salida = if self.doc.translucida && !matches!(ext.as_str(), "png" | "gif" | "tif" | "tiff") { sin_transparencia(px) } else { px.clone() };
+        if imagenes::guardar(&salida, ruta).is_err() {
+            shell::avisar_error(self.hwnd, "Paint", "No se pudo guardar", "Comprueba que la carpeta exista y que se pueda escribir en ella.");
+            return false;
+        }
+        self.archivo = Some(ruta.to_path_buf());
+        self.doc.marcar_guardado();
+        self.poner_titulo();
+        true
+    }
+
 }
