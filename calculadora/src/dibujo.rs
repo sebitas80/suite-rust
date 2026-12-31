@@ -231,4 +231,21 @@ impl Calculadora {
         }
     }
 
+    fn tecla_en(&mut self, l: &Lienzo, r: Rect, t: Tecla, texto: &str, clase: Clase, c: Colores) {
+        self.boton(l, r, Z::Tecla(t), texto, clase, true, c);
+    }
+
+    /// La cuenta y el número grande.
+    fn visor(&mut self, l: &Lienzo, r: Rect, c: Colores) {
+        let chico = Estilo::new(14.0).der();
+        let cuenta = cola(l, &self.calc.expresion(), chico, r.w - 32.0);
+        l.texto(&cuenta, Rect::new(r.x + 16.0, r.y, r.w - 32.0, 22.0), chico, c.suave);
+        let numero = self.calc.pantalla();
+        let caja = Rect::new(r.x + 12.0, r.y + 20.0, r.w - 24.0, r.h - 20.0);
+        let maximo = (caja.h * 0.8).clamp(20.0, 48.0);
+        let estilo = ajustar(l, &numero, Estilo::new(maximo).negrita().der(), 14.0, maximo, caja.w);
+        l.texto(&numero, caja, estilo, c.tinta);
+        self.zonas.poner(r, Z::Visor);
+    }
+
 }
