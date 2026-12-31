@@ -213,4 +213,17 @@ impl Documento {
         }
     }
 
+    /// Junta la capa activa con la de abajo.
+    pub fn combinar_capa(&mut self) {
+        if self.activa > 0 {
+            self.cambiar(|capas, activa| {
+                let arriba = capas.remove(*activa);
+                *activa -= 1;
+                if arriba.visible {
+                    capas[*activa].mapa.pegar(&arriba.mapa, 0, 0, true);
+                }
+            });
+        }
+    }
+
 }
