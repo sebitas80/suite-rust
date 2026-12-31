@@ -410,4 +410,30 @@ impl Paint {
         self.zonas.poner(pista, z);
     }
 
+    /// Letra, tamaño y estilos mientras se escribe.
+    fn barra_de_texto(&mut self, l: &Lienzo) {
+        let w = 470.0;
+        let r = Rect::new((self.area.x + (self.area.w - w) / 2.0).round(), self.area.y + 6.0, w, 40.0);
+        l.redondo(r, 8.0, tema::EMERGENTE);
+        l.contorno(r, 8.0, tema::BORDE_TARJETA);
+        self.zonas.poner(r, Z::Fondo);
+        let (y, mut x) = (r.y + 4.0, r.x + 8.0);
+        let familia = Rect::new(x, y, 160.0, 32.0);
+        kit::controles::desplegable(l, familia, &self.fuente.familia, self.zonas.encima(Z::MenuFamilia));
+        self.zonas.poner(familia, Z::MenuFamilia);
+        x += 166.0;
+        let tam = Rect::new(x, y, 70.0, 32.0);
+        kit::controles::desplegable(l, tam, &self.fuente.tamano.to_string(), self.zonas.encima(Z::MenuTamano));
+        self.zonas.poner(tam, Z::MenuTamano);
+        x += 78.0;
+        let estilos = [(Z::Negrita, '\u{E8DD}', self.fuente.negrita), (Z::Cursiva, '\u{E8DB}', self.fuente.cursiva), (Z::Subrayado, '\u{E8DC}', self.fuente.subrayado), (Z::Tachado, '\u{EDE0}', self.fuente.tachado)];
+        for (z, g, si) in estilos {
+            self.boton(l, Rect::new(x, y, 32.0, 32.0), z, g, 14.0, true, si);
+            x += 34.0;
+        }
+        x += 6.0;
+        self.boton(l, Rect::new(x, y, 64.0, 32.0), Z::FondoTexto, ' ', 0.0, true, self.fondo_texto);
+        l.texto("Fondo", Rect::new(x, y, 64.0, 32.0), Estilo::new(13.0).centro(), tema::TINTA);
+    }
+
 }
