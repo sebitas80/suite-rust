@@ -547,4 +547,16 @@ impl Paint {
         Respuesta::pintar()
     }
 
+    pub fn cambiar_grosor(&mut self, d: f32) {
+        let h = self.herramienta.grosor();
+        self.grosores[h] = (self.grosores[h] + d).clamp(1.0, 100.0);
+        if self.forma_viva.is_some() {
+            self.redibujar_forma();
+        }
+    }
+
+    pub fn pantalla_completa(&mut self, si: bool) -> Respuesta {
+        self.completa = si;
+        Respuesta::luego(move |v| ventana::pantalla_completa(v, si))
+    }
 }
