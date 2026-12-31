@@ -196,9 +196,9 @@ Escrito en Python y empaquetado en un `.exe`. Elegís qué apps querés y, para 
 | App | Qué hace al reemplazar | Permisos |
 |---|---|---|
 | Administrador de tareas | Ctrl+Mayús+Esc y taskmgr abren este, sin que Windows pregunte cada vez | De administrador, una vez |
-| Explorador de archivos | Las carpetas y Win+E abren este. El escritorio y la barra siguen siendo de Windows | Ninguno |
+| Explorador de archivos | Las carpetas abren este; según la versión de Windows, Win+E puede seguir abriendo el de Windows. El escritorio y la barra no cambian | Ninguno |
 | Fotos, Reproductor y Bloc | Los registra; vos los elegís como predeterminados en Configuración (Windows lo exige) | Ninguno |
-| Calculadora | La tecla de calculadora del teclado abre esta (sin probar en un teclado real) | Ninguno |
+| Calculadora | La tecla de calculadora del teclado abre esta | Ninguno |
 
 Recortes, Paint y Configuración van solo **aparte**: no hay forma de que ocupen el lugar de las de Windows sin
 tocar el sistema.
