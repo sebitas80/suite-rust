@@ -616,4 +616,17 @@ impl Bloc {
         }
     }
 
+    fn cortar(&mut self) {
+        if self.p().vista.hay_seleccion() {
+            self.copiar();
+            self.insertar("", Tipo::Otro);
+        }
+    }
+
+    fn pegar(&mut self) {
+        if let Some(s) = campo::pegar(self.hwnd) {
+            self.insertar(&s, Tipo::Otro);
+        }
+    }
+
 }
