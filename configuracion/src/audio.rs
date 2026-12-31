@@ -66,3 +66,28 @@ fn hacer_predeterminado(flujo: EDataFlow, id: &str) {
         (0..3).all(|rol| poner(politica.as_raw(), PCWSTR(id.as_ptr()), rol).is_ok())
     });
 }
+
+/// El dispositivo predeterminado de un flujo: cuál usar, volumen y silencio.
+fn bloque(flujo: EDataFlow, titulo_lista: &str, icono: char) -> Vec<Fila> {
+    let todos = dispositivos(flujo);
+    let Some(actual) = predeterminado(flujo) else {
+        return vec![valor(icono, "No hay ningún dispositivo", "")];
+    };
+    let id = id_de(&actual);
+    let elegida = todos.iter().position(|d| d.0 == id);
+    let nombres = todos.iter().map(|d| d.1.clone()).collect();
+    let ids: Vec<String> = todos.into_iter().map(|d| d.0).collect();
+    let mut f = vec![lista(icono, titulo_lista, "", nombres, elegida, move |i| hacer_predeterminado(flujo, &ids[i]))];
+    let Ok(v) = (unsafe { actual.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None) }) else { return f };
+    let clave = format!("audio:{}", flujo.0);
+    let nivel = cambios::falso(&format!("{clave}:volumen")).and_then(|x| x.parse().ok()).unwrap_or_else(|| (unsafe { v.GetMasterVolumeLevelScalar() }.unwrap_or(0.0) * 100.0).round() as i32);
+    let mudo = cambios::falso(&format!("{clave}:mudo")).map_or_else(|| unsafe { v.GetMute() }.is_ok_and(|m| m.as_bool()), |x| x == "true");
+    let (v2, c2) = (v.clone(), clave.clone());
+    f.push(deslizador(if mudo { '\u{E74F}' } else { '\u{E767}' }, "Volumen", "", (0, 100), nivel, "", move |n| {
+        cambios::aplicar(&format!("{c2}:volumen"), n, || unsafe { v2.SetMasterVolumeLevelScalar(n as f32 / 100.0, std::ptr::null()).is_ok() });
+    }));
+    f.push(interruptor('\u{E74F}', "Silenciar", "", mudo, move |si| {
+        cambios::aplicar(&format!("{clave}:mudo"), si, || unsafe { v.SetMute(si, std::ptr::null()).is_ok() });
+    }));
+    f
+}
