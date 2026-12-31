@@ -40,3 +40,22 @@ pub struct Zona {
     pub x1: i32,
     pub y1: i32,
 }
+
+impl Zona {
+    pub fn nueva(x: i32, y: i32, ancho: i32, alto: i32) -> Zona {
+        Zona { x0: x, y0: y, x1: x + ancho, y1: y + alto }
+    }
+
+    /// La caja de unos puntos, con `margen` alrededor.
+    pub fn de_puntos(puntos: &[(f32, f32)], margen: f32) -> Zona {
+        if puntos.is_empty() {
+            return Zona::default();
+        }
+        let mut c = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+        for p in puntos {
+            c = (c.0.min(p.0), c.1.min(p.1), c.2.max(p.0), c.3.max(p.1));
+        }
+        Zona { x0: (c.0 - margen).floor() as i32, y0: (c.1 - margen).floor() as i32, x1: (c.2 + margen).ceil() as i32 + 1, y1: (c.3 + margen).ceil() as i32 + 1 }
+    }
+
+}
