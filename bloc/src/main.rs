@@ -1351,4 +1351,117 @@ impl App for Bloc {
         self.poner_titulo();
     }
 
+    fn evento(&mut self, e: Evento, v: &Ventana) -> Respuesta {
+        match e {
+            Evento::Mover { x, y } => self.mover(x, y),
+            Evento::Salio => Respuesta::si(self.zonas.mover(-1.0, -1.0)),
+            Evento::Pulsar { x, y } => self.pulsar(x, y, v),
+            Evento::DobleClic { x, y } => {
+                if self.menu.is_none() && self.en_texto(x, y) {
+                    let p = &mut self.pestanas[self.activa];
+                    self.editor.apuntar(&p.texto, &mut p.vista, x, y, false);
+                    let (a, b) = p.texto.palabra_en(p.vista.cursor);
+                    p.vista.seleccionar(a, b);
+                    self.doble = Some((Instant::now(), x, y));
+                    return Respuesta::pintar();
+                }
+                self.pulsar(x, y, v)
+            }
+            Evento::Soltar { .. } => {
+                self.arrastre = None;
+                self.barra.soltar();
+                Respuesta::pintar()
+            }
+            Evento::Derecho { x, y } => self.derecho(x, y),
+            Evento::Central { x, y } => match self.zonas.en(x, y) {
+                Some(Z::Pestana(i) | Z::Cerrar(i)) => self.pedir_cierre(i, Seguir::Quitar),
+                _ => Respuesta::nada(),
+            },
+            Evento::Rueda { pasos, .. } => {
+                if self.menu.is_some() {
+                    return Respuesta::nada();
+                }
+                if self.en_pagina {
+                    return Respuesta::si(self.pagina.desplazamiento.rueda(pasos));
+                }
+                if ventana::ctrl_pulsado() {
+                    let z = if pasos > 0.0 { self.ajustes.zoom + 10 } else { self.ajustes.zoom.saturating_sub(10) };
+                    self.zoom(z);
+                } else if !self.ajustes.ajuste && ventana::mayus_pulsado() {
+                    let maximo = (self.editor.ancho_max - self.editor.area.w + 60.0).max(0.0);
+                    let p = &mut self.pestanas[self.activa];
+                    p.vista.izquierda = (p.vista.izquierda - pasos * 80.0).clamp(0.0, maximo);
+                } else {
+                    let dy = -pasos * 3.0 * self.editor.alto_fila;
+                    let p = &mut self.pestanas[self.activa];
+                    self.editor.desplazar(&p.texto, &mut p.vista, dy);
+                    self.ensuciar();
+                }
+                Respuesta::pintar()
+            }
+            Evento::Tecla { vk, ctrl, mayus } => self.tecla(vk, ctrl, mayus),
+            Evento::TeclaAlt(vk) => {
+                let z = match vk {
+                    0x41 => Z::Archivo,
+                    0x45 => Z::Editar,
+                    0x56 => Z::Ver,
+                    _ => return Respuesta::nada(),
+                };
+                match self.zonas.rect(z) {
+                    Some(r) => {
+                        self.menu = None;
+                        self.pulsar(r.x + 1.0, r.y + 1.0, v)
+                    }
+                    None => Respuesta::nada(),
+                }
+            }
+            Evento::Caracter(c) => {
+                if self.menu.is_some() {
+                    return Respuesta::nada();
+                }
+                if let Some(campo) = &mut self.ir_a {
+                    if c.is_ascii_digit() {
+                        campo.caracter(c);
+                    }
+                    return Respuesta::pintar();
+                }
+                if self.en_campo() {
+                    self.escribir_en_busqueda(|campo| campo.caracter(c));
+                } else if !self.en_pagina {
+                    let mut letra = [0u8; 4];
+                    self.insertar(c.encode_utf8(&mut letra), Tipo::Escribir);
+                }
+                Respuesta::pintar()
+            }
+            Evento::Temporizador => {
+                self.parpadeo = !self.parpadeo;
+                if let Some(desde) = self.sucio
+                    && (desde.elapsed() > Duration::from_millis(700) || self.anotado.elapsed() > Duration::from_secs(5))
+                {
+                    self.anotar();
+                }
+                if self.aviso.as_ref().is_some_and(|a| a.1.elapsed() > Duration::from_secs(4)) {
+                    self.aviso = None;
+                }
+                Respuesta::pintar()
+            }
+            Evento::Activada(activa) => {
+                self.con_foco = activa;
+                self.parpadeo = true;
+                if activa {
+                    self.aplicar_tema();
+                }
+                Respuesta::pintar()
+            }
+            Evento::Desactivada => {
+                self.menu = None;
+                self.arrastre = None;
+                self.anotar();
+                Respuesta::pintar()
+            }
+            Evento::Refrescar => self.al_volver(),
+            Evento::Aviso(_) => Respuesta::nada(),
+        }
+    }
+
 }
