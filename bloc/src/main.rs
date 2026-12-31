@@ -1464,4 +1464,18 @@ impl App for Bloc {
         }
     }
 
+    fn es_arrastre(&self, x: f32, y: f32) -> bool {
+        y < PESTANAS && self.menu.is_none() && self.zonas.en(x, y).is_none()
+    }
+
+    fn intervalo(&self) -> u32 {
+        if self.con_foco {
+            530
+        } else if self.sucio.is_some() || self.aviso.is_some() {
+            1000
+        } else {
+            0
+        }
+    }
+
 }
