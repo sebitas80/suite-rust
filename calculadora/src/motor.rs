@@ -855,4 +855,25 @@ impl Calc {
         }
     }
 
+    fn cambiar_signo(&mut self) {
+        if let Some(e) = &mut self.entrada {
+            // Escribiendo el exponente, cambia el signo del exponente.
+            if let Some(i) = e.find('e') {
+                let signo = if e[i + 1..].starts_with('-') { "+" } else { "-" };
+                let resto = e[i + 1..].trim_start_matches(['+', '-']).to_string();
+                *e = format!("{}e{signo}{resto}", &e[..i]);
+            } else if e != "0" {
+                *e = e.strip_prefix('-').map_or_else(|| format!("-{e}"), str::to_string);
+            }
+            return;
+        }
+        if self.valor.es_cero() {
+            return;
+        }
+        let x = self.actual();
+        let negado = if self.modo == Modo::Programador { Num::entero(self.envolver(-self.a_entero(&x)) as i64) } else { x.negado() };
+        let texto = format!("negate({})", self.texto_operando());
+        self.poner_operando(negado, Some(texto));
+    }
+
 }
