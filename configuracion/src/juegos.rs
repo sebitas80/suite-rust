@@ -215,3 +215,21 @@ fn audio() -> Vec<Fila> {
         crate::filas::pagina('\u{E767}', "Volumen y dispositivos", "", "sistema/sonido"),
     ]
 }
+
+/// Un interruptor sobre el bit `marca` de una de las estructuras de accesibilidad.
+fn bit<T: ConTamano + 'static>(icono: char, titulo: &str, detalle: &str, acciones: (SYSTEM_PARAMETERS_INFO_ACTION, SYSTEM_PARAMETERS_INFO_ACTION), marca: u32, campo: fn(&mut T) -> &mut u32) -> Fila {
+    let (lee, escribe) = acciones;
+    let mut s = T::nueva();
+    cambios::spi_leer(lee, size_of::<T>() as u32, &mut s);
+    if let Some(v) = cambios::spi_falso(lee).and_then(|v| v.parse().ok()) {
+        *campo(&mut s) = v;
+    }
+    let si = *campo(&mut s) & marca != 0;
+    interruptor(icono, titulo, detalle, si, move |si| {
+        let mut n = s;
+        let c = campo(&mut n);
+        *c = if si { *c | marca } else { *c & !marca };
+        let marcas = *c;
+        cambios::spi_estructura(escribe, size_of::<T>() as u32, &mut n, marcas);
+    })
+}
