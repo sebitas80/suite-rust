@@ -206,3 +206,19 @@ pub struct Bloc {
     raton: (f32, f32),
     titulo: String,
 }
+
+fn mismo(a: &Path, b: &Path) -> bool {
+    a.as_os_str().eq_ignore_ascii_case(b.as_os_str())
+}
+
+fn fecha_y_hora() -> String {
+    let (mut hora, mut fecha) = ([0u16; 64], [0u16; 64]);
+    let (h, f) = unsafe {
+        (
+            GetTimeFormatEx(PCWSTR::null(), TIME_NOSECONDS, None, PCWSTR::null(), Some(&mut hora)),
+            GetDateFormatEx(PCWSTR::null(), DATE_SHORTDATE, None, PCWSTR::null(), Some(&mut fecha), PCWSTR::null()),
+        )
+    };
+    let texto = |b: &[u16], n: i32| String::from_utf16_lossy(&b[..(n.max(1) - 1) as usize]);
+    format!("{} {}", texto(&hora, h), texto(&fecha, f))
+}
