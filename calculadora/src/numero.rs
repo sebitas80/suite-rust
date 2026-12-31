@@ -513,4 +513,15 @@ impl Num {
         suma.por(&Num::entero(8))
     }
 
+    pub fn arcoseno(&self) -> Resultado {
+        let uno = Num::entero(1);
+        match self.abs().comparar(&uno) {
+            Ordering::Greater => Err(Error::Invalida),
+            Ordering::Equal => {
+                let r = Num::pi().entre(&Num::entero(2))?;
+                Ok(if self.neg { r.negado() } else { r })
+            }
+            Ordering::Less => self.entre(&uno.restar(&self.por(self)?)?.raiz()?)?.arcotangente(),
+        }
+    }
 }
