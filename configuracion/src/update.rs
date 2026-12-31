@@ -129,3 +129,26 @@ fn historial() -> Vec<Fila> {
             .collect(),
     }
 }
+
+fn hora_activa(titulo: &str, nombre: &'static str, por_defecto: u32) -> Fila {
+    let actual = cambios::leer_u32(Raiz::Equipo, AJUSTES, nombre).unwrap_or(por_defecto);
+    let horas = (0..24).map(|h| format!("{h:02}:00")).collect();
+    lista('\u{E823}', titulo, "Pide permiso de administrador", horas, Some(actual.min(23) as usize), move |i| {
+        cambios::poner_u32(Raiz::Equipo, AJUSTES, nombre, i as u32);
+    })
+}
+
+fn opciones() -> Vec<Fila> {
+    vec![
+        reg_equipo('\u{E895}', "Recibir las últimas actualizaciones apenas salgan", "", AJUSTES, "IsContinuousInnovationOptedIn", (1, 0), false),
+        reg_equipo('\u{E710}', "Actualizar también otros productos de Microsoft", "Office y demás junto con Windows", AJUSTES, "AllowMUUpdateService", (1, 0), false),
+        reg_equipo('\u{E7BA}', "Avisar cuando haga falta reiniciar", "", AJUSTES, "RestartNotificationsAllowed2", (1, 0), false),
+        reg_equipo('\u{E704}', "Descargar por conexiones de uso medido", "Puede consumir datos del plan", AJUSTES, "AllowAutoWindowsUpdateDownloadOverMeteredNetwork", (1, 0), false),
+        reg_equipo('\u{E945}', "Ponerse al día lo antes posible", "Reinicia apenas termina, aunque sea en horas activas", AJUSTES, "IsExpedited", (1, 0), false),
+        grupo("Horas activas (no se reinicia solo en ese rato)"),
+        hora_activa("Desde", "ActiveHoursStart", 8),
+        hora_activa("Hasta", "ActiveHoursEnd", 17),
+        original('\u{E823}', "Horas activas automáticas", "Según cuándo usás el equipo", "ms-settings:windowsupdate-activehours"),
+        original('\u{E72D}', "Optimización de distribución", "Descargar de otros equipos de tu red", "ms-settings:delivery-optimization"),
+    ]
+}
