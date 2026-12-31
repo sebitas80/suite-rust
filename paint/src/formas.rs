@@ -208,3 +208,25 @@ pub fn curva(a: (f32, f32), c: (f32, f32), d: (f32, f32), b: (f32, f32)) -> Vec<
         })
         .collect()
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn todas_caben_en_el_rectangulo() {
+        for f in Forma::TODAS {
+            for p in unidad(f) {
+                assert!((-0.02..=1.02).contains(&p.0) && (-0.02..=1.02).contains(&p.1), "{f:?} se sale: {p:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn se_estira_al_arrastre() {
+        let p = contorno(Forma::Rectangulo, (10.0, 10.0), (30.0, 20.0));
+        assert_eq!(p, vec![(10.0, 10.0), (30.0, 10.0), (30.0, 20.0), (10.0, 20.0)]);
+        let c = curva((0.0, 0.0), (0.0, 10.0), (10.0, 10.0), (10.0, 0.0));
+        assert_eq!((c[0], c[64]), ((0.0, 0.0), (10.0, 0.0)));
+    }
+}
