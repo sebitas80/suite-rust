@@ -108,3 +108,23 @@ pub enum Z {
     Opcion(usize),
     Visor,
 }
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Flotante {
+    Trigonometria,
+    Funciones,
+    Bits,
+    Desplazamiento,
+}
+
+/// Lista desplegable abierta.
+pub struct Lista {
+    pub para: Z,
+    pub opciones: Vec<String>,
+    pub actual: usize,
+    pub desp: Desplazamiento,
+    /// De dónde sale.
+    pub ancla: Rect,
+    /// Dónde quedó (se mide al pintar).
+    pub rect: Rect,
+}
