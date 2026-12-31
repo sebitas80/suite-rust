@@ -219,4 +219,23 @@ impl Paint {
         self.miniaturas.clear();
     }
 
+    fn tomar_color(&mut self, p: (f32, f32), derecho: bool) {
+        let (x, y) = (p.0.floor() as i32, p.1.floor() as i32);
+        if !self.doc.entera().contiene(x, y) {
+            return;
+        }
+        let i = (y * self.doc.ancho() + x) as usize * 4;
+        let d = &self.doc.vista.px.datos;
+        let color = u32::from_le_bytes([d[i], d[i + 1], d[i + 2], 0]);
+        if derecho {
+            self.color2 = color;
+        } else {
+            self.color1 = color;
+        }
+        // Como en Paint, se vuelve a lo que se estaba usando.
+        self.herramienta = self.anterior;
+    }
+
+    // ---------- formas ----------
+
 }
