@@ -347,4 +347,20 @@ impl Bloc {
         self.aviso = Some((texto.into(), Instant::now()));
     }
 
+    fn nueva(&mut self) {
+        let id = self.siguiente_id;
+        self.siguiente_id += 1;
+        self.pestanas.push(Pestana::nueva(id));
+        self.ir_pestana(self.pestanas.len() - 1);
+        self.ensuciar();
+    }
+
+    fn ir_pestana(&mut self, i: usize) {
+        self.activa = i.min(self.pestanas.len() - 1);
+        self.editor.olvidar();
+        self.en_pagina = false;
+        self.parpadeo = true;
+        self.ensuciar();
+    }
+
 }
