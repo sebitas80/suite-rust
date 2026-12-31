@@ -53,6 +53,16 @@
                                                },
                                       "como":  "Una ventana en C:\\Windows\\Web. En Windows es lo que crece explorer.exe al abrirla.",
                                       "disco_original":  null
-                                  }
+                                  },
+                   "bloc":  {
+                                "disco_rust":  0.56,
+                                "original":  null,
+                                "rust":  {
+                                             "cpu":  0,
+                                             "memoria":  3.8
+                                         },
+                                "como":  "La de Rust recién abierta. La de Windows no se midió: al abrirla vuelve a mostrar tus pestañas.",
+                                "disco_original":  17.7
+                            }
                }
 }
