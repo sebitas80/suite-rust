@@ -204,3 +204,27 @@ fn impresoras() -> Vec<Fila> {
     }
     f
 }
+
+// ---------- cámaras ----------
+
+static CAMARAS: fondo::Guardado<Vec<String>> = fondo::Guardado::nuevo();
+
+fn camaras() -> Vec<Fila> {
+    let v = CAMARAS.pedir(|| {
+        let mut v = Vec::new();
+        if let Ok(todas) = DeviceInformation::FindAllAsyncDeviceClass(DeviceClass::VideoCapture).and_then(|o| o.join()) {
+            for d in todas {
+                v.extend(d.Name().map(|n| n.to_string()));
+            }
+        }
+        v
+    });
+    let mut f = match v {
+        None => vec![valor('\u{E895}', "Buscando…", "")],
+        Some(v) if v.is_empty() => vec![valor('\u{E722}', "No hay cámaras conectadas", "")],
+        Some(v) => v.into_iter().map(|n| original('\u{E722}', n, "Brillo, contraste y efectos", "ms-settings:camera")).collect(),
+    };
+    f.push(boton('\u{E72C}', "Actualizar la lista", "", "Actualizar", || CAMARAS.olvidar()));
+    f.push(pagina_de_permiso("webcam", "Qué aplicaciones pueden usar la cámara"));
+    f
+}
