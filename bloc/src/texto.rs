@@ -177,4 +177,14 @@ impl Texto {
         Texto { lineas, salto, letras, hechos: Vec::new(), deshechos: Vec::new(), guardado: Some(0), cortado: false, version: 0 }
     }
 
+    pub fn lineas(&self) -> &[Linea] {
+        &self.lineas
+    }
+    pub fn linea(&self, i: usize) -> &str {
+        &self.lineas[i].texto
+    }
+    pub fn fin(&self) -> Pos {
+        let i = self.lineas.len() - 1;
+        Pos { linea: i, col: self.lineas[i].texto.len() }
+    }
 }
