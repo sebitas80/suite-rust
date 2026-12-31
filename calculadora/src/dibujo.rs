@@ -75,3 +75,25 @@ fn celda(area: Rect, columnas: usize, filas: usize, c: usize, f: usize) -> Rect 
     let (w, h) = ((area.w - 2.0 * (columnas - 1) as f32) / columnas as f32, (area.h - 2.0 * (filas - 1) as f32) / filas as f32);
     Rect::new(area.x + c as f32 * (w + 2.0), area.y + f as f32 * (h + 2.0), w, h)
 }
+
+/// El tamaño de letra más grande (entre `minimo` y `maximo`) con el que el texto entra.
+fn ajustar(l: &Lienzo, texto: &str, estilo: Estilo, minimo: f32, maximo: f32, ancho: f32) -> Estilo {
+    let medido = l.ancho_texto(texto, Estilo { tam: maximo, ..estilo });
+    let tam = if medido > ancho { (maximo * ancho / medido).floor().max(minimo) } else { maximo };
+    Estilo { tam, ..estilo }
+}
+
+/// Si no entra, se ve el final.
+fn cola(l: &Lienzo, texto: &str, estilo: Estilo, ancho: f32) -> String {
+    if l.ancho_texto(texto, estilo) <= ancho {
+        return texto.to_string();
+    }
+    let letras: Vec<char> = texto.chars().collect();
+    let (mut desde, mut hasta) = (0, letras.len());
+    while desde < hasta {
+        let medio = (desde + hasta) / 2;
+        let t: String = std::iter::once('…').chain(letras[medio..].iter().copied()).collect();
+        if l.ancho_texto(&t, estilo) <= ancho { hasta = medio } else { desde = medio + 1 }
+    }
+    std::iter::once('…').chain(letras[desde..].iter().copied()).collect()
+}
