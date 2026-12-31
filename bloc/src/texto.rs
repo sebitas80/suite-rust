@@ -18,3 +18,14 @@ pub enum Salto {
     /// El último renglón no lleva salto.
     Nada,
 }
+
+impl Salto {
+    pub fn texto(self) -> &'static str {
+        match self {
+            Salto::CrLf => "\r\n",
+            Salto::Lf => "\n",
+            Salto::Cr => "\r",
+            Salto::Nada => "",
+        }
+    }
+}
