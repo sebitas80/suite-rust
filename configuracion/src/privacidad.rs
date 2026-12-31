@@ -109,3 +109,16 @@ fn general() -> Vec<Fila> {
         reg('\u{E71D}', "Instalar solas las aplicaciones sugeridas", "", CONTENIDO, "SilentInstalledAppsEnabled", true),
     ]
 }
+
+fn entrada() -> Vec<Fila> {
+    let si = cambios::leer_u32(Raiz::Usuario, ENTRADA, "RestrictImplicitInkCollection") != Some(1);
+    vec![
+        interruptor('\u{EDFB}', "Diccionario personal de escritura a mano y teclado", "Las palabras que usás, para sugerirlas mejor", si, |si| {
+            cambios::poner_u32(Raiz::Usuario, ENTRADA, "RestrictImplicitInkCollection", u32::from(!si));
+            cambios::poner_u32(Raiz::Usuario, ENTRADA, "RestrictImplicitTextCollection", u32::from(!si));
+            cambios::poner_u32(Raiz::Usuario, &format!(r"{ENTRADA}\TrainedDataStore"), "HarvestContacts", u32::from(si));
+            cambios::poner_u32(Raiz::Usuario, r"Software\Microsoft\Personalization\Settings", "AcceptedPrivacyPolicy", u32::from(si));
+        }),
+        reg('\u{E9D9}', "Mejorar el reconocimiento con lo que escribís", "Enviar datos a Microsoft", r"Software\Microsoft\Input\TIPC", "Enabled", false),
+    ]
+}
