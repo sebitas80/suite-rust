@@ -186,3 +186,13 @@ fn paises() -> Vec<(i32, String)> {
     v.sort_by_key(|p| p.1.to_lowercase());
     v
 }
+
+fn pais_actual() -> i32 {
+    cambios::falso("pais").and_then(|v| v.parse().ok()).unwrap_or_else(|| unsafe { GetUserGeoID(GEOCLASS_NATION) })
+}
+
+/// Guarda un formato de la región (`SetLocaleInfoW`).
+fn poner_formato(tipo: u32, nombre: &str, valor: &str) {
+    cambios::aplicar(&format!("formato:{nombre}"), valor, || unsafe { SetLocaleInfoW(LOCALE_USER_DEFAULT, tipo, &HSTRING::from(valor)).is_ok() });
+    cambios::avisar("intl");
+}
