@@ -21,16 +21,33 @@ pub struct Pixeles {
 pub struct EnPantalla {
     pub px: Pixeles,
     cache: std::cell::RefCell<Option<(u64, crate::lienzo::Imagen)>>,
+    /// Lo que cambió en `px` y todavía no se subió: [x0, y0, x1, y1].
+    cambiado: std::cell::Cell<Option<[u32; 4]>>,
 }
 
 impl EnPantalla {
     pub fn nueva(px: Pixeles) -> EnPantalla {
-        EnPantalla { px, cache: Default::default() }
+        EnPantalla { px, cache: Default::default(), cambiado: Default::default() }
+    }
+    /// Avisa que se tocaron los píxeles de esa zona: se vuelven a subir al dibujar.
+    pub fn ensuciar(&self, [x0, y0, x1, y1]: [u32; 4]) {
+        let (x1, y1) = (x1.min(self.px.ancho), y1.min(self.px.alto));
+        if x0 >= x1 || y0 >= y1 {
+            return;
+        }
+        let z = self.cambiado.get().map_or([x0, y0, x1, y1], |a| [a[0].min(x0), a[1].min(y0), a[2].max(x1), a[3].max(y1)]);
+        self.cambiado.set(Some(z));
     }
     pub fn imagen(&self, l: &crate::lienzo::Lienzo) -> Option<crate::lienzo::Imagen> {
         let mut c = self.cache.borrow_mut();
-        if c.as_ref().is_none_or(|p| p.0 != l.generacion()) {
-            *c = l.crear_imagen(self.px.ancho, self.px.alto, &self.px.datos).map(|i| (l.generacion(), i));
+        let cambiado = self.cambiado.take();
+        match c.as_ref().filter(|p| p.0 == l.generacion()) {
+            Some(p) => {
+                if let Some(z) = cambiado {
+                    l.actualizar_imagen(&p.1, &self.px.datos, self.px.ancho, z);
+                }
+            }
+            None => *c = l.crear_imagen(self.px.ancho, self.px.alto, &self.px.datos).map(|i| (l.generacion(), i)),
         }
         c.as_ref().map(|p| p.1.clone())
     }
