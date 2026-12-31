@@ -85,3 +85,20 @@ impl Raiz {
 fn clave(r: Raiz, ruta: &str, nombre: &str) -> String {
     format!(r"reg:{}\{ruta}\{nombre}", r.nombre())
 }
+
+fn leer(r: Raiz, ruta: &str, nombre: &str, tipos: REG_ROUTINE_FLAGS) -> Option<(REG_VALUE_TYPE, Vec<u8>)> {
+    let (ruta, nombre) = (HSTRING::from(ruta), HSTRING::from(nombre));
+    unsafe {
+        let mut largo = 0u32;
+        let mut tipo = REG_VALUE_TYPE::default();
+        if RegGetValueW(r.hkey(), &ruta, &nombre, tipos, Some(&mut tipo), None, Some(&mut largo)) != ERROR_SUCCESS {
+            return None;
+        }
+        let mut d = vec![0u8; largo as usize + 2];
+        if RegGetValueW(r.hkey(), &ruta, &nombre, tipos, Some(&mut tipo), Some(d.as_mut_ptr().cast()), Some(&mut largo)) != ERROR_SUCCESS {
+            return None;
+        }
+        d.truncate(largo as usize);
+        Some((tipo, d))
+    }
+}
