@@ -132,3 +132,31 @@ fn velocidad(bits: u64) -> String {
         format!("{} Mbps", bits / 1_000_000)
     }
 }
+
+fn juntar(v: &[IpAddr], filtro: impl Fn(&&IpAddr) -> bool) -> String {
+    let t = v.iter().filter(filtro).map(IpAddr::to_string).collect::<Vec<_>>().join(", ");
+    if t.is_empty() { "—".into() } else { t }
+}
+
+/// Las filas con los datos de un adaptador.
+fn propiedades(a: &Adaptador) -> Vec<Fila> {
+    let datos = [
+        ("Estado", if a.conectado { "Conectado".to_string() } else { "Desconectado".to_string() }),
+        ("Velocidad del vínculo", velocidad(if a.conectado { a.velocidad } else { 0 })),
+        ("Dirección IPv4", juntar(&a.ips, |i| i.is_ipv4())),
+        ("Dirección IPv6", juntar(&a.ips, |i| i.is_ipv6())),
+        ("Puerta de enlace", juntar(&a.puertas, |_| true)),
+        ("Servidores DNS", juntar(&a.dns, |i| i.is_ipv4())),
+        ("Dirección física (MAC)", if a.mac.is_empty() { "—".into() } else { a.mac.clone() }),
+        ("Adaptador", a.descripcion.clone()),
+    ];
+    let copiar = datos.iter().map(|(k, v)| format!("{k}: {v}")).collect::<Vec<_>>().join("\r\n");
+    let mut f: Vec<Fila> = datos.into_iter().map(|(k, v)| valor('\u{E946}', k, v)).collect();
+    f.push(boton('\u{E8C8}', "Copiar las propiedades", "", "Copiar", move || {
+        cambios::aplicar("portapapeles", "red", || {
+            kit::campo::copiar(&copiar, crate::hwnd());
+            true
+        });
+    }));
+    f
+}
