@@ -157,4 +157,15 @@ impl Num {
     pub fn magnitud(&self) -> i32 {
         if self.es_cero() { 0 } else { self.exp + self.d.len() as i32 - 1 }
     }
+    pub fn es_entero(&self) -> bool {
+        self.es_cero() || self.exp >= 0
+    }
+
+    pub fn negado(&self) -> Num {
+        Num { neg: !self.neg && !self.es_cero(), ..self.clone() }
+    }
+    pub fn abs(&self) -> Num {
+        Num { neg: false, ..self.clone() }
+    }
+
 }
