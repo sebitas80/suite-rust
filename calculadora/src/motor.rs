@@ -371,4 +371,13 @@ impl Calc {
         salida
     }
 
+    /// La cuenta de arriba.
+    pub fn expresion(&self) -> String {
+        let mut partes = self.partes.clone();
+        if let Some(o) = self.operando.as_ref().filter(|o| !o.is_empty()) {
+            partes.push(o.clone());
+        }
+        partes.join(" ")
+    }
+
 }
