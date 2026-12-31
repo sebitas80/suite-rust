@@ -187,4 +187,23 @@ impl Texto {
         let i = self.lineas.len() - 1;
         Pos { linea: i, col: self.lineas[i].texto.len() }
     }
+    /// Caracteres del documento; cada salto cuenta uno.
+    pub fn letras(&self) -> usize {
+        self.letras
+    }
+    pub fn todo(&self) -> String {
+        self.lineas.iter().flat_map(|l| [l.texto.as_str(), l.salto.texto()]).collect()
+    }
+
+    /// La posición válida más cercana (dentro del texto y al principio de una letra).
+    pub fn valida(&self, p: Pos) -> Pos {
+        let linea = p.linea.min(self.lineas.len() - 1);
+        let s = &self.lineas[linea].texto;
+        let mut col = p.col.min(s.len());
+        while !s.is_char_boundary(col) {
+            col -= 1;
+        }
+        Pos { linea, col }
+    }
+
 }
