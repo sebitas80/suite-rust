@@ -37,3 +37,15 @@ pub fn cargar(id: &str) -> Vec<Fila> {
     filas.extend(hijas);
     filas
 }
+
+fn inicio() -> Vec<Fila> {
+    let mut f = sistema::resumen();
+    f.push(grupo("Ajustes que más se usan"));
+    for id in ["sistema/pantalla", "sistema/sonido", "dispositivos/bluetooth", "red/wifi", "personalizacion/fondo", "apps/instaladas", "cuentas/informacion", "update/historial"] {
+        if let Some(p) = indice::PAGINAS.iter().find(|p| p.0 == id) {
+            f.push(pagina(p.2, p.1, p.3, p.0));
+        }
+    }
+    f.push(original('\u{E713}', "Abrir la Configuración de Windows", "La original, por si falta algo", "ms-settings:"));
+    f
+}
