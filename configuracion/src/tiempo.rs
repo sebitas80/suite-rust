@@ -246,3 +246,20 @@ fn idioma() -> Vec<Fila> {
     }));
     f
 }
+
+// ---------- escritura y voz ----------
+
+fn escritura() -> Vec<Fila> {
+    vec![
+        grupo("Teclado táctil y físico"),
+        reg('\u{E8E3}', "Autocorregir las palabras mal escritas", "", TECLADO, "EnableAutocorrection", true),
+        reg('\u{E73E}', "Resaltar las palabras mal escritas", "", TECLADO, "EnableSpellchecking", true),
+        reg('\u{E765}', "Mostrar sugerencias de texto al escribir", "En el teclado táctil", TECLADO, "EnableTextPrediction", true),
+        reg('\u{E765}', "Sugerencias de texto en el teclado físico", "", ENTRADA, "EnableHwkbTextPrediction", false),
+        reg('\u{E8E3}', "Sugerencias de texto en varios idiomas", "Según los idiomas instalados", ENTRADA, "MultilingualEnabled", false),
+        reg('\u{E8E3}', "Agregar un espacio después de elegir una sugerencia", "", TECLADO, "EnablePredictionSpaceInsertion", true),
+        reg('\u{E8E3}', "Punto y espacio al tocar dos veces la barra", "", TECLADO, "EnableDoubleTapSpace", true),
+        reg('\u{E720}', "Tecla de dictado en el teclado táctil", "", ENTRADA, "IsVoiceTypingKeyEnabled", true),
+        original('\u{E713}', "Más opciones de escritura", "Diccionario y atajos", "ms-settings:typing"),
+    ]
+}
