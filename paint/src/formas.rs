@@ -55,4 +55,31 @@ impl Forma {
         Forma::Rayo,
     ];
 
+    pub fn nombre(self) -> &'static str {
+        match self {
+            Forma::Linea => "Línea",
+            Forma::Curva => "Curva",
+            Forma::Ovalo => "Óvalo",
+            Forma::Rectangulo => "Rectángulo",
+            Forma::Redondeado => "Rectángulo redondeado",
+            Forma::Poligono => "Polígono",
+            Forma::Triangulo => "Triángulo",
+            Forma::TrianguloRectangulo => "Triángulo rectángulo",
+            Forma::Rombo => "Rombo",
+            Forma::Pentagono => "Pentágono",
+            Forma::Hexagono => "Hexágono",
+            Forma::FlechaDerecha => "Flecha derecha",
+            Forma::FlechaIzquierda => "Flecha izquierda",
+            Forma::FlechaArriba => "Flecha arriba",
+            Forma::FlechaAbajo => "Flecha abajo",
+            Forma::Estrella4 => "Estrella de cuatro puntas",
+            Forma::Estrella5 => "Estrella de cinco puntas",
+            Forma::Estrella6 => "Estrella de seis puntas",
+            Forma::GloboRedondeado => "Llamada rectangular redondeada",
+            Forma::GloboOvalado => "Llamada ovalada",
+            Forma::GloboNube => "Llamada de nube",
+            Forma::Corazon => "Corazón",
+            Forma::Rayo => "Rayo",
+        }
+    }
 }
