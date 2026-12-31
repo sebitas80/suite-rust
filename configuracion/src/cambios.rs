@@ -119,3 +119,15 @@ pub fn leer_texto(r: Raiz, ruta: &str, nombre: &str) -> Option<String> {
     let w: Vec<u16> = d.chunks_exact(2).map(|p| u16::from_le_bytes([p[0], p[1]])).collect();
     Some(String::from_utf16_lossy(&w).trim_end_matches('\0').to_string())
 }
+
+pub fn leer_bytes(r: Raiz, ruta: &str, nombre: &str) -> Option<Vec<u8>> {
+    if let Some(v) = falso(&clave(r, ruta, nombre)) {
+        return Some(v.split(',').filter_map(|x| x.parse().ok()).collect());
+    }
+    Some(leer(r, ruta, nombre, RRF_RT_REG_BINARY)?.1)
+}
+
+fn escribir(r: Raiz, ruta: &str, nombre: &str, tipo: REG_VALUE_TYPE, datos: &[u8]) -> bool {
+    let (ruta, nombre) = (HSTRING::from(ruta), HSTRING::from(nombre));
+    unsafe { RegSetKeyValueW(r.hkey(), &ruta, &nombre, tipo.0, Some(datos.as_ptr().cast()), datos.len() as u32) == ERROR_SUCCESS }
+}
