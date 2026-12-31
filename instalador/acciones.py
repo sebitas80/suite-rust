@@ -179,10 +179,14 @@ class Cambios:
 
     def __init__(self, lista=None):
         self.lista = lista if lista is not None else []
+        # Claves que creó otra pieza ya instalada: quien las use también las anota, así las borra
+        # la última que se quite (mientras quede algo adentro no se tocan).
+        self.compartidas = {k for p in leer_diario().values() for c in p.get("cambios", []) if c["t"] == "valor" for k in c["creadas"]}
 
     def valor(self, clave, nombre, dato, tipo=winreg.REG_SZ):
         partes = clave.split("\\")
-        creadas = ["\\".join(partes[:i]) for i in range(1, len(partes) + 1) if not existe_clave("HKCU", "\\".join(partes[:i]))]
+        rutas = ["\\".join(partes[:i]) for i in range(1, len(partes) + 1)]
+        creadas = [r for r in rutas if r in self.compartidas or not existe_clave("HKCU", r)]
         antes = leer("HKCU", clave, nombre)
         poner("HKCU", clave, nombre, dato, tipo)
         self.lista.append({"t": "valor", "c": clave, "n": nombre, "antes": _a_json(antes), "creadas": creadas,
