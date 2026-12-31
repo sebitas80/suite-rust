@@ -94,4 +94,25 @@ impl Paint {
         self.dibujar_barras(l, r);
     }
 
+    fn dibujar_cuadricula(&self, l: &Lienzo, r: Rect) {
+        let a = self.area;
+        let k = self.k();
+        // Acercado se marca cada píxel; si no, cada diez.
+        let paso = if self.zoom >= 4.0 { 1 } else { 10 };
+        let color = Color::alfa(0x808080, 0.55);
+        let primero = |desde: f32, inicio: f32| (((desde - inicio) / (k * paso as f32)).floor() as i32).max(0) * paso;
+        let mut x = primero(a.x, r.x);
+        while x <= self.doc.ancho() && r.x + x as f32 * k <= a.derecha() {
+            let px = (r.x + x as f32 * k).round() + 0.5;
+            l.linea(px, r.y.max(a.y), px, r.abajo().min(a.abajo()), color, 1.0 / self.escala);
+            x += paso;
+        }
+        let mut y = primero(a.y, r.y);
+        while y <= self.doc.alto() && r.y + y as f32 * k <= a.abajo() {
+            let py = (r.y + y as f32 * k).round() + 0.5;
+            l.linea(r.x.max(a.x), py, r.derecha().min(a.derecha()), py, color, 1.0 / self.escala);
+            y += paso;
+        }
+    }
+
 }
