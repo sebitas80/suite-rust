@@ -243,3 +243,28 @@ fn elegir_programa(extension: &str) {
         unsafe { SHOpenWithDialog(Some(crate::hwnd()), &info).is_ok() }
     });
 }
+
+fn predeterminadas() -> Vec<Fila> {
+    const TIPOS: [(&str, &str, char); 10] = [
+        (".pdf", "Documentos PDF", '\u{EA90}'),
+        (".jpg", "Fotos JPG", '\u{EB9F}'),
+        (".png", "Imágenes PNG", '\u{EB9F}'),
+        (".mp4", "Videos MP4", '\u{E714}'),
+        (".mkv", "Videos MKV", '\u{E714}'),
+        (".mp3", "Música MP3", '\u{E8D6}'),
+        (".txt", "Archivos de texto", '\u{E8A5}'),
+        (".zip", "Archivos ZIP", '\u{E8B7}'),
+        (".htm", "Páginas guardadas", '\u{E774}'),
+        (".docx", "Documentos de Word", '\u{E8A5}'),
+    ];
+    let mut f = vec![
+        original('\u{E7AC}', "Elegir por aplicación o por tipo", "Todas las opciones de Windows", "ms-settings:defaultapps"),
+        original('\u{E774}', "Navegador web", format!("Ahora: {}", abre("http")), "ms-settings:defaultapps"),
+        original('\u{E715}', "Correo", format!("Ahora: {}", abre("mailto")), "ms-settings:defaultapps"),
+        grupo("Por tipo de archivo"),
+    ];
+    for (ext, nombre, glifo) in TIPOS {
+        f.push(boton(glifo, format!("{nombre} ({ext})"), abre(ext), "Cambiar", move || elegir_programa(ext)));
+    }
+    f
+}
