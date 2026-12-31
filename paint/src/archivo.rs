@@ -69,4 +69,14 @@ impl Paint {
         }
     }
 
+    /// Hace `s`, preguntando antes si se perderían cambios.
+    pub fn puede_perder(&mut self, s: Siguiente) -> Respuesta {
+        self.asentar();
+        if !self.doc.modificado() {
+            return self.seguir(s);
+        }
+        let (salida, texto) = (self.elegido.clone(), format!("¿Quieres guardar los cambios en {}?", self.nombre()));
+        Respuesta::luego(move |v| *salida.borrow_mut() = Some(Elegido::Pregunta(shell::preguntar_guardar(v, "Paint", &texto), s)))
+    }
+
 }
