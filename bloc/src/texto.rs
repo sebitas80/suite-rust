@@ -383,4 +383,22 @@ impl Texto {
         Pos { linea: p.linea, col }
     }
 
+    pub fn siguiente(&self, p: Pos) -> Pos {
+        let s = &self.lineas[p.linea].texto;
+        if p.col >= s.len() {
+            return if p.linea + 1 < self.lineas.len() { Pos { linea: p.linea + 1, col: 0 } } else { p };
+        }
+        let mut letras = s[p.col..].chars();
+        let mut col = p.col + letras.next().map_or(0, char::len_utf8);
+        let mut unir = false;
+        for c in letras {
+            if !combinante(c) && !unir {
+                break;
+            }
+            unir = c == '\u{200D}';
+            col += c.len_utf8();
+        }
+        Pos { linea: p.linea, col }
+    }
+
 }
