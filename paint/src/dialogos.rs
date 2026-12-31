@@ -33,3 +33,16 @@ fn recuadro(l: &Lienzo, c: Rect, campo: &mut Campo, ayuda: &str, acento: Color) 
     }
     campo.pintar(l, Rect::new(c.x + RELLENO, c.y, c.w - 2.0 * RELLENO, c.h), ayuda, acento);
 }
+
+fn numero(c: &Campo) -> Option<f32> {
+    c.cadena().trim().replace(',', ".").parse().ok().filter(|n: &f32| n.is_finite())
+}
+
+impl Paint {
+    pub fn abrir_tamano(&mut self) {
+        let mut campos = [campo(100), campo(100), campo(0), campo(0)];
+        campos[0].enfocado = true;
+        self.dialogo = Some(Dialogo::Tamano { campos, pixeles: false, proporcion: true, foco: 0 });
+    }
+
+}
