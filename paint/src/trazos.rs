@@ -335,4 +335,48 @@ impl Paint {
         self.redibujar_forma();
     }
 
+    /// Vuelve a pintar la forma suelta sobre la capa como estaba.
+    pub fn redibujar_forma(&mut self) {
+        let grosor = self.grosores[3];
+        let (contorno, relleno, opacidad) = (self.contorno, self.relleno, self.opacidad);
+        let Some(f) = &mut self.forma_viva else { return };
+        let puntos = f.puntos();
+        let abierta = f.abierta();
+        let nueva = Zona::de_puntos(&puntos, grosor + 2.0).cortar(self.doc.entera());
+        let zona = nueva.unir(f.pintada);
+        f.pintada = nueva;
+        let (w, h) = (self.doc.ancho(), self.doc.alto());
+        let capa = self.doc.mapa_mut();
+        for y in zona.y0..zona.y1 {
+            let i = capa.indice(zona.x0, y);
+            let n = zona.ancho() as usize;
+            capa.px[i..i + n].copy_from_slice(&f.original.px[i..i + n]);
+        }
+        let mut pintar = |m: &Mascara, color: u32| {
+            let z = m.usada.cortar(m.entera());
+            for y in z.y0..z.y1 {
+                for x in z.x0..z.x1 {
+                    let c = (m.en(x, y) as f32 * opacidad).round() as u8;
+                    let i = capa.indice(x, y);
+                    capa.px[i] = sobre(capa.px[i], atenuar(opaco(color), c));
+                }
+            }
+        };
+        let mut m = Mascara::nueva(w, h);
+        if relleno && !abierta && puntos.len() > 2 {
+            m.poligono(&puntos, 255);
+            pintar(&m, f.color_relleno);
+            m = Mascara::nueva(w, h);
+        }
+        // Las líneas siempre se ven, con o sin contorno.
+        if contorno || abierta || !relleno {
+            let n = puntos.len();
+            for i in 0..n.saturating_sub(usize::from(abierta)) {
+                m.segmento(puntos[i], puntos[(i + 1) % n], (grosor / 2.0).max(0.5), 255, true);
+            }
+            pintar(&m, f.color_contorno);
+        }
+        self.doc.componer(zona);
+    }
+
 }
