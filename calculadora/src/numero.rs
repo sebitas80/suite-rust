@@ -534,4 +534,16 @@ impl Num {
         let b = Num::entero(1).entre(&a)?;
         a.sumar(&b.por(&Num::entero(signo))?)?.entre(&Num::entero(2))
     }
+    pub fn senh(&self) -> Resultado {
+        self.hiperbolica(-1)
+    }
+    pub fn cosh(&self) -> Resultado {
+        self.hiperbolica(1)
+    }
+    pub fn tanh(&self) -> Resultado {
+        if self.magnitud() > 3 {
+            return Ok(Num::entero(if self.neg { -1 } else { 1 }));
+        }
+        self.senh()?.entre(&self.cosh()?)
+    }
 }
