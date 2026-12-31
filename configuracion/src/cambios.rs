@@ -259,3 +259,38 @@ pub fn spi_estructura<T>(accion: SYSTEM_PARAMETERS_INFO_ACTION, ui: u32, v: &mut
     let p = std::ptr::from_mut(v).cast::<c_void>();
     aplicar(&clave_spi(accion), valor, || unsafe { SystemParametersInfoW(accion, ui, Some(p), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE).is_ok() })
 }
+
+/// Corre un programa de consola sin mostrar la ventana y dice si salió bien.
+pub fn consola(programa: &str, argumentos: &[&str]) -> bool {
+    use std::os::windows::process::CommandExt;
+    aplicar(&format!("consola:{programa} {}", argumentos.join(" ")), 1, || {
+        std::process::Command::new(programa).args(argumentos).creation_flags(0x0800_0000).status().is_ok_and(|s| s.success())
+    })
+}
+
+fn lanzar(verbo: PCWSTR, programa: &str, parametros: &str, esperar: bool) -> bool {
+    let (programa, parametros) = (HSTRING::from(programa), HSTRING::from(parametros));
+    let mut info = SHELLEXECUTEINFOW {
+        cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: if esperar { SEE_MASK_NOCLOSEPROCESS } else { 0 },
+        lpVerb: verbo,
+        lpFile: PCWSTR(programa.as_ptr()),
+        lpParameters: PCWSTR(parametros.as_ptr()),
+        nShow: SW_SHOWNORMAL.0,
+        ..Default::default()
+    };
+    unsafe {
+        if ShellExecuteExW(&mut info).is_err() {
+            return false;
+        }
+        if esperar && !info.hProcess.is_invalid() {
+            use windows::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject};
+            WaitForSingleObject(info.hProcess, 30_000);
+            let mut codigo = 1;
+            let _ = GetExitCodeProcess(info.hProcess, &mut codigo);
+            let _ = windows::Win32::Foundation::CloseHandle(info.hProcess);
+            return codigo == 0;
+        }
+    }
+    true
+}
