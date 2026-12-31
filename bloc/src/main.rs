@@ -534,4 +534,16 @@ impl Bloc {
         self.anotar();
     }
 
+    fn aplicar_tema(&mut self) {
+        let oscuro = match self.ajustes.tema {
+            1 => false,
+            2 => true,
+            _ => ventana::sistema_usa_oscuro(),
+        };
+        if oscuro != tema::oscuro() {
+            tema::poner_oscuro(oscuro);
+            ventana::modo_oscuro(self.hwnd, oscuro);
+        }
+    }
+
 }
