@@ -701,4 +701,21 @@ impl Calc {
         self.terminado = true;
     }
 
+    fn porcentaje(&mut self) {
+        let x = self.actual();
+        let cien = Num::entero(100);
+        let r = match self.pila.last() {
+            Some((a, Op::Sumar | Op::Restar)) => a.por(&x).and_then(|p| p.entre(&cien)),
+            Some(_) => x.entre(&cien),
+            None => Ok(Num::cero()),
+        };
+        match r {
+            Ok(r) => {
+                let texto = self.formatear(&r);
+                self.poner_operando(r, Some(texto));
+            }
+            Err(e) => self.fallar(e),
+        }
+    }
+
 }
