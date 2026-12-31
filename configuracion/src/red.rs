@@ -49,3 +49,19 @@ struct Adaptador {
     dns: Vec<IpAddr>,
     velocidad: u64,
 }
+
+const ETHERNET: u32 = 6;
+const WIFI: u32 = 71;
+
+unsafe fn ip(a: &SOCKET_ADDRESS) -> Option<IpAddr> {
+    let s = unsafe { a.lpSockaddr.as_ref() }?;
+    if s.sa_family == AF_INET {
+        let v4 = unsafe { &*a.lpSockaddr.cast::<SOCKADDR_IN>() };
+        Some(IpAddr::V4(Ipv4Addr::from(unsafe { v4.sin_addr.S_un.S_addr }.to_ne_bytes())))
+    } else if s.sa_family == AF_INET6 {
+        let v6 = unsafe { &*a.lpSockaddr.cast::<SOCKADDR_IN6>() };
+        Some(IpAddr::V6(Ipv6Addr::from(unsafe { v6.sin6_addr.u.Byte })))
+    } else {
+        None
+    }
+}
