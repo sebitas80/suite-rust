@@ -121,3 +121,43 @@ fn nombre_del_proceso(pid: u32) -> Option<String> {
         Some(std::path::Path::new(&ruta).file_stem()?.to_string_lossy().into_owned())
     }
 }
+
+fn sesiones() -> Option<Vec<Fila>> {
+    let d = predeterminado(eRender)?;
+    let manejador = unsafe { d.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None) }.ok()?;
+    let lista = unsafe { manejador.GetSessionEnumerator() }.ok()?;
+    let mut f = Vec::new();
+    let mut vistos = Vec::new();
+    for i in 0..unsafe { lista.GetCount() }.unwrap_or(0) {
+        let Ok(control) = (unsafe { lista.GetSession(i) }) else { continue };
+        let Ok(c2) = control.cast::<IAudioSessionControl2>() else { continue };
+        let Ok(v) = control.cast::<ISimpleAudioVolume>() else { continue };
+        if unsafe { control.GetState() } == Ok(AudioSessionStateExpired) {
+            continue;
+        }
+        let pid = unsafe { c2.GetProcessId() }.unwrap_or(0);
+        let de_sistema = unsafe { c2.IsSystemSoundsSession() } == S_OK;
+        let nombre = if de_sistema {
+            "Sonidos del sistema".to_string()
+        } else {
+            let puesto = unsafe { c2.GetDisplayName() }.map(tomar).unwrap_or_default();
+            if puesto.is_empty() || puesto.starts_with('@') { nombre_del_proceso(pid).unwrap_or_else(|| "Aplicación".into()) } else { puesto }
+        };
+        if vistos.contains(&nombre) {
+            continue;
+        }
+        vistos.push(nombre.clone());
+        let clave = format!("sesion:{pid}");
+        let nivel = cambios::falso(&format!("{clave}:volumen")).and_then(|x| x.parse().ok()).unwrap_or_else(|| (unsafe { v.GetMasterVolume() }.unwrap_or(0.0) * 100.0).round() as i32);
+        let mudo = cambios::falso(&format!("{clave}:mudo")).map_or_else(|| unsafe { v.GetMute() }.is_ok_and(|m| m.as_bool()), |x| x == "true");
+        f.push(grupo(nombre));
+        let (v2, c) = (v.clone(), clave.clone());
+        f.push(deslizador('\u{E767}', "Volumen", "", (0, 100), nivel, "", move |n| {
+            cambios::aplicar(&format!("{c}:volumen"), n, || unsafe { v2.SetMasterVolume(n as f32 / 100.0, std::ptr::null()).is_ok() });
+        }));
+        f.push(interruptor('\u{E74F}', "Silenciar", "", mudo, move |si| {
+            cambios::aplicar(&format!("{clave}:mudo"), si, || unsafe { v.SetMute(si, std::ptr::null()).is_ok() });
+        }));
+    }
+    Some(f)
+}
