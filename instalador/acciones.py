@@ -67,6 +67,8 @@ PIEZAS = {
              "reemplazo": "Windows te va a pedir que lo elijas en Configuración."},
     "calculadora": {"nombre": "Calculadora", "exe": "calculadora.exe",
                     "reemplazo": "La tecla de calculadora del teclado abre esta. La de Windows sigue en el menú Inicio."},
+    # Sin "reemplazo": no hay forma de que ocupen el lugar de la de Windows sin tocar el sistema.
+    "recortes": {"nombre": "Recortes", "exe": "recortes.exe"},
 }
 
 IFEO = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe"
