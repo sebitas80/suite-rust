@@ -782,7 +782,7 @@ impl App for Calculadora {
                 self.menu = None;
                 Respuesta::pintar()
             }
-            Evento::Temporizador | Evento::Refrescar | Evento::Aviso(_) | Evento::Central { .. } => Respuesta::nada(),
+            Evento::Temporizador | Evento::Refrescar | Evento::Aviso(_) | Evento::Central { .. } | Evento::PulsarDerecho { .. } => Respuesta::nada(),
         }
     }
 

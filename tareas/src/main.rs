@@ -1512,7 +1512,7 @@ impl App for Aplicacion {
                 self.historial.recibir();
                 Respuesta::si(self.pagina == Pagina::Historial)
             }
-            Evento::Aviso(_) | Evento::TeclaAlt(_) | Evento::Central { .. } => Respuesta::nada(),
+            Evento::Aviso(_) | Evento::TeclaAlt(_) | Evento::Central { .. } | Evento::PulsarDerecho { .. } => Respuesta::nada(),
             Evento::Desactivada => {
                 self.menu = None;
                 Respuesta::pintar()

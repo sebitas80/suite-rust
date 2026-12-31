@@ -52,6 +52,8 @@ pub enum Evento {
     TeclaAlt(u16),
     /// Clic con la rueda.
     Central { x: f32, y: f32 },
+    /// Se apretó el botón derecho (al soltarlo llega `Derecho`): para arrastrar con él.
+    PulsarDerecho { x: f32, y: f32 },
 }
 
 /// Forma del puntero sobre la ventana.
@@ -792,7 +794,17 @@ extern "system" fn procedimiento(v: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESU
                 despachar(v, &estado, Evento::Soltar { x, y });
                 LRESULT(0)
             }
+            WM_RBUTTONDOWN => {
+                SetCapture(v);
+                let (x, y) = punto(l, escala);
+                despachar(v, &estado, Evento::PulsarDerecho { x, y });
+                LRESULT(0)
+            }
             WM_RBUTTONUP => {
+                // Si el izquierdo sigue apretado, el arrastre sigue siendo suyo.
+                if GetKeyState(VK_LBUTTON.0 as i32) >= 0 {
+                    let _ = ReleaseCapture();
+                }
                 let (x, y) = punto(l, escala);
                 despachar(v, &estado, Evento::Derecho { x, y });
                 LRESULT(0)

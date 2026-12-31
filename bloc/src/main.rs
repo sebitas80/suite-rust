@@ -1460,7 +1460,7 @@ impl App for Bloc {
                 Respuesta::pintar()
             }
             Evento::Refrescar => self.al_volver(),
-            Evento::Aviso(_) => Respuesta::nada(),
+            Evento::Aviso(_) | Evento::PulsarDerecho { .. } => Respuesta::nada(),
         }
     }
 

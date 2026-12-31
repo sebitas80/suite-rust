@@ -1330,7 +1330,7 @@ impl App for Explorador {
                 }
                 Respuesta::pintar()
             }
-            Evento::Temporizador => Respuesta::nada(),
+            Evento::Temporizador | Evento::PulsarDerecho { .. } => Respuesta::nada(),
         }
     }
 
