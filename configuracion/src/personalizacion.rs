@@ -252,3 +252,29 @@ fn colores() -> Vec<Fila> {
     f.push(crate::filas::pagina('\u{E793}', "Temas de contraste", "En Accesibilidad", "accesibilidad/contraste"));
     f
 }
+
+// ---------- temas ----------
+
+/// El nombre que se muestra de un archivo `.theme`.
+fn nombre_de_tema(ruta: &Path) -> String {
+    let texto = std::fs::read(ruta).ok().map(|b| {
+        if b.starts_with(&[0xFF, 0xFE]) {
+            let w: Vec<u16> = b[2..].chunks_exact(2).map(|p| u16::from_le_bytes([p[0], p[1]])).collect();
+            String::from_utf16_lossy(&w)
+        } else {
+            String::from_utf8_lossy(&b).into_owned()
+        }
+    });
+    let crudo = texto.and_then(|t| t.lines().find_map(|l| l.trim().strip_prefix("DisplayName=").map(str::to_string)));
+    let nombre = crudo.map(|c| {
+        if !c.starts_with('@') {
+            return c;
+        }
+        let mut v = [0u16; 256];
+        match unsafe { SHLoadIndirectString(&HSTRING::from(c.as_str()), &mut v, None) } {
+            Ok(()) => de_ancho(&v),
+            Err(_) => String::new(),
+        }
+    });
+    nombre.filter(|n| !n.is_empty()).unwrap_or_else(|| ruta.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())
+}
