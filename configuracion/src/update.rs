@@ -111,3 +111,21 @@ fn leer_historial() -> windows::core::Result<Vec<(String, String)>> {
         Ok(v)
     }
 }
+
+fn historial() -> Vec<Fila> {
+    match HISTORIAL.pedir(|| leer_historial().unwrap_or_default()) {
+        None => vec![valor('\u{E895}', "Leyendo el historial…", "")],
+        Some(v) if v.is_empty() => vec![valor('\u{E81C}', "No hay actualizaciones en el historial", "")],
+        Some(v) => v
+            .into_iter()
+            .map(|(t, d)| {
+                // El número de la actualización baja al detalle, detrás de la fecha.
+                let (titulo, detalle) = match t.split_once(" - KB") {
+                    Some((nombre, resto)) => (nombre.to_string(), format!("{d} · KB{resto}")),
+                    None => (t, d),
+                };
+                Fila { icono: '\u{E896}', titulo, detalle, control: Control::Valor(String::new()) }
+            })
+            .collect(),
+    }
+}
