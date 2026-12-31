@@ -697,4 +697,51 @@ impl Recortes {
         }
     }
 
+    /// Un punto de la ventana, en píxeles de la pantalla congelada.
+    fn en_pantalla(&self, x: f32, y: f32) -> (i32, i32) {
+        ((x * self.escala).round() as i32, (y * self.escala).round() as i32)
+    }
+
+    fn capa(&mut self, e: Evento) -> Respuesta {
+        let libre = self.modo == Modo::Libre;
+        match e {
+            Evento::Mover { x, y } => {
+                self.zonas.mover(x, y);
+                let p = self.en_pantalla(x, y);
+                if let Fase::Eligiendo(s) = &mut self.fase {
+                    s.hasta = p;
+                    if libre && s.desde.is_some() {
+                        s.camino.push((p.0 as f32, p.1 as f32));
+                    }
+                }
+            }
+            Evento::Pulsar { x, y } | Evento::DobleClic { x, y } => {
+                if let Some(z) = self.zonas.en(x, y) {
+                    return self.pulsar_boton(z);
+                }
+                let p = self.en_pantalla(x, y);
+                if let Fase::Eligiendo(s) = &mut self.fase {
+                    s.desde = Some(p);
+                    s.hasta = p;
+                    s.camino = vec![(p.0 as f32, p.1 as f32)];
+                }
+            }
+            Evento::Soltar { x, y } => {
+                let p = self.en_pantalla(x, y);
+                let listo = if let Fase::Eligiendo(s) = &mut self.fase {
+                    s.hasta = p;
+                    s.desde.is_some()
+                } else {
+                    false
+                };
+                if listo {
+                    return self.recortar_seleccion();
+                }
+            }
+            Evento::Tecla { vk: 0x1B, .. } | Evento::Derecho { .. } => return self.cancelar_seleccion(),
+            _ => {}
+        }
+        Respuesta::pintar()
+    }
+
 }
