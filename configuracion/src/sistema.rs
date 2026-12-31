@@ -142,3 +142,26 @@ fn notificaciones() -> Vec<Fila> {
     }
     f
 }
+
+fn tamano(b: u64) -> String {
+    let (v, u) = if b >= 1 << 40 { (b as f64 / (1u64 << 40) as f64, "TB") } else if b >= 1 << 30 { (b as f64 / f64::from(1 << 30), "GB") } else { (b as f64 / f64::from(1 << 20), "MB") };
+    format!("{v:.1} {u}").replace('.', ",")
+}
+
+/// Cuánto ocupa una carpeta, sin meterse en enlaces y con un tope de archivos.
+fn peso(carpeta: &std::path::Path, cupo: &mut u32) -> u64 {
+    let Ok(lista) = std::fs::read_dir(carpeta) else { return 0 };
+    let mut total = 0;
+    for e in lista.flatten() {
+        if *cupo == 0 {
+            break;
+        }
+        *cupo -= 1;
+        match e.file_type() {
+            Ok(t) if t.is_dir() => total += peso(&e.path(), cupo),
+            Ok(t) if t.is_file() => total += e.metadata().map_or(0, |m| m.len()),
+            _ => {}
+        }
+    }
+    total
+}
