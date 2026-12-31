@@ -492,3 +492,13 @@ impl Texto {
         cuantos
     }
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    const fn p(linea: usize, col: usize) -> Pos {
+        Pos { linea, col }
+    }
+
+}
