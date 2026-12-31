@@ -524,4 +524,14 @@ impl Num {
             Ordering::Less => self.entre(&uno.restar(&self.por(self)?)?.raiz()?)?.arcotangente(),
         }
     }
+    pub fn arcocoseno(&self) -> Resultado {
+        Ok(Num::pi().entre(&Num::entero(2))?.restar(&self.arcoseno()?)?.limpio())
+    }
+
+    /// (e^x ± e^-x) / 2
+    fn hiperbolica(&self, signo: i64) -> Resultado {
+        let a = self.exp()?;
+        let b = Num::entero(1).entre(&a)?;
+        a.sumar(&b.por(&Num::entero(signo))?)?.entre(&Num::entero(2))
+    }
 }
