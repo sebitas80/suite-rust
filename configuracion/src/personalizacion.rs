@@ -487,3 +487,20 @@ fn avisar_fuentes() {
         }
     }
 }
+
+/// Instala las fuentes para este usuario, sin permisos.
+fn instalar(archivos: Vec<PathBuf>) {
+    let Some(destino) = carpeta_de_fuentes_propias() else { return };
+    for a in archivos {
+        let Some(nombre) = a.file_name() else { continue };
+        let ruta = destino.join(nombre);
+        let etiqueta = format!("{} (TrueType)", a.file_stem().unwrap_or_default().to_string_lossy());
+        let copiada = cambios::aplicar(&format!("fuente:{}", ruta.display()), 1, || {
+            std::fs::create_dir_all(&destino).is_ok() && std::fs::copy(&a, &ruta).is_ok() && unsafe { AddFontResourceW(&HSTRING::from(ruta.as_path())) } > 0
+        });
+        if copiada {
+            cambios::poner_texto(Raiz::Usuario, FUENTES, &etiqueta, &ruta.to_string_lossy());
+        }
+    }
+    avisar_fuentes();
+}
