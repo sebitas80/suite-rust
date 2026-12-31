@@ -39,4 +39,19 @@ impl Pantalla {
             Pantalla::Conversor(i) => CATEGORIAS[i].nombre,
         }
     }
+    fn guardado(self) -> String {
+        match self {
+            Pantalla::Conversor(i) => format!("conversor {i}"),
+            p => format!("{p:?}").to_lowercase(),
+        }
+    }
+    fn leido(s: &str) -> Option<Pantalla> {
+        Some(match s {
+            "estandar" => Pantalla::Estandar,
+            "cientifica" => Pantalla::Cientifica,
+            "programador" => Pantalla::Programador,
+            "fecha" => Pantalla::Fecha,
+            _ => Pantalla::Conversor(s.strip_prefix("conversor ")?.parse().ok().filter(|&i| i < CATEGORIAS.len())?),
+        })
+    }
 }
