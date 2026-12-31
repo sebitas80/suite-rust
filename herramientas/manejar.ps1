@@ -84,6 +84,8 @@ New-Item -ItemType Directory -Force $fotos | Out-Null
 # La app pide administrador, y así Windows no dejaría mandarle eventos: se abre sin elevar.
 # Para probarla como administrador, correr este script desde un PowerShell de administrador.
 $env:__COMPAT_LAYER = 'RunAsInvoker'
+# La ventana se abre detrás, sin interrumpir lo que se esté haciendo.
+$env:SUITE_DISCRETO = '1'
 $p = Start-Process (Join-Path $raiz "target\release\$App.exe") -ArgumentList $Argumentos -PassThru
 Start-Sleep -Seconds 3
 $p.Refresh()
