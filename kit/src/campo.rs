@@ -155,7 +155,8 @@ pub fn copiar(t: &str, ventana: HWND) {
     }
 }
 
-fn pegar(ventana: HWND) -> Option<String> {
+/// El texto del portapapeles.
+pub fn pegar(ventana: HWND) -> Option<String> {
     unsafe {
         OpenClipboard(Some(ventana)).ok()?;
         let texto = GetClipboardData(CF_UNICODETEXT.0 as u32).ok().and_then(|h| {
