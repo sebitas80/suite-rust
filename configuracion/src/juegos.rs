@@ -88,3 +88,21 @@ fn texto_grande() -> Vec<Fila> {
         original('\u{E713}', "Aplicarlo enseguida", "Desde la Configuración de Windows", "ms-settings:easeofaccess-display"),
     ]
 }
+
+const DURACIONES: [(&str, u32); 6] = [("5 segundos", 5), ("7 segundos", 7), ("15 segundos", 15), ("30 segundos", 30), ("1 minuto", 60), ("5 minutos", 300)];
+
+fn efectos() -> Vec<Fila> {
+    let animaciones = cambios::spi_numero(SPI_GETCLIENTAREAANIMATION) != 0;
+    let duracion = cambios::spi_numero(SPI_GETMESSAGEDURATION);
+    vec![
+        interruptor('\u{E9CA}', "Efectos de animación", "Ventanas que se deslizan y se desvanecen", animaciones, |si| {
+            cambios::spi_poner(SPI_SETCLIENTAREAANIMATION, 0, usize::from(si), u32::from(si));
+        }),
+        reg_avisa('\u{E7B3}', "Efectos de transparencia", "", r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", true, "ImmersiveColorSet"),
+        reg_con('\u{E8CB}', "Mostrar siempre las barras de desplazamiento", "", r"Control Panel\Accessibility", "DynamicScrollbars", (0, 1), false, "Accessibility"),
+        lista('\u{EA8F}', "Cerrar las notificaciones después de", "", DURACIONES.iter().map(|d| d.0.to_string()).collect(), DURACIONES.iter().position(|d| d.1 == duracion), |i| {
+            let s = DURACIONES[i].1;
+            cambios::spi_poner(SPI_SETMESSAGEDURATION, 0, s as usize, s);
+        }),
+    ]
+}
