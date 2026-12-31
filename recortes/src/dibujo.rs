@@ -244,4 +244,45 @@ impl Recortes {
         self.zonas.poner(pista, Z::Grosor);
     }
 
+    /// La pantalla congelada, oscurecida salvo lo que se va a recortar, y los botones arriba.
+    fn capa_de_seleccion(&mut self, l: &Lienzo, s: &Seleccion) {
+        let k = 1.0 / self.escala;
+        let px = &s.imagen.px;
+        let entera = Rect::new(0.0, 0.0, px.ancho as f32 * k, px.alto as f32 * k);
+        let en_pantalla = |c: captura::Caja| Rect::new(c.0 as f32 * k, c.1 as f32 * k, c.2 as f32 * k, c.3 as f32 * k);
+        let elegido = match self.modo {
+            Modo::Rectangulo => s.marcado(),
+            Modo::Ventana => captura::ventana_en(&s.ventanas, s.hasta.0, s.hasta.1),
+            _ => None,
+        };
+        sin_noche(|| {
+            let Some(img) = s.imagen.imagen(l) else { return };
+            l.foto(&img, entera, None, true);
+            l.rellenar(entera, Color::alfa(0, 0.4));
+            if let Some(c) = elegido.filter(|c| c.2 > 0 && c.3 > 0) {
+                let r = en_pantalla(c);
+                l.foto(&img, r, Some(Rect::new(c.0 as f32, c.1 as f32, c.2 as f32, c.3 as f32)), true);
+                l.contorno(r, 0.0, Color::rgb(0xFFFFFF));
+            }
+            if self.modo == Modo::Libre && s.camino.len() > 1 {
+                let camino: Vec<(f32, f32)> = s.camino.iter().map(|p| (p.0 * k, p.1 * k)).collect();
+                l.trazo(&camino, Color::rgb(0xFFFFFF), 2.0);
+            }
+            // Los botones, arriba y al medio de la pantalla principal.
+            let p = en_pantalla(s.principal);
+            let r = Rect::new((p.x + p.w / 2.0 - 116.0).round(), p.y + 12.0, 232.0, 52.0);
+            l.redondo(r, 8.0, Color::rgb(0x2B2B2B));
+            l.contorno(r, 8.0, Color::rgb(0x454545));
+            self.zonas.poner(r, Z::Fondo);
+            let botones = [(Z::Capa(Modo::Rectangulo), Modo::Rectangulo.glifo()), (Z::Capa(Modo::Ventana), Modo::Ventana.glifo()), (Z::Capa(Modo::Completa), Modo::Completa.glifo()), (Z::Capa(Modo::Libre), Modo::Libre.glifo()), (Z::Cerrar, '\u{E711}')];
+            for (i, (z, glifo)) in botones.into_iter().enumerate() {
+                let b = Rect::new(r.x + 6.0 + i as f32 * 44.0, r.y + 6.0, 44.0, 40.0).encoger(2.0);
+                if self.zonas.encima(z) || z == Z::Capa(self.modo) {
+                    l.redondo(b, 4.0, Color::alfa(0xFFFFFF, 0.12));
+                }
+                l.icono(glifo, b, 16.0, Color::rgb(0xFFFFFF));
+                self.zonas.poner(b, z);
+            }
+        });
+    }
 }
