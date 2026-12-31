@@ -37,3 +37,13 @@ pub fn pagina(id: &str) -> Vec<Fila> {
         _ => Vec::new(),
     }
 }
+
+/// El nombre con el que Windows muestra una aplicación, a partir de su identificador.
+pub fn nombre_visible(id: &str) -> Option<String> {
+    let ruta = HSTRING::from(format!(r"shell:AppsFolder\{id}"));
+    let elemento: IShellItem = unsafe { SHCreateItemFromParsingName(&ruta, None::<&IBindCtx>) }.ok()?;
+    let p = unsafe { elemento.GetDisplayName(SIGDN_NORMALDISPLAY) }.ok()?;
+    let nombre = unsafe { p.to_string() }.ok();
+    unsafe { CoTaskMemFree(Some(p.0.cast())) };
+    nombre.filter(|n| !n.is_empty() && n != id)
+}
