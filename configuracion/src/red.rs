@@ -234,3 +234,26 @@ impl Drop for Wlan {
         }
     }
 }
+
+fn abrir_wlan() -> Option<Wlan> {
+    unsafe {
+        let (mut h, mut version) = (HANDLE::default(), 0u32);
+        if WlanOpenHandle(2, None, &mut version, &mut h) != 0 {
+            return None;
+        }
+        let mut lista: *mut WLAN_INTERFACE_INFO_LIST = std::ptr::null_mut();
+        if WlanEnumInterfaces(h, None, &mut lista) != 0 || lista.is_null() {
+            WlanCloseHandle(h, None);
+            return None;
+        }
+        let primera = ((*lista).dwNumberOfItems > 0).then(|| (*lista).InterfaceInfo[0].InterfaceGuid);
+        WlanFreeMemory(lista.cast());
+        match primera {
+            Some(interfaz) => Some(Wlan { h, interfaz }),
+            None => {
+                WlanCloseHandle(h, None);
+                None
+            }
+        }
+    }
+}
