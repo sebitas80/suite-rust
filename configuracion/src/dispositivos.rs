@@ -318,3 +318,29 @@ fn distribuciones() -> Vec<String> {
         })
         .collect()
 }
+
+fn teclado() -> Vec<Fila> {
+    let demora = cambios::spi_numero(SPI_GETKEYBOARDDELAY).min(3) as i32;
+    let repeticion = cambios::spi_numero(SPI_GETKEYBOARDSPEED).min(31) as i32;
+    let parpadeo = cambios::falso("parpadeo").and_then(|v| v.parse().ok()).unwrap_or_else(|| unsafe { GetCaretBlinkTime() });
+    let parpadeos: [(&str, u32); 6] = [("Muy rápido", 200), ("Rápido", 350), ("Normal", 530), ("Lento", 800), ("Muy lento", 1200), ("Sin parpadeo", u32::MAX)];
+    let mut f = vec![
+        deslizador('\u{E916}', "Demora antes de repetir", "0 es la más corta", (0, 3), demora, "", |v| {
+            cambios::spi_poner(SPI_SETKEYBOARDDELAY, v as u32, 0, v as u32);
+        }),
+        deslizador('\u{E765}', "Velocidad de repetición", "Al dejar una tecla apretada", (0, 31), repeticion, "", |v| {
+            cambios::spi_poner(SPI_SETKEYBOARDSPEED, v as u32, 0, v as u32);
+        }),
+        lista('\u{E933}', "Parpadeo del cursor de texto", "", parpadeos.iter().map(|p| p.0.to_string()).collect(), parpadeos.iter().position(|p| p.1 == parpadeo), move |i| {
+            let v = parpadeos[i].1;
+            cambios::aplicar("parpadeo", v, || unsafe { SetCaretBlinkTime(v).is_ok() });
+        }),
+        reg('\u{E7B3}', "La tecla Impr Pant abre Recortes", "Para capturar una parte de la pantalla", r"Control Panel\Keyboard", "PrintScreenKeyForSnippingEnabled", true),
+        grupo("Distribuciones instaladas"),
+    ];
+    f.extend(distribuciones().into_iter().map(|n| valor('\u{E765}', n, "")));
+    f.push(original('\u{E710}', "Agregar o quitar distribuciones", "En Idioma y región", "ms-settings:regionlanguage"));
+    f.push(original('\u{E765}', "Teclado táctil", "Tamaño, tema y cuándo aparece", "ms-settings:devices-touchkeyboard"));
+    f.push(crate::filas::pagina('\u{E776}', "Teclas especiales y de filtro", "En Accesibilidad", "accesibilidad/teclado"));
+    f
+}
