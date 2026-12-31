@@ -211,3 +211,15 @@ fn un_permiso(permiso: &str) -> Vec<Fila> {
     }
     f
 }
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn nombres_que_se_entienden() {
+        assert_eq!(nombre_de_app("Microsoft.WindowsCamera_8wekyb3d8bbwe"), "WindowsCamera");
+        assert_eq!(nombre_de_app(r"C:#Program Files#Zoom#bin#Zoom.exe"), "Zoom");
+        assert_eq!(nombre_de_permiso("webcam"), "Cámara");
+    }
+}
