@@ -206,4 +206,20 @@ impl Paint {
         self.doc.componer(zona);
     }
 
+    pub fn correr_seleccion(&mut self, dx: i32, dy: i32) {
+        self.levantar();
+        if let Some(s) = &mut self.seleccion {
+            s.caja = s.caja.corrida(dx, dy);
+            self.redibujar_seleccion();
+        }
+    }
+
+    pub fn asentar_seleccion(&mut self) {
+        let Some(s) = self.seleccion.take() else { return };
+        if let Some(antes) = &s.antes {
+            self.doc.anotar(antes, s.tocada);
+            self.miniaturas.clear();
+        }
+    }
+
 }
