@@ -109,3 +109,25 @@ fn poner_escala(fuente: (windows::Win32::Foundation::LUID, u32), dispositivo: &s
 fn modo_vacio() -> DEVMODEW {
     DEVMODEW { dmSize: size_of::<DEVMODEW>() as u16, ..Default::default() }
 }
+
+fn orientacion(m: &DEVMODEW) -> u32 {
+    unsafe { m.Anonymous1.Anonymous2.dmDisplayOrientation.0 }
+}
+
+/// El modo actual (o el "puesto" en una prueba).
+fn actual(dispositivo: &str) -> Option<DEVMODEW> {
+    let mut m = modo_vacio();
+    unsafe {
+        if !EnumDisplaySettingsW(&HSTRING::from(dispositivo), ENUM_CURRENT_SETTINGS, &mut m).as_bool() {
+            return None;
+        }
+    }
+    if let Some(v) = cambios::falso(&format!("modo:{dispositivo}")) {
+        let n: Vec<u32> = v.split(|c: char| !c.is_ascii_digit()).filter_map(|x| x.parse().ok()).collect();
+        if let [ancho, alto, hz, o] = n[..] {
+            (m.dmPelsWidth, m.dmPelsHeight, m.dmDisplayFrequency) = (ancho, alto, hz);
+            m.Anonymous1.Anonymous2.dmDisplayOrientation = DEVMODE_DISPLAY_ORIENTATION(o);
+        }
+    }
+    Some(m)
+}
