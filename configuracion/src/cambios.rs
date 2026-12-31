@@ -206,3 +206,16 @@ pub fn nombres(r: Raiz, ruta: &str) -> Vec<String> {
     }
     salida
 }
+
+// ---------- avisos a Windows y programas ----------
+
+/// Avisa a todas las ventanas que cambió un ajuste (`WM_SETTINGCHANGE`).
+pub fn avisar(que: &str) {
+    if en_prueba() {
+        return;
+    }
+    let que: Vec<u16> = que.encode_utf16().chain([0]).collect();
+    unsafe {
+        let _ = SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, WPARAM(0), LPARAM(que.as_ptr() as isize), SMTO_ABORTIFHUNG, 200, None);
+    }
+}
