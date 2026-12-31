@@ -452,6 +452,28 @@ fn discreto() -> bool {
     std::env::var_os("SUITE_DISCRETO").is_some()
 }
 
+/// Cambia el tamaño (en DIP) sin mover la esquina de arriba más de lo necesario para que quepa
+/// en la pantalla. No hace nada si está maximizada.
+pub fn tamano(v: HWND, ancho: f32, alto: f32) {
+    unsafe {
+        if IsZoomed(v).as_bool() || es_pantalla_completa(v) {
+            return;
+        }
+        let ppp = GetDpiForWindow(v) as f32 / 96.0;
+        let mut m = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+        let mut r = RECT::default();
+        if !GetMonitorInfoW(MonitorFromWindow(v, MONITOR_DEFAULTTONEAREST), &mut m).as_bool() || GetWindowRect(v, &mut r).is_err() {
+            return;
+        }
+        let area = m.rcWork;
+        let w = ((ancho * ppp) as i32).min(area.right - area.left);
+        let h = ((alto * ppp) as i32).min(area.bottom - area.top);
+        let x = r.left.min(area.right - w).max(area.left);
+        let y = r.top.min(area.bottom - h).max(area.top);
+        let _ = SetWindowPos(v, None, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+}
+
 /// Deshace `ocultar` y `cubrir`.
 pub fn descubrir(v: HWND) {
     let Some(mut antes) = LUGAR.take() else { return };
