@@ -91,3 +91,20 @@ fn bloque(flujo: EDataFlow, titulo_lista: &str, icono: char) -> Vec<Fila> {
     }));
     f
 }
+
+pub fn pagina() -> Vec<Fila> {
+    let mut f = vec![grupo("Salida")];
+    f.extend(bloque(eRender, "Dónde reproducir el sonido", '\u{E7F5}'));
+    f.push(grupo("Entrada"));
+    f.extend(bloque(eCapture, "Con qué micrófono hablar o grabar", '\u{E720}'));
+    f.push(grupo("Opciones"));
+    f.push(reg_con('\u{E767}', "Audio mono", "Junta el canal izquierdo y el derecho", r"Software\Microsoft\Multimedia\Audio", "AccessibilityMonoMixState", (1, 0), false, "Audio"));
+    f.push(boton('\u{E7F5}', "Todos los dispositivos de sonido", "Desactivar, probar y configurar cada uno", "Abrir", || {
+        cambios::abrir_programa("control.exe", "mmsys.cpl,,0");
+    }));
+    f.push(boton('\u{E8D6}', "Sonidos de Windows", "Qué suena en cada aviso", "Abrir", || {
+        cambios::abrir_programa("control.exe", "mmsys.cpl,,2");
+    }));
+    f.push(original('\u{E713}', "Más en la Configuración de Windows", "Mejoras de audio, formato y sonido espacial", "ms-settings:sound"));
+    f
+}
