@@ -52,6 +52,11 @@ Y cada app es un solo `.exe` de **entre 0,3 y 1,2 MB**.
 | Fotos | 92,6 MB | 72,1 MB | Las dos abriendo la misma foto de 3840×2400 |
 | Reproductor multimedia | 69,4 MB | 13,9 MB | Las dos recién abiertas, sin reproducir |
 | Explorador de archivos | 55,5 MB | 8,7 MB | Una ventana en `C:\Windows\Web`; en Windows es lo que crece `explorer.exe` al abrirla |
+| Bloc de notas | sin medir | 3,8 MB | La de Windows no se abrió: al hacerlo vuelve a mostrar las pestañas guardadas |
+| Calculadora | 24,8 MB | 7,0 MB | Las dos recién abiertas |
+| Recortes | 31,6 MB | 3,6 MB | Las dos recién abiertas |
+| Paint | 62,8 MB | 13,8 MB | Las dos recién abiertas |
+| Configuración | sin medir | 6,1 MB | La de Windows ya estaba abierta y no se tocó |
 
 Medido el 30/12/2026 en un AMD Ryzen 5 7600 con Windows 11, con [`instalador/medir.ps1`](instalador/medir.ps1).
 **Las originales tienen muchas más funciones**, así que la comparación no es entre cosas iguales.
