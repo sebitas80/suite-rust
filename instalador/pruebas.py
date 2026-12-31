@@ -195,7 +195,8 @@ def borra_su_copia():
 
 
 def pedidos_raros():
-    for accion in (lambda: a.instalar("fotos", "x"), lambda: a.instalar("otra", "aparte"), lambda: a.quitar("otra")):
+    for accion in (lambda: a.instalar("fotos", "x"), lambda: a.instalar("otra", "aparte"), lambda: a.quitar("otra"),
+                   lambda: a.instalar("recortes", "reemplazar")):
         try:
             accion()
             raise AssertionError("aceptó un pedido raro")
