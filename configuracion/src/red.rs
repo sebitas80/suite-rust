@@ -541,3 +541,12 @@ fn vpn() -> Vec<Fila> {
     }
     f
 }
+
+// ---------- zona con cobertura móvil ----------
+
+#[derive(Clone)]
+struct Zona {
+    encendida: bool,
+    nombre: String,
+    clave: String,
+}
