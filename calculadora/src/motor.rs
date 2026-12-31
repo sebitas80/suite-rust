@@ -218,3 +218,40 @@ pub enum Tecla {
     /// Escribir el exponente (notación científica).
     Exp,
 }
+
+/// Una cuenta terminada, para el historial.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Registro {
+    pub cuenta: String,
+    pub resultado: Num,
+}
+
+pub struct Calc {
+    pub modo: Modo,
+    /// Lo que se está tecleando (con punto decimal).
+    entrada: Option<String>,
+    valor: Num,
+    /// Operandos con su operador, esperando.
+    pila: Vec<(Num, Op)>,
+    /// Altura de la pila en cada paréntesis abierto.
+    niveles: Vec<usize>,
+    /// La cuenta que se muestra arriba.
+    partes: Vec<String>,
+    /// Cómo se escribe el operando actual si no es un número suelto ("√(9)"); vacío = ya está arriba.
+    operando: Option<String>,
+    /// Hay un operando nuevo desde el último operador.
+    listo: bool,
+    /// Se acaba de pulsar "=".
+    terminado: bool,
+    repetir: Option<(Op, Num)>,
+    pub error: Option<Error>,
+    pub memoria: Vec<Num>,
+    pub historial: Vec<Registro>,
+    pub angulo: Angulo,
+    pub cientifica: bool,
+    pub base: u32,
+    pub bits: u32,
+    pub coma: char,
+    pub miles: Option<char>,
+    semilla: u64,
+}
