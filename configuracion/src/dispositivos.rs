@@ -228,3 +228,14 @@ fn camaras() -> Vec<Fila> {
     f.push(pagina_de_permiso("webcam", "Qué aplicaciones pueden usar la cámara"));
     f
 }
+
+fn pagina_de_permiso(permiso: &str, titulo: &str) -> Fila {
+    crate::filas::pagina('\u{E72E}', titulo, "En Privacidad", format!("privacidad/permisos/{permiso}"))
+}
+
+// ---------- mouse ----------
+
+/// El valor puesto en una prueba con la acción que escribe.
+fn puesto(escribe: SYSTEM_PARAMETERS_INFO_ACTION) -> Option<u32> {
+    cambios::falso(&format!("spi:{}", escribe.0 - 1)).and_then(|v| v.parse().ok())
+}
