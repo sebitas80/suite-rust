@@ -132,4 +132,19 @@ mod pruebas {
         assert_eq!(f(2026, 12, 30).larga(), "miércoles, 30 de diciembre de 2026");
     }
 
+    #[test]
+    fn diferencias() {
+        assert_eq!(diferencia(f(2025, 1, 1), f(2026, 3, 9)), (1, 2, 1, 1));
+        assert_eq!(diferencia(f(2026, 3, 9), f(2025, 1, 1)), (1, 2, 1, 1));
+        assert_eq!(diferencia(f(2024, 1, 31), f(2024, 3, 1)), (0, 1, 0, 1));
+        assert_eq!(texto_diferencia(f(2026, 1, 1), f(2026, 1, 1)).0, "Fechas iguales");
+        assert_eq!(texto_diferencia(f(2026, 1, 1), f(2026, 1, 3)), ("2 días".into(), None));
+        assert_eq!(texto_diferencia(f(2026, 1, 1), f(2026, 2, 2)), ("1 mes, 1 día".into(), Some("32 días".into())));
+    }
+
+    #[test]
+    fn sumas() {
+        assert_eq!(sumar(f(2024, 2, 29), 1, 1, 0, 1), f(2025, 3, 1));
+        assert_eq!(sumar(f(2026, 3, 15), -1, 0, 1, 20), f(2026, 1, 26));
+    }
 }
