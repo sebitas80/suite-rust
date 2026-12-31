@@ -153,4 +153,42 @@ impl Config {
         }
     }
 
+    /// Vuelve a leer la página (después de cambiar algo), sin moverse.
+    fn recargar(&mut self) {
+        let pos = self.desp.pos;
+        self.filas = paginas::cargar(&self.pagina);
+        self.desp.pos = pos;
+    }
+
+    fn buscar(&mut self) {
+        let q = simple(self.busqueda.cadena().trim());
+        self.resultados.clear();
+        if q.is_empty() {
+            return;
+        }
+        // Se arma una sola vez: los títulos de las páginas y de sus filas.
+        if self.indice.is_empty() {
+            self.indice = paginas::indice_de_busqueda()
+                .into_iter()
+                .map(|(t, p)| {
+                    // Las páginas también se encuentran por lo que dice su descripción.
+                    let mas = indice::PAGINAS.iter().find(|x| x.0 == p && x.1 == t).map_or("", |x| x.3);
+                    (simple(&format!("{t} {mas}")), t, p)
+                })
+                .collect();
+        }
+        let mut hallados: Vec<&(String, String, String)> = self.indice.iter().filter(|e| e.0.contains(&q)).collect();
+        // Primero los títulos que empiezan así, después los que lo contienen.
+        hallados.sort_by_key(|e| {
+            let t = simple(&e.1);
+            if t.starts_with(&q) { 0 } else if t.contains(&q) { 1 } else { 2 }
+        });
+        // Dos filas que se llaman igual en la misma página son un solo resultado.
+        let mut vistos = std::collections::HashSet::new();
+        hallados.retain(|e| vistos.insert((&e.1, &e.2)));
+        self.resultados = hallados.into_iter().take(8).map(|e| (e.1.clone(), e.2.clone())).collect();
+    }
+
+    // ---------- cambios ----------
+
 }
