@@ -552,4 +552,19 @@ impl Calc {
         self.listo = true;
     }
 
+    /// Saca de la cuenta de arriba el último grupo entre paréntesis.
+    fn quitar_grupo(&mut self) {
+        let mut nivel = 0;
+        while let Some(p) = self.partes.pop() {
+            match p.as_str() {
+                ")" => nivel += 1,
+                "(" => nivel -= 1,
+                _ => {}
+            }
+            if nivel == 0 {
+                break;
+            }
+        }
+    }
+
 }
