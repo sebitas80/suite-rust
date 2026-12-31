@@ -151,3 +151,14 @@ fn puntero() -> Vec<Fila> {
     f.push(crate::filas::pagina('\u{E962}', "Velocidad y botones del mouse", "", "dispositivos/mouse"));
     f
 }
+
+fn cursor_de_texto() -> Vec<Fila> {
+    let grosor = cambios::spi_numero(SPI_GETCARETWIDTH).clamp(1, 20);
+    vec![
+        deslizador('\u{E933}', "Grosor del cursor de texto", "", (1, 20), grosor as i32, "", |v| {
+            cambios::spi_poner(SPI_SETCARETWIDTH, 0, v as usize, v as u32);
+        }),
+        original('\u{E933}', "Indicador del cursor de texto", "Una marca de color alrededor del cursor", "ms-settings:easeofaccess-cursor"),
+        crate::filas::pagina('\u{E765}', "Parpadeo del cursor", "En Teclado", "dispositivos/teclado"),
+    ]
+}
