@@ -421,4 +421,25 @@ impl Num {
         y.por(&self.ln()?)?.exp()
     }
 
+    /// La raíz `n` de este número; las impares aceptan negativos.
+    pub fn raiz_n(&self, n: &Num) -> Resultado {
+        if n.es_cero() {
+            return Err(Error::Invalida);
+        }
+        if *n == Num::entero(2) {
+            return self.raiz();
+        }
+        if self.neg {
+            let impar = n.es_entero() && n.como_i128().is_some_and(|n| n % 2 != 0);
+            return if impar { Ok(self.abs().raiz_n(n)?.negado()) } else { Err(Error::Invalida) };
+        }
+        let r = self.elevado(&Num::entero(1).entre(n)?)?;
+        // Si la raíz es un entero exacto, sin colas de nueves.
+        let cerca = r.sumar(&Num::leer("0.5").unwrap_or_default())?.truncado();
+        if n.es_entero() && cerca.elevado(n)? == *self {
+            return Ok(cerca);
+        }
+        Ok(r)
+    }
+
 }
