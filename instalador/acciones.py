@@ -51,6 +51,8 @@ IMAGENES = [".jpg", ".jpeg", ".jpe", ".jfif", ".png", ".gif", ".bmp", ".dib", ".
             ".heif", ".avif", ".jxr", ".wdp", ".dds", ".cr2", ".cr3", ".nef", ".arw", ".dng", ".orf", ".rw2", ".raf"]
 MULTIMEDIA = [".mp3", ".m4a", ".aac", ".wav", ".flac", ".wma", ".ogg", ".opus", ".mka", ".m4b", ".aiff", ".aif",
               ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".webm", ".m4v", ".mpg", ".mpeg", ".3gp", ".ts", ".m2ts"]
+TEXTOS = [".txt", ".log", ".ini", ".cfg", ".conf", ".md"]
+DIBUJOS = [".png", ".jpg", ".jpeg", ".bmp", ".gif"]
 
 PIEZAS = {
     "tareas": {"nombre": "Administrador de tareas", "exe": "tareas.exe",
