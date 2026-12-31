@@ -58,3 +58,19 @@ fn derecho(forma: Forma, a: (f32, f32), b: (f32, f32)) -> (f32, f32) {
         (a.0 + lado * dx.signum(), a.1 + lado * dy.signum())
     }
 }
+
+impl FormaViva {
+    fn abierta(&self) -> bool {
+        matches!(self.forma, Forma::Linea | Forma::Curva) || (self.forma == Forma::Poligono && !self.cerrado)
+    }
+
+    fn puntos(&self) -> Vec<(f32, f32)> {
+        match self.forma {
+            Forma::Linea => vec![self.a, self.b],
+            Forma::Curva => formas::curva(self.a, self.control[0], self.control[1], self.b),
+            Forma::Poligono => self.vertices.clone(),
+            f => formas::contorno(f, self.a, self.b),
+        }
+    }
+
+}
