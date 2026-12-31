@@ -294,4 +294,16 @@ impl Calculadora {
         }
     }
 
+    /// Al elegir el otro valor, lo que se veía pasa a ser lo escrito.
+    fn activar_lado(&mut self, abajo: bool) {
+        if self.conv.abajo == abajo {
+            return;
+        }
+        let (a, b) = self.valores();
+        let visto = if abajo { b } else { a };
+        let n: String = visto.chars().filter(|&c| c != '.').map(|c| if c == ',' { '.' } else { c }).collect();
+        self.conv.abajo = abajo;
+        self.conv.entrada = if Num::leer(&n).is_some() && !n.contains('e') { n } else { "0".into() };
+    }
+
 }
