@@ -170,4 +170,13 @@ impl Calculadora {
         }
     }
 
+    /// Botón sin fondo con un icono.
+    fn icono_boton(&mut self, l: &Lienzo, r: Rect, z: Z, glifo: char, tam: f32, c: Colores) {
+        if self.zonas.encima(z) {
+            l.redondo(r, 4.0, c.resalte);
+        }
+        l.icono(glifo, r, tam, c.tinta);
+        self.zonas.poner(r, z);
+    }
+
 }
