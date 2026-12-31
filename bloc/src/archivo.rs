@@ -133,3 +133,21 @@ pub fn escribir(ruta: &Path, datos: &[u8]) -> std::io::Result<()> {
     let _ = std::fs::remove_file(&temporal);
     r
 }
+
+pub fn carpeta() -> PathBuf {
+    let base = std::env::var_os("SUITE_DATOS").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("SuiteRust"));
+    base.join("Bloc")
+}
+
+/// Una pestaña tal como queda anotada en la sesión.
+#[derive(Default, PartialEq, Debug)]
+pub struct Anotada {
+    pub id: u64,
+    pub ruta: Option<PathBuf>,
+    pub codificacion: Codificacion,
+    /// Tiene cambios sin guardar (o no tiene archivo): el texto está en la sesión.
+    pub propia: bool,
+    /// (renglón, byte) del ancla y del cursor.
+    pub seleccion: ((usize, usize), (usize, usize)),
+    pub arriba: usize,
+}
