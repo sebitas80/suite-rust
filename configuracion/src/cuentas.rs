@@ -41,3 +41,14 @@ fn correo() -> Option<String> {
 fn tipo(admin: bool) -> &'static str {
     if admin { "Administrador" } else { "Usuario estándar" }
 }
+
+/// Lo que se muestra arriba de la barra lateral. En las pruebas, datos de ejemplo.
+pub fn resumen() -> (String, String) {
+    if cambios::en_prueba() {
+        return ("Usuario".into(), "Cuenta local".into());
+    }
+    let cuenta = usuario();
+    let (completo, _) = datos(&cuenta);
+    let nombre = if completo.is_empty() { cuenta } else { completo };
+    (nombre, correo().unwrap_or_else(|| "Cuenta local".into()))
+}
