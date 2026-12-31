@@ -216,4 +216,17 @@ impl Texto {
         t
     }
 
+    pub fn rango(&self, a: Pos, b: Pos) -> String {
+        unir(&self.trozo(a, b))
+    }
+
+    /// Caracteres entre dos posiciones, contados sin copiar nada.
+    pub fn letras_entre(&self, a: Pos, b: Pos) -> usize {
+        if a.linea == b.linea {
+            return self.lineas[a.linea].texto[a.col..b.col].chars().count();
+        }
+        let medio: usize = self.lineas[a.linea + 1..b.linea].iter().map(|l| l.texto.chars().count() + 1).sum();
+        self.lineas[a.linea].texto[a.col..].chars().count() + 1 + medio + self.lineas[b.linea].texto[..b.col].chars().count()
+    }
+
 }
