@@ -215,3 +215,34 @@ fn fila_de_formato(icono: char, titulo: &str, tipo: u32, nombre: &'static str, o
     let elegida = todas.iter().position(|f| *f == actual);
     lista(icono, titulo, "", ejemplos, elegida, move |i| poner_formato(tipo, nombre, &todas[i]))
 }
+
+fn idioma() -> Vec<Fila> {
+    // Un ejemplo que se reconozca: lunes 5 de enero.
+    let ejemplo = SYSTEMTIME { wYear: 2026, wMonth: 1, wDay: 5, wDayOfWeek: 1, wHour: 14, wMinute: 7, wSecond: 9, wMilliseconds: 0 };
+    let paises = paises();
+    let actual = pais_actual();
+    let elegido = paises.iter().position(|p| p.0 == actual);
+    let ids: Vec<i32> = paises.iter().map(|p| p.0).collect();
+    let primer = cambios::leer_texto(Raiz::Usuario, INTERNACIONAL, "iFirstDayOfWeek").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
+    let primer = cambios::falso("formato:primer_dia").and_then(|v| v.parse().ok()).unwrap_or(primer);
+    let mut f = vec![grupo("Idiomas instalados")];
+    f.extend(idiomas().into_iter().map(|i| valor('\u{E775}', i, "")));
+    f.push(original('\u{E710}', "Agregar un idioma o cambiar el de Windows", "", "ms-settings:regionlanguage"));
+    f.push(grupo("Región"));
+    f.push(lista('\u{E774}', "País o región", "Las aplicaciones lo usan para mostrar contenido local", paises.into_iter().map(|p| p.1).collect(), elegido, move |i| {
+        let id = ids[i];
+        cambios::aplicar("pais", id, || unsafe { SetUserGeoID(id).is_ok() });
+    }));
+    f.push(grupo("Formatos"));
+    f.push(fila_de_formato('\u{E787}', "Fecha corta", LOCALE_SSHORTDATE, "fecha_corta", &["d/M/yyyy", "dd/MM/yyyy", "dd/MM/yy", "yyyy-MM-dd", "M/d/yyyy", "dd.MM.yyyy"], move |x| fecha_con(&ejemplo, Some(x))));
+    f.push(fila_de_formato('\u{E787}', "Fecha larga", LOCALE_SLONGDATE, "fecha_larga", &["dddd, d 'de' MMMM 'de' yyyy", "d 'de' MMMM 'de' yyyy", "dddd, MMMM d, yyyy", "d MMMM yyyy"], move |x| fecha_con(&ejemplo, Some(x))));
+    f.push(fila_de_formato('\u{E823}', "Hora corta", LOCALE_SSHORTTIME, "hora_corta", &["H:mm", "HH:mm", "h:mm tt", "hh:mm tt"], move |x| hora_con(&ejemplo, x)));
+    f.push(fila_de_formato('\u{E823}', "Hora larga", LOCALE_STIMEFORMAT, "hora_larga", &["H:mm:ss", "HH:mm:ss", "h:mm:ss tt", "hh:mm:ss tt"], move |x| hora_con(&ejemplo, x)));
+    f.push(lista('\u{E787}', "Primer día de la semana", "", textos(&["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]), Some(primer), |i| {
+        poner_formato(LOCALE_IFIRSTDAYOFWEEK, "primer_dia", &i.to_string());
+    }));
+    f.push(boton('\u{E713}', "Más formatos", "Números, moneda y configuración regional", "Abrir", || {
+        cambios::abrir_programa("control.exe", "intl.cpl");
+    }));
+    f
+}
