@@ -344,3 +344,22 @@ fn teclado() -> Vec<Fila> {
     f.push(crate::filas::pagina('\u{E776}', "Teclas especiales y de filtro", "En Accesibilidad", "accesibilidad/teclado"));
     f
 }
+
+// ---------- reproducción automática ----------
+
+fn accion_al_conectar(icono: char, titulo: &str, evento: &'static str) -> Fila {
+    const ACCIONES: [(&str, &str); 4] = [
+        ("Preguntar qué hacer", "MSPromptEachTime"),
+        ("No hacer nada", "MSTakeNoAction"),
+        ("Abrir la carpeta", "MSOpenFolder"),
+        ("Que decida Windows", ""),
+    ];
+    let ruta = format!(r"{REPRODUCCION}\UserChosenExecuteHandlers\{evento}");
+    let actual = cambios::leer_texto(Raiz::Usuario, &ruta, "").unwrap_or_default();
+    let elegida = ACCIONES.iter().position(|a| a.1 == actual);
+    lista(icono, titulo, "", ACCIONES.iter().map(|a| a.0.to_string()).collect(), elegida, move |i| {
+        cambios::poner_texto(Raiz::Usuario, &ruta, "", ACCIONES[i].1);
+        let otra = format!(r"{REPRODUCCION}\EventHandlersDefaultSelection\{evento}");
+        cambios::poner_texto(Raiz::Usuario, &otra, "", ACCIONES[i].1);
+    })
+}
