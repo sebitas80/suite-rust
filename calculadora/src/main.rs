@@ -786,4 +786,18 @@ impl App for Calculadora {
         }
     }
 
+    fn es_arrastre(&self, x: f32, y: f32) -> bool {
+        y < dibujo::TITULO + dibujo::CABECERA && self.menu.is_none() && self.lista.is_none() && self.zonas.en(x, y).is_none() && self.nav.is_none()
+    }
+
+    fn intervalo(&self) -> u32 {
+        0
+    }
+}
+
+fn main() -> windows::core::Result<()> {
+    ventana::minimo(320.0, 460.0);
+    let maximizada = std::env::args().any(|a| a == "--max");
+    let op = Opciones { titulo: "Calculadora", ancho: 380.0, alto: 620.0, alto_titulo: dibujo::TITULO + dibujo::CABECERA, maximizada, icono: ventana::icono_propio(), ..Default::default() };
+    ventana::ejecutar(op, |v| Box::new(Calculadora::nueva(v)))
 }
