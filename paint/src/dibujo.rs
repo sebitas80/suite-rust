@@ -354,4 +354,37 @@ impl Paint {
         nombre(l, x - 6.0, 52.0, "Capas");
     }
 
+    /// Las barras verticales de grosor y opacidad.
+    fn barras_de_costado(&mut self, l: &Lienzo) {
+        let con_grosor = matches!(self.herramienta, Herramienta::Lapiz | Herramienta::Pincel | Herramienta::Borrador | Herramienta::Forma);
+        if !con_grosor {
+            return;
+        }
+        let con_opacidad = self.herramienta != Herramienta::Borrador;
+        let alto = 170.0_f32.min((self.area.h - 40.0) / if con_opacidad { 2.0 } else { 1.0 });
+        if alto < 80.0 {
+            return;
+        }
+        let total = if con_opacidad { alto * 2.0 + 12.0 } else { alto };
+        let mut y = self.area.y + ((self.area.h - total) / 2.0).max(8.0);
+        // Con las reglas puestas se corren para no taparlas.
+        let x = if self.reglas { 30.0 } else { 10.0 };
+        let grosor = (self.grosor() - 1.0) / 99.0;
+        self.barra_vertical(l, Rect::new(x, y, 32.0, alto), Z::Grosor, grosor.max(0.0).sqrt(), ' ');
+        // Tres trazos cada vez más gruesos: el tamaño.
+        for (i, g) in [1.0, 2.0, 3.5].into_iter().enumerate() {
+            let ly = y + 8.0 + i as f32 * 4.5;
+            l.linea(x + 9.0, ly, x + 23.0, ly, tema::TINTA_SUAVE, g);
+        }
+        if con_opacidad {
+            y += alto + 12.0;
+            self.barra_vertical(l, Rect::new(x, y, 32.0, alto), Z::Opacidad, self.opacidad, '\u{E7A1}');
+        }
+        if self.zonas.encima(Z::Grosor) || matches!(self.accion, crate::Accion::Control(Z::Grosor)) {
+            self.globo(l, x + 40.0, self.area.y + 20.0, &format!("Tamaño: {} px", self.grosor()));
+        } else if self.zonas.encima(Z::Opacidad) || matches!(self.accion, crate::Accion::Control(Z::Opacidad)) {
+            self.globo(l, x + 40.0, self.area.y + 20.0, &format!("Opacidad: {} %", (self.opacidad * 100.0).round()));
+        }
+    }
+
 }
