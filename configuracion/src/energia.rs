@@ -26,3 +26,18 @@ const MODOS: [(&str, u128); 3] = [
     ("Equilibrado", 0),
     ("Mejor rendimiento", 0xded574b5_45a0_4f42_8737_46345c09c238),
 ];
+
+fn plan_activo() -> Option<GUID> {
+    if let Some(g) = cambios::falso("plan").and_then(|g| g.parse().ok()).map(GUID::from_u128) {
+        return Some(g);
+    }
+    let mut p = std::ptr::null_mut();
+    unsafe {
+        if PowerGetActiveScheme(None, &mut p) != ERROR_SUCCESS || p.is_null() {
+            return None;
+        }
+        let g = *p;
+        let _ = LocalFree(Some(HLOCAL(p.cast())));
+        Some(g)
+    }
+}
