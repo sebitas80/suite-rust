@@ -357,3 +357,49 @@ fn nombre_de_protector(archivo: &str) -> String {
         _ => archivo.trim_end_matches(".scr").to_string(),
     }
 }
+
+fn protectores() -> Vec<PathBuf> {
+    let sistema = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into())).join("System32");
+    let mut v: Vec<PathBuf> = std::fs::read_dir(sistema).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("scr"))).collect();
+    v.sort();
+    v
+}
+
+fn protector() -> Vec<Fila> {
+    let actual = cambios::leer_texto(Raiz::Usuario, ESCRITORIO, "SCRNSAVE.EXE").unwrap_or_default();
+    let todos = protectores();
+    let mut nombres = vec!["(Ninguno)".to_string()];
+    nombres.extend(todos.iter().map(|p| nombre_de_protector(&p.file_name().unwrap_or_default().to_string_lossy())));
+    let elegido = if actual.is_empty() { Some(0) } else { todos.iter().position(|p| p.file_name().is_some_and(|n| actual.to_lowercase().ends_with(&n.to_string_lossy().to_lowercase()))).map(|i| i + 1) };
+    let rutas = todos.clone();
+    let minutos = (cambios::spi_numero(SPI_GETSCREENSAVETIMEOUT) / 60).clamp(1, 120) as i32;
+    let con_clave = cambios::leer_texto(Raiz::Usuario, ESCRITORIO, "ScreenSaverIsSecure").as_deref() == Some("1");
+    let mut f = vec![
+        lista('\u{E7F4}', "Protector de pantalla", "", nombres, elegido, move |i| {
+            if i == 0 {
+                cambios::borrar_valor(Raiz::Usuario, ESCRITORIO, "SCRNSAVE.EXE");
+                cambios::spi_poner(SPI_SETSCREENSAVEACTIVE, 0, 0, 0);
+            } else {
+                cambios::poner_texto(Raiz::Usuario, ESCRITORIO, "SCRNSAVE.EXE", &rutas[i - 1].to_string_lossy());
+                cambios::poner_texto(Raiz::Usuario, ESCRITORIO, "ScreenSaveActive", "1");
+                cambios::spi_poner(SPI_SETSCREENSAVEACTIVE, 1, 0, 1);
+            }
+        }),
+        deslizador('\u{E916}', "Esperar", "Minutos sin usar el equipo", (1, 120), minutos, " min", |v| {
+            cambios::spi_poner(SPI_SETSCREENSAVETIMEOUT, v as u32 * 60, 0, v as u32 * 60);
+        }),
+        interruptor('\u{E72E}', "Mostrar la pantalla de inicio de sesión al volver", "Pide la contraseña al salir del protector", con_clave, |si| {
+            cambios::poner_texto(Raiz::Usuario, ESCRITORIO, "ScreenSaverIsSecure", if si { "1" } else { "0" });
+        }),
+    ];
+    if !actual.is_empty() {
+        let (a, b) = (actual.clone(), actual);
+        f.push(boton('\u{E768}', "Vista previa", "", "Ver", move || {
+            cambios::abrir_programa(&a, "/s");
+        }));
+        f.push(boton('\u{E713}', "Configurar el protector", "", "Configurar", move || {
+            cambios::abrir_programa(&b, "/c");
+        }));
+    }
+    f
+}
