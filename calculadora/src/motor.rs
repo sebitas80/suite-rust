@@ -598,4 +598,53 @@ impl Calc {
         }
     }
 
+    fn operador(&mut self, o: Op) {
+        if self.terminado {
+            self.partes.clear();
+            self.terminado = false;
+            self.listo = true;
+        }
+        let base = self.niveles.last().copied().unwrap_or(0);
+        if !self.listo && self.pila.len() > base {
+            // Se cambió de idea: reemplaza el operador anterior.
+            if let Some(p) = self.pila.last_mut() {
+                p.1 = o;
+            }
+            if let Some(t) = self.partes.last_mut() {
+                *t = o.simbolo().into();
+            }
+            return;
+        }
+        let texto = self.texto_operando();
+        let mut valor = self.actual();
+        if !texto.is_empty() {
+            self.partes.push(texto);
+        }
+        if self.modo == Modo::Estandar {
+            if let Some((a, p)) = self.pila.pop() {
+                valor = match self.aplicar(p, &a, &valor) {
+                    Ok(v) => v,
+                    Err(e) => return self.fallar(e),
+                };
+                self.partes = vec![self.formatear(&valor)];
+            }
+        } else {
+            while self.pila.len() > base
+                && self.pila.last().is_some_and(|p| p.1.precedencia() >= o.precedencia())
+                && let Some((a, p)) = self.pila.pop()
+            {
+                valor = match self.aplicar(p, &a, &valor) {
+                    Ok(v) => v,
+                    Err(e) => return self.fallar(e),
+                };
+            }
+        }
+        self.pila.push((valor.clone(), o));
+        self.partes.push(o.simbolo().into());
+        self.valor = valor;
+        self.entrada = None;
+        self.operando = None;
+        self.listo = false;
+    }
+
 }
