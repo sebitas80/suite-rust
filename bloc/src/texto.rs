@@ -341,4 +341,13 @@ impl Texto {
         Some(fin)
     }
 
+    pub fn puede_deshacer(&self) -> bool {
+        !self.hechos.is_empty()
+    }
+    pub fn puede_rehacer(&self) -> bool {
+        !self.deshechos.is_empty()
+    }
+    pub fn modificado(&self) -> bool {
+        self.guardado != Some(self.hechos.len())
+    }
 }
