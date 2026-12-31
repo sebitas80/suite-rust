@@ -132,3 +132,16 @@ pub fn pintar(px: &mut Pixeles, m: &Marca, origen: (f32, f32)) {
         }
     }
 }
+
+pub fn recortar(px: &Pixeles, z: Zona) -> Pixeles {
+    let x = z.0.min(px.ancho.saturating_sub(1));
+    let y = z.1.min(px.alto.saturating_sub(1));
+    let (w, h) = (z.2.clamp(1, px.ancho - x), z.3.clamp(1, px.alto - y));
+    let fila = px.ancho as usize * 4;
+    let mut datos = Vec::with_capacity(w as usize * h as usize * 4);
+    for f in y..y + h {
+        let desde = f as usize * fila + x as usize * 4;
+        datos.extend_from_slice(&px.datos[desde..desde + w as usize * 4]);
+    }
+    Pixeles { ancho: w, alto: h, datos }
+}
