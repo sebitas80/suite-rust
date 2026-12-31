@@ -168,4 +168,18 @@ impl Editor {
         self.acotar(t, v);
     }
 
+    /// Mueve la vista `dy` (positivo: hacia abajo) sin pasarse de las puntas.
+    pub fn desplazar(&mut self, t: &Texto, v: &mut Vista, dy: f32) {
+        v.dentro += dy;
+        while v.dentro < 0.0 && v.arriba > 0 {
+            v.arriba -= 1;
+            v.dentro += self.alto(t, v.arriba);
+        }
+        while v.arriba + 1 < t.lineas().len() && v.dentro >= self.alto(t, v.arriba) {
+            v.dentro -= self.alto(t, v.arriba);
+            v.arriba += 1;
+        }
+        self.acotar(t, v);
+    }
+
 }
