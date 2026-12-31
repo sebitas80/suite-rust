@@ -215,4 +215,34 @@ impl Num {
         }
     }
 
+    pub fn restar(&self, o: &Num) -> Resultado {
+        self.sumar(&o.negado())
+    }
+
+    pub fn por(&self, o: &Num) -> Resultado {
+        if self.es_cero() || o.es_cero() {
+            return Ok(Num::cero());
+        }
+        let mut acumulado = vec![0u32; self.d.len() + o.d.len()];
+        for (i, &a) in self.d.iter().enumerate() {
+            for (j, &b) in o.d.iter().enumerate() {
+                acumulado[i + j] += a as u32 * b as u32;
+            }
+        }
+        let mut lleva = 0;
+        let mut d: Vec<u8> = acumulado
+            .iter()
+            .map(|&v| {
+                let s = v + lleva;
+                lleva = s / 10;
+                (s % 10) as u8
+            })
+            .collect();
+        while lleva > 0 {
+            d.push((lleva % 10) as u8);
+            lleva /= 10;
+        }
+        Num::crear(self.neg != o.neg, d, self.exp.saturating_add(o.exp))
+    }
+
 }
