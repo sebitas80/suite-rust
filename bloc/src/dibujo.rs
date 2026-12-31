@@ -25,3 +25,44 @@ fn caja(l: &Lienzo, r: Rect, campo: &mut Campo, ayuda: &str, acento: Color) {
     }
     campo.pintar_en(l, Rect::new(r.x + 10.0, r.y, r.w - 20.0, r.h), ayuda, acento, tema::CLARO);
 }
+
+fn icono(l: &Lienzo, zonas: &mut Zonas<Z>, r: Rect, z: Z, glifo: char) {
+    zonas.boton(l, r, z, true, tema::CLARO);
+    l.icono(glifo, r, 12.0, tema::TINTA);
+}
+
+impl Bloc {
+    pub(crate) fn pintar_todo(&mut self, l: &Lienzo, v: &Ventana) {
+        self.zonas.limpiar();
+        let acento = tema::acento();
+        if !v.mica {
+            l.rellenar(Rect::new(0.0, 0.0, v.ancho - 140.0, PESTANAS), tema::FONDO);
+        }
+        self.pintar_pestanas(l, v);
+        if self.en_pagina {
+            self.pintar_pagina(l, v, acento);
+        } else {
+            self.pintar_menu(l, v);
+            let abajo = if self.ajustes.barra_estado { v.alto - ESTADO } else { v.alto };
+            let area = Rect::new(0.0, PESTANAS + MENU, v.ancho, (abajo - PESTANAS - MENU).max(20.0));
+            l.rellenar(area, PAPEL);
+            self.editor.acomodar(area);
+            let enfocado = !self.en_campo() && self.menu.is_none() && self.con_foco;
+            let p = &mut self.pestanas[self.activa];
+            self.editor.pintar(l, &p.texto, &mut p.vista, tema::TINTA, tema::TARJETA, acento, enfocado && self.parpadeo);
+            let (total, pos) = self.editor.medidas(&p.texto, &p.vista);
+            self.barra.ajustar(area, total);
+            self.barra.pos = pos.min(self.barra.maximo());
+            self.barra.pintar(l, tema::TINTA_APAGADA);
+            if self.ajustes.barra_estado {
+                self.pintar_estado(l, v);
+            }
+            self.pintar_busqueda(l, v, acento);
+            self.pintar_ir(l, v, acento);
+        }
+        if let Some(m) = &mut self.menu {
+            m.pintar(l, v);
+        }
+    }
+
+}
