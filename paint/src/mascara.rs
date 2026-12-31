@@ -15,4 +15,20 @@ impl Mascara {
         Mascara { ancho, alto, v: vec![0; ancho as usize * alto as usize], usada: Zona::default() }
     }
 
+    pub fn entera(&self) -> Zona {
+        Zona::nueva(0, 0, self.ancho, self.alto)
+    }
+
+    pub fn en(&self, x: i32, y: i32) -> u8 {
+        if self.entera().contiene(x, y) { self.v[(y * self.ancho + x) as usize] } else { 0 }
+    }
+
+    /// Deja la cobertura más alta entre la que había y `c`.
+    pub fn poner(&mut self, x: i32, y: i32, c: u8) {
+        if self.entera().contiene(x, y) {
+            let v = &mut self.v[(y * self.ancho + x) as usize];
+            *v = (*v).max(c);
+        }
+    }
+
 }
