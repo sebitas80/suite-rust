@@ -47,3 +47,18 @@ pub fn nombre_visible(id: &str) -> Option<String> {
     unsafe { CoTaskMemFree(Some(p.0.cast())) };
     nombre.filter(|n| !n.is_empty() && n != id)
 }
+
+/// El nombre con el que se muestra el paquete de una familia (lo que guardan los permisos).
+pub fn nombre_de_familia(familia: &str) -> Option<String> {
+    let paquetes = PackageManager::new().ok()?.FindPackagesByUserSecurityIdPackageFamilyName(&HSTRING::new(), &HSTRING::from(familia)).ok()?;
+    let nombre = paquetes.into_iter().next()?.DisplayName().ok()?.to_string();
+    Some(nombre).filter(|n| !n.is_empty() && !n.starts_with("ms-resource:"))
+}
+
+// ---------- instaladas ----------
+
+#[derive(Clone)]
+enum Quitar {
+    Comando(String),
+    Paquete(String),
+}
