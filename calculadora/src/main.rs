@@ -522,4 +522,55 @@ impl Calculadora {
         }
     }
 
+    fn caracter(&mut self, c: char) {
+        if let Pantalla::Conversor(_) = self.vista {
+            match c {
+                '0'..='9' => self.convertir_tecla(Z::ConvDigito(c as u8 - b'0')),
+                ',' | '.' => self.convertir_tecla(Z::ConvComa),
+                '-' => self.convertir_tecla(Z::ConvSigno),
+                _ => {}
+            }
+            return;
+        }
+        if !self.vista.es_calculo() {
+            return;
+        }
+        let cientifica = self.vista == Pantalla::Cientifica;
+        let programador = self.vista == Pantalla::Programador;
+        let t = match c {
+            '0'..='9' => Tecla::Digito(c as u8 - b'0'),
+            'a'..='f' | 'A'..='F' if programador => Tecla::Digito(c.to_ascii_lowercase() as u8 - b'a' + 10),
+            ',' | '.' => Tecla::Coma,
+            '+' => Tecla::Operador(Op::Sumar),
+            '-' => Tecla::Operador(Op::Restar),
+            '*' => Tecla::Operador(Op::Multiplicar),
+            '/' => Tecla::Operador(Op::Dividir),
+            '=' => Tecla::Igual,
+            '%' if programador => Tecla::Operador(Op::Mod),
+            '%' => Tecla::Porcentaje,
+            '(' => Tecla::Abrir,
+            ')' => Tecla::Cerrar,
+            'r' | 'R' if !programador => Tecla::Unaria(Unaria::Inverso),
+            '@' if !programador => Tecla::Unaria(Unaria::Raiz),
+            'q' | 'Q' if !programador => Tecla::Unaria(Unaria::Cuadrado),
+            '!' if cientifica => Tecla::Unaria(Unaria::Factorial),
+            '^' if cientifica => Tecla::Operador(Op::Potencia),
+            '|' if cientifica => Tecla::Unaria(Unaria::Absoluto),
+            '&' if programador => Tecla::Operador(Op::Y),
+            '<' if programador => Tecla::Operador(Op::Izquierda),
+            '>' if programador => Tecla::Operador(Op::Derecha),
+            '~' if programador => Tecla::Unaria(Unaria::No),
+            'p' | 'P' if cientifica => Tecla::Pi,
+            'e' | 'E' if cientifica => Tecla::E,
+            'x' | 'X' if cientifica => Tecla::Exp,
+            's' if cientifica => Tecla::Unaria(Unaria::Sen),
+            'o' if cientifica => Tecla::Unaria(Unaria::Cos),
+            't' if cientifica => Tecla::Unaria(Unaria::Tan),
+            'l' | 'L' if cientifica => Tecla::Unaria(Unaria::Log),
+            'n' | 'N' if cientifica => Tecla::Unaria(Unaria::Ln),
+            _ => return,
+        };
+        self.calc.pulsar(t);
+    }
+
 }
