@@ -925,4 +925,18 @@ impl Calc {
         self.entrada = None;
     }
 
+    pub fn memoria_usar(&mut self, i: usize) {
+        if let Some(m) = self.memoria.get(i).cloned() {
+            self.usar(m);
+        }
+    }
+
+    pub fn cambiar_base(&mut self, base: u32) {
+        let v = self.actual();
+        self.base = base;
+        if self.entrada.take().is_some() {
+            self.valor = v;
+        }
+    }
+
 }
