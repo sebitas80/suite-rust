@@ -434,4 +434,15 @@ impl Paint {
         }
     }
 
+    pub fn descartar_texto(&mut self) {
+        if let Some(c) = self.cuadro.take() {
+            self.restaurar_texto(&c);
+        }
+    }
+
+    fn restaurar_texto(&mut self, c: &Cuadro) {
+        let z = c.pintado;
+        self.doc.mapa_mut().pegar(&c.original.copiar(z), z.x0, z.y0, false);
+        self.doc.componer(z);
+    }
 }
