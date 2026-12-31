@@ -304,3 +304,32 @@ pub fn aplicar_tema(ruta: &Path) {
     cambios::poner_texto(Raiz::Usuario, TEMAS, "CurrentTheme", &ruta.to_string_lossy());
     cambios::abrir_programa(&ruta.to_string_lossy(), "");
 }
+
+fn temas() -> Vec<Fila> {
+    let actual = cambios::leer_texto(Raiz::Usuario, TEMAS, "CurrentTheme").unwrap_or_default();
+    let mut todos = temas_en(&carpeta_de_recursos("Themes"));
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        todos.extend(temas_en(&PathBuf::from(local).join(r"Microsoft\Windows\Themes")));
+    }
+    let mut f: Vec<Fila> = todos
+        .into_iter()
+        .map(|(nombre, ruta)| {
+            let puesto = ruta.to_string_lossy().eq_ignore_ascii_case(&actual);
+            let detalle = if puesto { "En uso".to_string() } else { String::new() };
+            boton('\u{E771}', nombre, detalle, "Aplicar", move || aplicar_tema(&ruta))
+        })
+        .collect();
+    f.push(grupo("Relacionado"));
+    f.push(crate::filas::pagina('\u{EB9F}', "Fondo", "", "personalizacion/fondo"));
+    f.push(boton('\u{E767}', "Sonidos", "", "Abrir", || {
+        cambios::abrir_programa("control.exe", "mmsys.cpl,,2");
+    }));
+    f.push(boton('\u{E962}', "Cursor del mouse", "", "Abrir", || {
+        cambios::abrir_programa("control.exe", "main.cpl,,1");
+    }));
+    f.push(boton('\u{E7F4}', "Iconos del escritorio", "Este equipo, Papelera…", "Abrir", || {
+        cambios::abrir_programa("control.exe", "desk.cpl,,0");
+    }));
+    f.push(original('\u{E719}', "Más temas en Microsoft Store", "", "ms-windows-store://collection/WindowsThemes"));
+    f
+}
