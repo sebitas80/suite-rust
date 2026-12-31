@@ -120,4 +120,14 @@ impl Editor {
         p
     }
 
+    fn alto(&mut self, t: &Texto, i: usize) -> f32 {
+        self.parrafo(t, i).alto
+    }
+
+    /// Los ids son por documento: al cambiar de pestaña no sirve lo armado.
+    pub fn olvidar(&mut self) {
+        self.armados.clear();
+        self.ancho_max = 0.0;
+    }
+
 }
