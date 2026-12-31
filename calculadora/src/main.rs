@@ -266,4 +266,32 @@ impl Calculadora {
         if self.conv.abajo { (otro, propio) } else { (propio, otro) }
     }
 
+    /// Teclado numérico del conversor.
+    fn convertir_tecla(&mut self, z: Z) {
+        let e = &mut self.conv.entrada;
+        match z {
+            Z::ConvDigito(d) => {
+                if e == "0" {
+                    *e = d.to_string();
+                } else if e == "-0" {
+                    *e = format!("-{d}");
+                } else if e.chars().filter(char::is_ascii_digit).count() < 15 {
+                    e.push(char::from(b'0' + d));
+                }
+            }
+            Z::ConvComa if !e.contains('.') => e.push('.'),
+            Z::ConvSigno if matches!(self.vista, Pantalla::Conversor(3)) => {
+                *e = e.strip_prefix('-').map_or_else(|| format!("-{e}"), str::to_string);
+            }
+            Z::ConvBorrar => {
+                e.pop();
+                if e.is_empty() || e == "-" {
+                    *e = "0".into();
+                }
+            }
+            Z::ConvCe => *e = "0".into(),
+            _ => {}
+        }
+    }
+
 }
