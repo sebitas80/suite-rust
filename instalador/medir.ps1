@@ -108,6 +108,12 @@ $r.explorador = @{ original = $original; rust = (Suite 'explorador' "`"$env:wind
     disco_original = $null; disco_rust = (Ejecutable 'explorador'); como = 'Una ventana en C:\Windows\Web. En Windows es lo que crece explorer.exe al abrirla.' }
 }
 
+# El Bloc de notas de Windows no se abre: volvería a mostrar las pestañas que tenga guardadas.
+if ($Solo -contains 'bloc') {
+$r.bloc = @{ original = $null; rust = (Suite 'bloc' ''); disco_original = (Paquete 'Microsoft.WindowsNotepad'); disco_rust = (Ejecutable 'bloc')
+    como = 'La de Rust recién abierta. La de Windows no se midió: al abrirla vuelve a mostrar tus pestañas.' }
+}
+
 $cpu = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name.Trim() -replace ' \d+-Core Processor$', ''
 $salida = [ordered]@{ fecha = (Get-Date -Format 'yyyy-MM-dd'); equipo = "$cpu, Windows 11"; piezas = $r }
 $json = $salida | ConvertTo-Json -Depth 6
