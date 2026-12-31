@@ -413,4 +413,22 @@ impl Texto {
         Pos { linea: p.linea, col }
     }
 
+    /// Ctrl+Derecha: al principio de la siguiente.
+    pub fn palabra_siguiente(&self, p: Pos) -> Pos {
+        let s = &self.lineas[p.linea].texto[p.col..];
+        let Some(primera) = s.chars().next() else { return self.siguiente(p) };
+        let resto = s.trim_start_matches(|c| clase(c) == clase(primera)).trim_start();
+        Pos { linea: p.linea, col: self.lineas[p.linea].texto.len() - resto.len() }
+    }
+
+    /// Doble clic: la palabra (o el grupo de signos o espacios) que hay en la posición.
+    pub fn palabra_en(&self, p: Pos) -> (Pos, Pos) {
+        let s = &self.lineas[p.linea].texto;
+        let Some(c) = s[p.col..].chars().next().or_else(|| s.chars().next_back()) else { return (p, p) };
+        let de = |x: char| clase(x) == clase(c);
+        let a = s[..p.col].trim_end_matches(de).len();
+        let b = s.len() - s[p.col..].trim_start_matches(de).len();
+        (Pos { linea: p.linea, col: a }, Pos { linea: p.linea, col: b })
+    }
+
 }
