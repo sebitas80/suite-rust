@@ -287,3 +287,18 @@ fn recuperacion() -> Vec<Fila> {
         }),
     ]
 }
+
+fn portapapeles() -> Vec<Fila> {
+    let ruta = r"Software\Microsoft\Clipboard";
+    let sincronizar = cambios::leer_u32(Raiz::Usuario, ruta, "EnableCloudClipboard") == Some(1);
+    vec![
+        reg('\u{E81C}', "Historial del portapapeles", "Guarda varias cosas copiadas; se ven con Windows+V", ruta, "EnableClipboardHistory", false),
+        interruptor('\u{E753}', "Sincronizar entre tus dispositivos", "Con la misma cuenta", sincronizar, move |si| {
+            cambios::poner_u32(Raiz::Usuario, ruta, "EnableCloudClipboard", u32::from(si));
+            cambios::poner_u32(Raiz::Usuario, ruta, "CloudClipboardAutomaticUpload", u32::from(si));
+        }),
+        boton('\u{E74D}', "Borrar los datos del portapapeles", "Todo menos lo que hayas fijado", "Borrar", || {
+            cambios::aplicar("portapapeles", "historial borrado", || windows::ApplicationModel::DataTransfer::Clipboard::ClearHistory().unwrap_or(false));
+        }),
+    ]
+}
