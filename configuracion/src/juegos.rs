@@ -106,3 +106,48 @@ fn efectos() -> Vec<Fila> {
         }),
     ]
 }
+
+/// Los punteros de un esquema, en el orden en que Windows los guarda.
+const PARTES: [&str; 17] = ["Arrow", "Help", "AppStarting", "Wait", "Crosshair", "IBeam", "NWPen", "No", "SizeNS", "SizeWE", "SizeNWSE", "SizeNESW", "SizeAll", "UpArrow", "Hand", "Pin", "Person"];
+
+/// Que Windows vuelva a leer los punteros del registro.
+fn recargar_punteros() {
+    cambios::aplicar("spi:cursores", 1, || unsafe { SystemParametersInfoW(SPI_SETCURSORS, 0, None, SPIF_SENDCHANGE).is_ok() });
+}
+
+fn puntero() -> Vec<Fila> {
+    let tamano = cambios::leer_u32(Raiz::Usuario, ACCESIBILIDAD, "CursorSize").unwrap_or(1).clamp(1, 15);
+    let esquemas = cambios::nombres(Raiz::Equipo, ESQUEMAS);
+    let actual = cambios::leer_texto(Raiz::Usuario, PUNTEROS, "").unwrap_or_default();
+    // El de fábrica se guarda con su nombre traducido: se reconoce por la flecha.
+    let flecha = cambios::leer_texto(Raiz::Usuario, PUNTEROS, "Arrow").unwrap_or_default();
+    let archivo = |r: &str| r.rsplit('\\').next().unwrap_or(r).to_lowercase();
+    let elegido = esquemas.iter().position(|e| *e == actual).or_else(|| {
+        esquemas.iter().position(|e| {
+            let esquema = cambios::leer_texto(Raiz::Equipo, ESQUEMAS, e).unwrap_or_default();
+            !flecha.is_empty() && esquema.split(',').next().is_some_and(|p| archivo(p) == archivo(&flecha))
+        })
+    });
+    let nombres = esquemas.clone();
+    let mut f = vec![deslizador('\u{E962}', "Tamaño del puntero", "", (1, 15), tamano as i32, "", |v| {
+        cambios::poner_u32(Raiz::Usuario, ACCESIBILIDAD, "CursorSize", v as u32);
+        // La acción 0x2029 cambia el tamaño enseguida (es la que usa la Configuración).
+        let pixeles = 32 + (v as usize - 1) * 16;
+        cambios::aplicar("spi:tamano-puntero", pixeles, || unsafe {
+            SystemParametersInfoW(SYSTEM_PARAMETERS_INFO_ACTION(0x2029), 0, Some(pixeles as *mut c_void), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE).is_ok()
+        });
+    })];
+    if !esquemas.is_empty() {
+        f.push(lista('\u{E8B0}', "Estilo del puntero", "", esquemas, elegido, move |i| {
+            let esquema = cambios::leer_texto(Raiz::Equipo, ESQUEMAS, &nombres[i]).unwrap_or_default();
+            cambios::poner_texto(Raiz::Usuario, PUNTEROS, "", &nombres[i]);
+            for (parte, ruta) in PARTES.iter().zip(esquema.split(',')) {
+                cambios::poner_texto(Raiz::Usuario, PUNTEROS, parte, ruta);
+            }
+            recargar_punteros();
+        }));
+    }
+    f.push(original('\u{E790}', "Color del puntero", "Blanco, negro, invertido o de color", "ms-settings:easeofaccess-mousepointer"));
+    f.push(crate::filas::pagina('\u{E962}', "Velocidad y botones del mouse", "", "dispositivos/mouse"));
+    f
+}
