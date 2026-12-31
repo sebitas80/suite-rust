@@ -49,6 +49,10 @@ def instalar_todo():
     a.instalar("fotos", "reemplazar")
     a.instalar("reproductor", "aparte")
     a.instalar("tareas", "reemplazar")
+    a.instalar("bloc", "reemplazar")
+    a.instalar("calculadora", "reemplazar")
+    for pieza in ("recortes", "paint", "configuracion"):
+        a.instalar(pieza, "aparte")
 
 
 def quitar_todo():
@@ -63,7 +67,8 @@ def con_valores_previos():
     antes = volcado()
 
     instalar_todo()
-    assert a.estado() == {"tareas": "reemplazar", "fotos": "reemplazar", "reproductor": "aparte", "explorador": "reemplazar"}, a.estado()
+    esperado = dict.fromkeys(a.PIEZAS, "aparte") | dict.fromkeys(("tareas", "fotos", "explorador", "bloc", "calculadora"), "reemplazar")
+    assert a.estado() == esperado, a.estado()
     exe = a.PROGRAMAS / "explorador.exe"
     assert a.leer("HKCU", SHELL, "")[0] == "suiterust"
     assert a.leer("HKCU", rf"{SHELL}\suiterust\command", "")[0] == f'"{exe}" "%1"'
@@ -75,7 +80,7 @@ def con_valores_previos():
     assert a.leer("HKCU", r"Software\Classes\.mp3\OpenWithProgids", "SuiteRust.Reproductor")
     for p in (a.PROGRAMAS / "fotos.exe", a.PROGRAMAS / "reproductor.exe", exe, a.ARCHIVOS / "tareas.exe", a.ARCHIVOS / "lanzador.exe"):
         assert p.is_file(), p
-    assert len(list(a.INICIO.glob("*.lnk"))) == 4, list(a.INICIO.glob("*.lnk"))
+    assert len(list(a.INICIO.glob("*.lnk"))) == len(a.PIEZAS), list(a.INICIO.glob("*.lnk"))
     tarea = ET.fromstring((a.ARCHIVOS / "tarea.xml").read_bytes())
     ns = "{http://schemas.microsoft.com/windows/2004/02/mit/task}"
     assert tarea.find(f".//{ns}RunLevel").text == "HighestAvailable"
