@@ -124,4 +124,37 @@ impl Paint {
         self.redibujar_texto();
     }
 
+    pub fn dibujar(&mut self, l: &Lienzo, v: &Ventana) {
+        self.zonas.limpiar();
+        if !v.mica {
+            l.rellenar(Rect::new(0.0, 0.0, v.ancho, v.alto), tema::FONDO);
+        }
+        let abajo = v.alto - if self.barra_estado && !self.completa { ESTADO } else { 0.0 };
+        let derecha = v.ancho - if self.capas_abiertas && !self.completa { crate::vista::PANEL } else { 0.0 };
+        let arriba = if self.completa { 0.0 } else { ARRIBA + CINTA };
+        self.area = Rect::new(0.0, arriba, derecha, abajo - arriba);
+        self.limitar_desplazamiento();
+        self.dibujar_vista(l);
+        if !self.completa {
+            self.barra_de_menu(l, v);
+            self.cinta(l, v);
+            self.barras_de_costado(l);
+            if self.cuadro.is_some() {
+                self.barra_de_texto(l);
+            }
+            if self.capas_abiertas {
+                self.panel_de_capas(l, v);
+            }
+            if self.barra_estado {
+                self.barra_de_estado(l, v);
+            }
+        }
+        if self.dialogo.is_some() {
+            self.dibujar_dialogo(l, v);
+        }
+        if let Some(m) = &mut self.menu {
+            m.pintar(l, v);
+        }
+    }
+
 }
