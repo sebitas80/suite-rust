@@ -19,3 +19,17 @@ pub enum Codificacion {
     Utf16Be,
     Ansi,
 }
+
+impl Codificacion {
+    const TODAS: [Codificacion; 5] = [Codificacion::Utf8, Codificacion::Utf8Bom, Codificacion::Utf16Le, Codificacion::Utf16Be, Codificacion::Ansi];
+
+    pub fn nombre(self) -> &'static str {
+        match self {
+            Codificacion::Utf8 => "UTF-8",
+            Codificacion::Utf8Bom => "UTF-8 con BOM",
+            Codificacion::Utf16Le => "UTF-16 LE",
+            Codificacion::Utf16Be => "UTF-16 BE",
+            Codificacion::Ansi => "ANSI",
+        }
+    }
+}
