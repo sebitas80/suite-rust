@@ -58,4 +58,15 @@ impl Marca {
         }
     }
 
+    /// ¿El borrador, en ese punto, la toca?
+    pub fn tocada(&self, x: f32, y: f32, radio: f32) -> bool {
+        let alcance = radio + self.grosor / 2.0;
+        self.lineas().iter().any(|l| tramos(l).any(|(a, b)| distancia((x, y), a, b) <= alcance))
+    }
+}
+
+/// Los segmentos de una línea quebrada (un punto suelto es un segmento de largo cero).
+fn tramos(l: &[(f32, f32)]) -> impl Iterator<Item = ((f32, f32), (f32, f32))> + '_ {
+    let suelto = if l.len() == 1 { Some((l[0], l[0])) } else { None };
+    l.windows(2).map(|p| (p[0], p[1])).chain(suelto)
 }
