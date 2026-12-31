@@ -619,4 +619,13 @@ impl Recortes {
         self.cambiada();
     }
 
+    /// Un punto de la ventana, en píxeles de la captura sin recortar.
+    fn en_imagen(&self, x: f32, y: f32) -> (f32, f32) {
+        let Some(d) = &self.doc else { return (0.0, 0.0) };
+        let k = d.vista.px.ancho as f32 / self.destino.w.max(1.0);
+        let o = d.origen();
+        let (x, y) = (x.clamp(self.destino.x, self.destino.derecha()), y.clamp(self.destino.y, self.destino.abajo()));
+        ((x - self.destino.x) * k + o.0, (y - self.destino.y) * k + o.1)
+    }
+
 }
