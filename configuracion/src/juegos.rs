@@ -48,3 +48,33 @@ fn capturas() -> Vec<Fila> {
     }
     f
 }
+
+pub fn accesibilidad(id: &str) -> Vec<Fila> {
+    match id {
+        "accesibilidad" => Vec::new(),
+        "accesibilidad/texto" => texto_grande(),
+        "accesibilidad/efectos" => efectos(),
+        "accesibilidad/puntero" => puntero(),
+        "accesibilidad/cursor" => cursor_de_texto(),
+        "accesibilidad/lupa" => lupa(),
+        "accesibilidad/filtros" => filtros(),
+        "accesibilidad/contraste" => contraste(),
+        "accesibilidad/narrador" => vec![
+            boton('\u{E720}', "Narrador", "Lee en voz alta lo que hay en pantalla (Windows+Ctrl+Entrar)", "Abrir", || {
+                cambios::abrir_programa("narrator.exe", "");
+            }),
+            original('\u{E713}', "Voz, verbosidad y teclas del Narrador", "", "ms-settings:easeofaccess-narrator"),
+        ],
+        "accesibilidad/audio" => audio(),
+        "accesibilidad/subtitulos" => vec![
+            boton('\u{E7F0}', "Subtítulos en vivo", "Escribe en pantalla lo que se oye (Windows+Ctrl+L)", "Abrir", || {
+                cambios::abrir_programa("LiveCaptions.exe", "");
+            }),
+            original('\u{E8D2}', "Estilo de los subtítulos", "Tamaño, color y fondo", "ms-settings:easeofaccess-closedcaptioning"),
+        ],
+        "accesibilidad/teclado" => teclado(),
+        "accesibilidad/mouse" => teclas_de_mouse(),
+        "accesibilidad/ojos" => vec![original('\u{E7B3}', "Control ocular", "Necesita un dispositivo de seguimiento de la vista", "ms-settings:easeofaccess-eyecontrol")],
+        _ => Vec::new(),
+    }
+}
