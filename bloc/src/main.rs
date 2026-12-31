@@ -1310,4 +1310,14 @@ impl Bloc {
         ]
     }
 
+    fn poner_titulo(&mut self) {
+        let p = self.p();
+        let titulo = format!("{}{} - Bloc de notas", if p.sin_guardar() { "*" } else { "" }, p.nombre());
+        if titulo != self.titulo {
+            unsafe {
+                let _ = SetWindowTextW(self.hwnd, &HSTRING::from(&titulo));
+            }
+            self.titulo = titulo;
+        }
+    }
 }
