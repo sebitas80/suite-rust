@@ -229,3 +229,14 @@ fn nombre_nuevo() -> String {
     let t = unsafe { GetLocalTime() };
     format!("Captura de pantalla {:04}-{:02}-{:02} {:02}{:02}{:02}", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond)
 }
+
+/// Un nombre que no pise nada de lo que ya hay.
+fn sin_pisar(dir: &Path, nombre: &str) -> PathBuf {
+    let mut ruta = dir.join(format!("{nombre}.png"));
+    let mut n = 2;
+    while ruta.exists() {
+        ruta = dir.join(format!("{nombre} ({n}).png"));
+        n += 1;
+    }
+    ruta
+}
