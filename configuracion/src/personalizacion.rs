@@ -435,3 +435,15 @@ fn ocultar_barra(si: bool) {
         true
     });
 }
+
+/// Los elementos que Windows protege: si no deja escribirlos, se abre su página.
+fn protegido(icono: char, titulo: &str, ruta: &'static str, nombre: &'static str, por_defecto: bool) -> Fila {
+    let si = cambios::leer_u32(Raiz::Usuario, ruta, nombre).map_or(por_defecto, |v| v != 0);
+    interruptor(icono, titulo, "", si, move |si| {
+        if cambios::poner_u32(Raiz::Usuario, ruta, nombre, u32::from(si)) {
+            cambios::avisar(BARRA);
+        } else {
+            cambios::abrir_programa("ms-settings:taskbar", "");
+        }
+    })
+}
