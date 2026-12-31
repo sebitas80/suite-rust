@@ -115,3 +115,19 @@ pub struct Pestana {
     ruta: Option<PathBuf>,
     codificacion: Codificacion,
 }
+
+impl Pestana {
+    fn nueva(id: u64) -> Pestana {
+        Pestana { id, texto: Texto::de(""), vista: Vista::default(), ruta: None, codificacion: Codificacion::Utf8 }
+    }
+    /// El nombre del archivo; sin él, el primer renglón, como hace el original.
+    fn nombre(&self) -> String {
+        match &self.ruta {
+            Some(r) => r.file_name().map_or_else(|| r.display().to_string(), |n| n.to_string_lossy().into_owned()),
+            None => match self.texto.linea(0).trim() {
+                "" => "Sin título".into(),
+                primera => primera.chars().take(40).collect(),
+            },
+        }
+    }
+}
