@@ -223,6 +223,13 @@ apps y escribe `comparativa.json`.
   PyInstaller de un solo archivo, se descomprime en la carpeta temporal del usuario, también con permisos:
   un programa malicioso ya metido en la cuenta podría aprovecharlo. Antes de publicar, decidir firma.
 
+## Fase 6: segunda tanda (desde 2026-12-30)
+Para ahorrar memoria y completar Windows 11, de la más chica a la más grande y primero que existan todas:
+Bloc de notas, Calculadora, Recortes, Paint y Configuración (con todas sus funciones; lo que Windows solo
+deja cambiar en la suya —apps predeterminadas, PIN, cuenta de Microsoft— abre la página original).
+Los ajustes del sistema para gastar menos (widgets, sugerencias, apps en segundo plano) no van en la
+suite. Falta sumarlas al instalador y al README.
+
 ## Reglas
 - No incluir iconos ni fuentes de Microsoft en el repositorio: usar los del PC en tiempo de ejecución.
 - Sin actualizaciones silenciosas como SYSTEM. Sin tocar Defender.
