@@ -240,3 +240,39 @@ fn sin_pisar(dir: &Path, nombre: &str) -> PathBuf {
     }
     ruta
 }
+
+impl Recortes {
+    fn nuevo_en(hwnd: HWND) -> Recortes {
+        let mut r = Recortes {
+            hwnd,
+            zonas: Zonas::default(),
+            menu: None,
+            modo: Modo::Rectangulo,
+            retraso: 0,
+            guardar_solo: true,
+            fase: Fase::Inicio,
+            doc: None,
+            herramienta: Herramienta::Nada,
+            boli: (2, 4.0),
+            resaltador: (4, 24.0),
+            formas: (2, 4.0),
+            forma: Forma::Rectangulo,
+            paleta: false,
+            trazo: None,
+            marco: None,
+            arrastrando: false,
+            moviendo_grosor: false,
+            destino: Rect::default(),
+            aviso: None,
+            escala: 1.0,
+            activa: true,
+            discreto: std::env::var_os("SUITE_DISCRETO").is_some(),
+            al_arrancar: false,
+            elegido: Rc::default(),
+        };
+        r.leer_ajustes();
+        r.aplicar_tema();
+        r
+    }
+
+}
