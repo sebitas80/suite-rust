@@ -65,3 +65,13 @@ fn caminos() -> Vec<Camino> {
             .collect()
     }
 }
+
+// ---------- escala (no está documentada: es lo que hace la propia Configuración) ----------
+
+#[repr(C)]
+struct PedirEscala {
+    cabeza: DISPLAYCONFIG_DEVICE_INFO_HEADER,
+    minima: i32,
+    actual: i32,
+    maxima: i32,
+}
