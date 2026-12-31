@@ -143,4 +143,20 @@ impl Mapa {
         r
     }
 
+    /// Pega `otro` con su esquina en (x, y). Con `mezclar` se respeta su transparencia.
+    pub fn pegar(&mut self, otro: &Mapa, x: i32, y: i32, mezclar: bool) -> Zona {
+        let z = Zona::nueva(x, y, otro.ancho, otro.alto).cortar(self.entera());
+        if z.vacia() {
+            return z;
+        }
+        for yy in z.y0..z.y1 {
+            for xx in z.x0..z.x1 {
+                let c = otro.px[otro.indice(xx - x, yy - y)];
+                let i = self.indice(xx, yy);
+                self.px[i] = if mezclar { sobre(self.px[i], c) } else { c };
+            }
+        }
+        z
+    }
+
 }
