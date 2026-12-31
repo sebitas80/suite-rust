@@ -534,4 +534,22 @@ impl Calc {
         self.listo = true;
     }
 
+    /// Deja escribir en un operando nuevo.
+    fn empezar_entrada(&mut self) {
+        if self.terminado {
+            self.partes.clear();
+            self.terminado = false;
+            self.pila.clear();
+        }
+        if self.entrada.is_none() {
+            // Escribir después de un paréntesis o de una función reemplaza ese operando.
+            if self.operando.as_deref() == Some("") {
+                self.quitar_grupo();
+            }
+            self.operando = None;
+            self.entrada = Some("0".into());
+        }
+        self.listo = true;
+    }
+
 }
