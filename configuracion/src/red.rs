@@ -160,3 +160,21 @@ fn propiedades(a: &Adaptador) -> Vec<Fila> {
     }));
     f
 }
+
+/// (nombre de la red, categoría) de la conexión de un adaptador.
+fn perfil_de_red(id: &str) -> Option<(String, i32)> {
+    let m: INetworkListManager = unsafe { CoCreateInstance(&NetworkListManager, None, CLSCTX_ALL) }.ok()?;
+    let lista = unsafe { m.GetNetworkConnections() }.ok()?;
+    loop {
+        let mut uno = [None];
+        unsafe { lista.Next(&mut uno, None) }.ok()?;
+        let c = uno[0].take()?;
+        let guid = unsafe { c.GetAdapterId() }.ok()?;
+        if format!("{{{guid:?}}}").eq_ignore_ascii_case(id) {
+            let red = unsafe { c.GetNetwork() }.ok()?;
+            let nombre = unsafe { red.GetName() }.ok()?.to_string();
+            let categoria = unsafe { red.GetCategory() }.ok()?.0;
+            return Some((nombre, categoria));
+        }
+    }
+}
