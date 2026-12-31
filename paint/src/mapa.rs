@@ -296,4 +296,23 @@ mod pruebas {
         assert_eq!(m.en(5, 5), Some(BLANCO));
     }
 
+    #[test]
+    fn girar_y_voltear() {
+        let mut m = Mapa::nuevo(3, 2, BLANCO);
+        m.px[0] = opaco(0);
+        let g = m.girar(1);
+        assert_eq!((g.ancho, g.alto), (2, 3));
+        assert_eq!(g.en(1, 0), Some(opaco(0)));
+        assert_eq!(g.girar(3).px, m.px);
+        assert_eq!(m.voltear(true).en(2, 0), Some(opaco(0)));
+        assert_eq!(m.voltear(false).en(0, 1), Some(opaco(0)));
+    }
+
+    #[test]
+    fn pegar_fuera_de_borde_se_recorta() {
+        let mut m = Mapa::nuevo(4, 4, BLANCO);
+        let z = m.pegar(&Mapa::nuevo(4, 4, opaco(0)), 2, 2, true);
+        assert_eq!(z, Zona::nueva(2, 2, 2, 2));
+        assert_eq!(m.copiar(Zona::nueva(3, 3, 2, 2)).px, vec![opaco(0), TRANSPARENTE, TRANSPARENTE, TRANSPARENTE]);
+    }
 }
