@@ -964,4 +964,47 @@ impl Bloc {
         Some(self.comando(c))
     }
 
+    fn tecla(&mut self, vk: u16, ctrl: bool, mayus: bool) -> Respuesta {
+        if let Some(menu) = &mut self.menu {
+            if vk == 0x1B {
+                self.menu = None;
+            } else if let Some(c) = menu.tecla(vk) {
+                self.menu = None;
+                return self.comando(c);
+            }
+            return Respuesta::pintar();
+        }
+        if self.en_campo() {
+            if let Some(r) = self.tecla_en_campo(vk, ctrl, mayus) {
+                return r;
+            }
+        }
+        if let Some(r) = self.atajo(vk, ctrl, mayus) {
+            return r;
+        }
+        if vk == 0x1B {
+            self.busqueda = None;
+            self.ir_a = None;
+            self.en_pagina = false;
+            return Respuesta::pintar();
+        }
+        if self.en_campo() || self.en_pagina {
+            return Respuesta::nada();
+        }
+        if ctrl {
+            match vk {
+                0x41 => self.seleccionar_todo(),
+                0x43 => self.copiar(),
+                0x58 => self.cortar(),
+                0x56 => self.pegar(),
+                0x5A if mayus => self.deshacer(true),
+                0x5A => self.deshacer(false),
+                0x59 => self.deshacer(true),
+                _ => return self.tecla_de_texto(vk, ctrl, mayus),
+            }
+            return Respuesta::pintar();
+        }
+        self.tecla_de_texto(vk, ctrl, mayus)
+    }
+
 }
