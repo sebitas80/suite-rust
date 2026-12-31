@@ -130,4 +130,24 @@ impl Editor {
         self.ancho_max = 0.0;
     }
 
+    /// Cuántas filas ocupa un renglón, calculado sin armarlo (para la barra de desplazamiento).
+    fn filas_estimadas(&self, bytes: usize) -> f32 {
+        match self.corte() {
+            Some(w) => (bytes as f32 * self.ancho_letra / w).ceil().max(1.0),
+            None => 1.0,
+        }
+    }
+
+    /// Alto total aproximado y cuánto queda arriba de la vista.
+    pub fn medidas(&self, t: &Texto, v: &Vista) -> (f32, f32) {
+        let (mut total, mut antes) = (0.0, 0.0);
+        for (i, l) in t.lineas().iter().enumerate() {
+            if i == v.arriba {
+                antes = total;
+            }
+            total += self.filas_estimadas(l.texto.len()) * self.alto_fila;
+        }
+        (total + ARRIBA, antes + v.dentro)
+    }
+
 }
