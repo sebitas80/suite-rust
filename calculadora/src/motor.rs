@@ -181,4 +181,19 @@ impl Angulo {
             Angulo::Gradianes => "GRAD",
         }
     }
+    pub fn siguiente(self) -> Angulo {
+        match self {
+            Angulo::Grados => Angulo::Radianes,
+            Angulo::Radianes => Angulo::Gradianes,
+            Angulo::Gradianes => Angulo::Grados,
+        }
+    }
+    /// Cuánto es media vuelta.
+    fn media_vuelta(self) -> Option<Num> {
+        match self {
+            Angulo::Grados => Some(Num::entero(180)),
+            Angulo::Radianes => None,
+            Angulo::Gradianes => Some(Num::entero(200)),
+        }
+    }
 }
