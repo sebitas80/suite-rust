@@ -897,4 +897,18 @@ impl App for Recortes {
         }
     }
 
+    fn cursor(&self, x: f32, y: f32) -> Cursor {
+        match self.fase {
+            Fase::Eligiendo(_) if self.zonas.en(x, y).is_none() => Cursor::Cruz,
+            _ if matches!(self.zonas.en(x, y), Some(Z::Imagen)) && self.herramienta != Herramienta::Nada => Cursor::Cruz,
+            _ => Cursor::Flecha,
+        }
+    }
+
+    fn soltar_archivos(&mut self, rutas: Vec<PathBuf>) -> Respuesta {
+        if let Some(r) = rutas.first() {
+            self.abrir(r);
+        }
+        Respuesta::pintar()
+    }
 }
